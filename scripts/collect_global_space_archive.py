@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path("data/global-archive")
 ROOT.mkdir(parents=True, exist_ok=True)
 CATALOG_PATH = ROOT / "sources.json"
-TIME_KEYS = ("time_tag", "time", "timestamp", "date", "eventTime", "ObservationTime")
+TIME_KEYS = ("time_tag", "datetime", "time", "timestamp", "date", "eventTime", "ObservationTime")
 EXPECTED_CADENCE_SECONDS = {"noaa-wind": 60, "noaa-mag": 60, "goes-xray": 60, "noaa-kp": 10800}
 SERIES_KEYS = ("satellite", "satellite_id", "energy", "energy_range", "channel", "parameter", "instrument", "flux_type")
 # Conservative freshness limits. Metadata catalogues intentionally have no age limit.
@@ -45,9 +45,13 @@ def latest_time(payload, reference_time):
         if isinstance(value, dict):
             for key, item in value.items():
                 if key in TIME_KEYS and item:
-                    parsed = parse_utc(item)
-                    if parsed:
-                        candidates.append((parsed, str(item)))
+                    # GFZ returns parallel arrays: datetime[] alongside Kp[].
+                    # Include every timestamp when determining source freshness.
+                    values = item if isinstance(item, list) else [item]
+                    for raw_stamp in values:
+                        parsed = parse_utc(raw_stamp)
+                        if parsed:
+                            candidates.append((parsed, str(raw_stamp)))
                 elif isinstance(item, (dict, list)):
                     walk(item)
         elif isinstance(value, list):
