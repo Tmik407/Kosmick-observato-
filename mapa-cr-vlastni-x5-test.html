@@ -177,9 +177,9 @@ function randomFlowPosition(){
 }
 function seedFlowParticles(){
  const g=$("windFlowLayer");g.replaceChildren();flowParticles=[];
- for(let i=0;i<112;i++){
-  const tail=el("path",{d:"",fill:"none",stroke:"#087da9","stroke-width":2.6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.78},g);
-  const dot=el("circle",{cx:0,cy:0,r:2.8,fill:"#087da9",opacity:1,stroke:"#fff","stroke-width":.8},g);
+ for(let i=0;i<140;i++){
+  const tail=el("path",{d:"",fill:"none",stroke:"#087da9","stroke-width":3.6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.94},g);
+  const dot=el("circle",{cx:0,cy:0,r:3.5,fill:"#087da9",opacity:1,stroke:"#fff","stroke-width":1},g);
   const pos=randomFlowPosition();flowParticles.push({x:pos.x,y:pos.y,age:Math.random()*.65,history:[],dot,tail});
  }
 }
@@ -192,24 +192,24 @@ function animateWindFlow(now){
   if(!f||f.speed<.3){p.age=1.1;}
   else{
    const old={x:p.x,y:p.y};
-   const scale=.052;
+   const scale=.16;
    p.x+=f.u*scale;p.y+=f.v*scale;
-   p.age+=.018*(.35+f.speed/25);
+   p.age+=.006*(.35+f.speed/25);
    if(!flowPointInside(p.x,p.y)){p.age=1.1;}
    else{
-    p.history.push(old);if(p.history.length>13)p.history.shift();
+    p.history.push(old);if(p.history.length>24)p.history.shift();
     const points=[...p.history,{x:p.x,y:p.y}];
     p.tail.setAttribute("d",points.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join(" "));
-    const color=f.speed<8?"#65c8d1":f.speed<18?"#168fbd":f.speed<30?"#4c76cf":"#7653b7";
-    p.tail.setAttribute("stroke",color);
+    const color=f.speed<8?"#19a7c7":f.speed<18?"#087fbd":f.speed<30?"#385bd4":"#7040bd";
+    p.tail.setAttribute("stroke",color);p.tail.setAttribute("stroke-width",String(Math.min(5.2,3.4+f.speed/18)));
     p.dot.setAttribute("cx",p.x.toFixed(1));p.dot.setAttribute("cy",p.y.toFixed(1));p.dot.setAttribute("fill",color);
-    p.dot.setAttribute("r",String(Math.min(4.2,2.5+f.speed/24)));
+    p.dot.setAttribute("r",String(Math.min(5,3.3+f.speed/20)));
    }
   }
   if(p.age>1){const pos=randomFlowPosition();p.x=pos.x;p.y=pos.y;p.age=0;p.history=[];p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y);}
  });
 }
-function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>({lat:p.lat,lon:p.lon,speed:value(rows[cities.length+i],"wind_speed_10m",hour),direction:value(rows[cities.length+i],"wind_direction_10m",hour)}));const n=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(n?"data větru: "+n+" prostorových bodů":"čekám na data větru")+"</span><span>Směr částic odpovídá směru proudění; rychlost vychází z předpovědi vybraného modelu.</span>"}
+function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>{const row=rows[cities.length+i],sp=row?.hourly?.wind_speed_10m?.[hour],dir=row?.hourly?.wind_direction_10m?.[hour];return {lat:p.lat,lon:p.lon,speed:Number.isFinite(Number(sp))?Number(sp):NaN,direction:Number.isFinite(Number(dir))?Number(dir):NaN}});const valid=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(valid?"platná data větru: "+valid+"/70 bodů":"čekám na platná data větru")+"</span><span>Jasné proudnice ukazují směr a rychlost větru z vybraného modelu.</span>"}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));updateFlowGrid();
