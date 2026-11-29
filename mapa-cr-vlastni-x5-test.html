@@ -128,7 +128,7 @@ function render(){
    if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon)||st.lon<12||st.lon>19||st.lat<48||st.lat>52)return;
    const p=xy(st.lat,st.lon),status=st.freshness_status||"unknown",color=status==="fresh"?"#15966b":status==="delayed"?"#e3a32b":status==="stale"?"#c94b4b":"#64748b";
    const c=el("circle",{cx:p.x,cy:p.y,r:3.2,fill:color,stroke:"#fff","stroke-width":1.2,opacity:.92},stationLayer);
-   const title=el("title",{},stationLayer);title.textContent=st.name+" · ČHMÚ · "+(st.observed_utc||"čas neznámý");
+   const title=document.createElementNS(svgNS,"title");title.textContent=st.name+" · ČHMÚ · "+(st.observed_utc||"čas neznámý");c.appendChild(title);
   });
  }
  current.forEach(q=>{
@@ -185,6 +185,8 @@ window.addEventListener("message",e=>{
 });
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
 load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
+function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
+if(window.parent!==window){new ResizeObserver(()=>reportFrameHeight()).observe(document.body);window.addEventListener("load",()=>setTimeout(reportFrameHeight,80));setTimeout(reportFrameHeight,250);}
 })();
 </script>
 </body></html>
