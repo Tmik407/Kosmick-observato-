@@ -1513,7 +1513,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   const windLevelOffsets={"10m":0,"850hPa":.72,"700hPa":1.42};
   function updateWindLevelUI(){const statusEl=document.getElementById("weatherVortexWindLevelStatus");document.querySelectorAll("[data-wind-level]").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.windLevel===requestedWindLevel)));if(statusEl)statusEl.textContent=activeWindLevel===requestedWindLevel?"Aktivní data proudění: "+windLevelNames[activeWindLevel]+". Výškové oddělení v 3D je vizualizačně zesílené.":"Požadováno "+windLevelNames[requestedWindLevel]+", ale tato hladina není v aktuálním zdroji dostupná; zobrazuje se přízemní vítr 10 m."}
   document.querySelectorAll("[data-wind-level]").forEach(btn=>btn.addEventListener("click",()=>{requestedWindLevel=btn.dataset.windLevel||"10m";if(windFeatures.length)readWeather(windFeatures);else updateWindLevelUI()}));
-  function windValues(p){const key=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;const speed=key?p["speed"+key]:p.speed,direction=key?p["direction"+key]:p.direction;return Number.isFinite(+speed)&&Number.isFinite(+direction)?{speed:+speed,direction:+direction}:null}
+  function windValues(p){const key=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;const speed=key?p["speed"+key]:p.speed,direction=key?p["direction"+key]:p.direction;return speed!==null&&speed!==undefined&&direction!==null&&direction!==undefined&&Number.isFinite(Number(speed))&&Number.isFinite(Number(direction))?{speed:Number(speed),direction:Number(direction)}:null}
   function localWindAt(x,z){
    if(!windFeatures.length)return {dx:Math.sin(windDir*Math.PI/180),dz:-Math.cos(windDir*Math.PI/180),speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};
    let sx=0,sz=0,sw=0,ss=0;
@@ -1641,7 +1641,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   canvas.addEventListener('touchend',ev=>{if(ev.touches.length<2){drag=null;pinch=0}},{passive:true});
   function readWeather(features){const fs=features||window.__weatherVortexFeatures||[];if(!fs.length)return;const valid=fs.filter(f=>f&&f.properties);if(!valid.length)return;
    const pressureKey=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;
-   const pressureCoverage=pressureKey?valid.filter(f=>Number.isFinite(+f.properties["speed"+pressureKey])&&Number.isFinite(+f.properties["direction"+pressureKey])).length/valid.length:1;
+   const pressureCoverage=pressureKey?valid.filter(f=>windValues(f.properties)).length/valid.length:1;
    activeWindLevel=pressureKey&&pressureCoverage>=.8?requestedWindLevel:"10m";updateWindLevelUI();
    const windSample=valid.map(f=>activeWindLevel==="10m"?{speed:+f.properties.speed||0,direction:+f.properties.direction||0}:windValues(f.properties)||{speed:+f.properties.speed||0,direction:+f.properties.direction||0});
    rebuildWindField(valid);windSpeed=windSample.reduce((sum,q)=>sum+q.speed,0)/windSample.length;const rad=windSample.reduce((sum,q)=>sum+Math.sin(q.direction*Math.PI/180),0)/windSample.length,cos=windSample.reduce((sum,q)=>sum+Math.cos(q.direction*Math.PI/180),0)/windSample.length;windDir=(Math.atan2(rad,cos)*180/Math.PI+360)%360;avgTemp=valid.reduce((s,f)=>s+(+f.properties.temp||0),0)/valid.length;maxPrecip=Math.max(0,...valid.map(f=>Math.max(+f.properties.rain||0,+f.properties.snow||0,+f.properties.precip||0)));
