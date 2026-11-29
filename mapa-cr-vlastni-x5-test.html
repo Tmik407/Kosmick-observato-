@@ -29,7 +29,13 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 </style>
 </head>
 <body><main>
-<header><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ TEST</div><h1>🌦️ Vlastní meteorologická mapa ČR</h1><p>Vektorová mapa bez MapLibre a bez externích mapových dlaždic</p></div><div id="status" class="status">Načítám předpověď…</div></header>
+<header><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · HLAVNÍ PROVOZNÍ MAPA</div><h1>🌦️ Vlastní meteorologická mapa ČR</h1><p>14 krajů · předpovědní modely · města · přímá měření ČHMÚ</p></div><div id="status" class="status">Načítám předpověď…</div></header>
+<section class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+ <label for="forecastModel" style="font-weight:700">Meteorologický model</label>
+ <select id="forecastModel"><option value="openmeteo">Open-Meteo · automatický výběr</option><option value="ecmwf">ECMWF IFS HRES · 9 km</option></select>
+ <button id="refresh" type="button">↻ Obnovit data</button>
+ <span id="stationStatus" class="note">ČHMÚ stanice: načítám…</span>
+</section>
 <section class="card">
 <div class="stats">
  <div class="stat"><span class="note">Průměrná teplota</span><b id="avgTemp">—</b></div>
@@ -54,7 +60,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  <path d="M420 40 Q400 180 450 280 T420 480"/><path d="M560 50 Q530 180 580 290 T560 470"/>
 </g>
 <g id="regionShapes"></g>\n<g id="weatherLayer" clip-path="url(#czClip)"></g>
-<g id="cityLayer"></g>
+<g id="cityLayer"></g><g id="stationLayer"></g>
 <g fill="#456174" font-size="13" font-weight="700"><text x="240" y="130">ČESKÁ REPUBLIKA</text></g>
 <g id="regionLabels" fill="#648091" font-size="11" text-anchor="middle" opacity=".85">
  <text x="180" y="220">Čechy</text><text x="420" y="290">Vysočina</text><text x="590" y="250">Morava</text><text x="620" y="360">Slezsko</text>
@@ -65,11 +71,11 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <button data-layer="temperature" aria-pressed="true">🌡️ Teplota</button>
 <button data-layer="wind" aria-pressed="true">💨 Vítr</button>
 <button data-layer="precipitation" aria-pressed="false">🌧️ Srážky</button>
-<button data-layer="cities" aria-pressed="true">📍 Města</button>
+<button data-layer="cities" aria-pressed="true">📍 Města</button><button data-layer="stations" aria-pressed="true">📡 Stanice ČHMÚ</button>
 </div>
 <div class="legend"><span><i class="dot" style="background:#248eaa"></i>mráz</span><span><i class="dot" style="background:#48b98a"></i>mírné teploty</span><span><i class="dot" style="background:#f0a33d"></i>teplo</span><span>Šipky znázorňují směr větru</span></div>
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
-<p class="note">Vlastní vektorová vizualizace X-5. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
+<p class="note" id="mapDataNote">Vlastní vektorová vizualizace X-5. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
 <section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Krajské hranice: Natural Earth 1:10m, veřejná doména, přes PiSpace Maps. Data se načítají přímo; mapa nevyžaduje mapové dlaždice ani MapLibre.</p></section>
@@ -88,8 +94,8 @@ const cities=[
 {name:"Zlín",lat:49.224,lon:17.662}
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
-const layers={temperature:true,wind:true,precipitation:false,cities:true};
-let rows=[],times=[],hour=0,timer=0,regionsLoaded=false;
+const layers={temperature:true,wind:true,precipitation:false,cities:true,stations:true};
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null;
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
@@ -115,8 +121,16 @@ async function loadRegions(){
  const geo=await response.json();if(!Array.isArray(geo.features)||geo.features.length!==14)throw Error("Zdroj neobsahuje 14 krajů");drawRegions(geo);
 }
 function render(){
- const weather=$("weatherLayer"),cityLayer=$("cityLayer");weather.replaceChildren();cityLayer.replaceChildren();
+ const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"precipitation",hour)}));
+ if(layers.stations){
+  stations.forEach(st=>{
+   if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon)||st.lon<12||st.lon>19||st.lat<48||st.lat>52)return;
+   const p=xy(st.lat,st.lon),status=st.freshness_status||"unknown",color=status==="fresh"?"#15966b":status==="delayed"?"#e3a32b":status==="stale"?"#c94b4b":"#64748b";
+   const c=el("circle",{cx:p.x,cy:p.y,r:3.2,fill:color,stroke:"#fff","stroke-width":1.2,opacity:.92},stationLayer);
+   const title=el("title",{},stationLayer);title.textContent=st.name+" · ČHMÚ · "+(st.observed_utc||"čas neznámý");
+  });
+ }
  current.forEach(q=>{
   if(layers.temperature){el("circle",{cx:q.p.x,cy:q.p.y,r:22,fill:tempColor(q.temp),opacity:.82,stroke:"#fff", "stroke-width":2},weather);el("text",{x:q.p.x,y:q.p.y+4,"text-anchor":"middle","font-size":12,"font-weight":800,fill:"#fff"},weather).textContent=(q.temp>0?"+":"")+q.temp.toFixed(0)+"°";}
   if(layers.precipitation&&q.rain>.05){el("circle",{cx:q.p.x,cy:q.p.y,r:Math.min(28,9+q.rain*4),fill:"#258bd2",opacity:.28,stroke:"#1475ba","stroke-width":2},weather);}
@@ -135,11 +149,12 @@ async function load(){
  try{
  $("status").textContent="Načítám data Open-Meteo…";
  const lat=cities.map(c=>c.lat).join(","),lon=cities.map(c=>c.lon).join(",");
- const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
+ const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";\n const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
  const response=await fetch(url);if(!response.ok)throw Error("HTTP "+response.status);
  const data=await response.json();rows=Array.isArray(data)?data:[data];times=rows[0]?.hourly?.time||[];
  if(!times.length)throw Error("Poskytovatel nevrátil hodinovou předpověď.");
- $("hour").max=String(times.length-1);hour=0;render();$("status").textContent="Data načtena · Open-Meteo · "+new Date().toLocaleTimeString("cs-CZ");
+ $("hour").max=String(times.length-1);hour=0;render();$("status").textContent="Data načtena · "+(selectedModel==="ecmwf"?"ECMWF IFS":"Open-Meteo")+" · "+new Date().toLocaleTimeString("cs-CZ");
+ if(pendingTime){const nearest=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(pendingTime))<Math.abs(Date.parse(times[best])-Date.parse(pendingTime))?i:best,0);setHour(nearest);pendingTime=null;}
  }catch(e){$("status").textContent="Data se nepodařilo načíst: "+e.message;}
 }
 $("hour").addEventListener("input",e=>{stop();setHour(+e.target.value)});
@@ -147,8 +162,29 @@ $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
 $("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render()});
+async function loadStations(){
+ try{
+  const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
+  const d=await r.json();stations=(d.stations||[]).map(st=>{
+   const m=st.measurements||{},temp=m.T?.value;
+   const age=st.observed_utc?Math.max(0,(Date.now()-Date.parse(st.observed_utc))/60000):Infinity;
+   const freshness_status=age<=90?"fresh":age<=360?"delayed":Number.isFinite(age)?"stale":"unknown";
+   return {...st,temperature_c:Number.isFinite(+temp)?+temp:null,freshness_status};
+  });
+  $("stationStatus").textContent="ČHMÚ stanice: "+stations.length+" · "+(d.fresh_observation_station_count??"—")+" čerstvých měření";
+  render();
+ }catch(e){$("stationStatus").textContent="ČHMÚ stanice nedostupné · "+e.message}
+}
+$("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load()});
+$("refresh").addEventListener("click",()=>{load();loadStations()});
+window.addEventListener("message",e=>{
+ const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
+ if(d.model&&d.model!==selectedModel){selectedModel=d.model;$("forecastModel").value=selectedModel;load()}
+ if(d.layers){Object.keys(layers).forEach(k=>{if(typeof d.layers[k]==="boolean")layers[k]=d.layers[k]});document.querySelectorAll("#layerControls [data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!layers[b.dataset.layer])));render()}
+ if(d.hourTime){if(times.length){const idx=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(times[best])-Date.parse(d.hourTime))?i:best,0);setHour(idx)}else pendingTime=d.hourTime}
+});
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
-load();setInterval(load,30*60*1000);
+load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
 })();
 </script>
 </body></html>
