@@ -135,7 +135,7 @@ const cities=[
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const layers={temperature:true,wind:true,flow:true,precipitation:false,cities:true,stations:true};
-let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[];
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[];
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
@@ -144,9 +144,9 @@ function polygonPath(ring){return ring.map((p,i)=>{const q=xy(p[1],p[0]);return 
 function geometryPath(geometry){const polys=geometry.type==="Polygon"?[geometry.coordinates]:geometry.type==="MultiPolygon"?geometry.coordinates:[];return polys.map(poly=>poly.map(polygonPath).join(" ")).join(" ")}
 function drawRegions(geo){
  const shapeGroup=$("regionShapes"),labels=$("regionLabels"),clip=$("czClipPath");shapeGroup.replaceChildren();labels.replaceChildren();
- const colors=["#e4efd9","#dcebd9","#e7efd9","#d9e9dc","#e8eedc","#dcebdc","#e5efdf","#d7e8dc","#e4edda","#dcebdc","#e7efdf","#d8e9dc","#e4efdc","#dcebdd"],paths=[];
+ const colors=["#e4efd9","#dcebd9","#e7efd9","#d9e9dc","#e8eedc","#dcebdc","#e5efdf","#d7e8dc","#e4edda","#dcebdc","#e7efdf","#d8e9dc","#e4efdc","#dcebdd"],paths=[];flowCountryPolygons=[];
  (geo.features||[]).forEach((feature,index)=>{
-  const d=geometryPath(feature.geometry);if(!d)return;paths.push(d);
+  const d=geometryPath(feature.geometry);if(!d)return;paths.push(d);const sourcePolys=feature.geometry.type==="Polygon"?[feature.geometry.coordinates]:feature.geometry.type==="MultiPolygon"?feature.geometry.coordinates:[];sourcePolys.forEach(poly=>{if(poly[0]?.length>3)flowCountryPolygons.push(poly[0].map(c=>xy(c[1],c[0])))});
   const props=feature.properties||{},name=props.name_local||props.name||"Kraj";
   el("path",{d,fill:colors[index%colors.length],stroke:"#fff","stroke-width":2.2,"stroke-linejoin":"round"},shapeGroup);
   const lon=Number(props.longitude),lat=Number(props.latitude);
@@ -167,8 +167,48 @@ function flowVectorAt(x,y){
  const near=flowGrid.map(g=>{const a=g.lat-lat,b=(g.lon-lon)*Math.cos(lat*Math.PI/180),d2=a*a+b*b,sp=Number(g.speed),dir=Number(g.direction);if(!Number.isFinite(sp)||!Number.isFinite(dir))return null;const rad=((dir+180)%360)*Math.PI/180;return {d2,u:Math.sin(rad)*sp,v:-Math.cos(rad)*sp}}).filter(Boolean).sort((a,b)=>a.d2-b.d2).slice(0,4);
  if(!near.length)return null;let wsum=0,u=0,v=0;near.forEach(q=>{const w=1/Math.max(q.d2,.00002);wsum+=w;u+=q.u*w;v+=q.v*w});u/=wsum;v/=wsum;return {u,v,speed:Math.hypot(u,v)};
 }
-function seedFlowParticles(){const g=$("windFlowLayer");g.replaceChildren();flowParticles=[];for(let i=0;i<76;i++){const tail=el("path",{d:"",fill:"none",stroke:"#147da4","stroke-width":1.8,"stroke-linecap":"round",opacity:.42},g),dot=el("circle",{cx:0,cy:0,r:2.2,fill:"#087da9",opacity:.88,stroke:"#fff","stroke-width":.6},g);flowParticles.push({x:95+Math.random()*620,y:60+Math.random()*420,age:Math.random(),dot,tail})}}
-function animateWindFlow(now){flowFrame=requestAnimationFrame(animateWindFlow);if(now-flowLastFrame<40)return;flowLastFrame=now;const active=layers.flow&&flowGrid.length>0&&!document.hidden;$("windFlowLayer").style.display=active?"":"none";if(!active)return;flowParticles.forEach(p=>{const f=flowVectorAt(p.x,p.y);if(!f||f.speed<.3)p.age=1.1;else{const ox=p.x,oy=p.y;p.x+=f.u*.075;p.y+=f.v*.075;p.age+=.025*(.08+f.speed/100);p.tail.setAttribute("d","M"+ox.toFixed(1)+" "+oy.toFixed(1)+" L"+p.x.toFixed(1)+" "+p.y.toFixed(1));p.dot.setAttribute("cx",p.x.toFixed(1));p.dot.setAttribute("cy",p.y.toFixed(1));p.dot.setAttribute("fill",f.speed<10?"#55a8ba":f.speed<25?"#1686b3":"#765bb8");p.dot.setAttribute("r",String(Math.min(3.5,2+f.speed/30)))}if(p.age>1||p.x<75||p.x>730||p.y<42||p.y>490){p.x=95+Math.random()*620;p.y=60+Math.random()*420;p.age=0;p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y)}})}
+function flowPointInside(x,y){
+ for(const poly of flowCountryPolygons){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}if(inside)return true;}
+ return false;
+}
+function randomFlowPosition(){
+ for(let i=0;i<1200;i++){const x=85+Math.random()*635,y=50+Math.random()*420;if(!flowCountryPolygons.length||flowPointInside(x,y))return {x,y};}
+ return {x:400,y:260};
+}
+function seedFlowParticles(){
+ const g=$("windFlowLayer");g.replaceChildren();flowParticles=[];
+ for(let i=0;i<112;i++){
+  const tail=el("path",{d:"",fill:"none",stroke:"#087da9","stroke-width":2.6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.78},g);
+  const dot=el("circle",{cx:0,cy:0,r:2.8,fill:"#087da9",opacity:1,stroke:"#fff","stroke-width":.8},g);
+  const pos=randomFlowPosition();flowParticles.push({x:pos.x,y:pos.y,age:Math.random()*.65,history:[],dot,tail});
+ }
+}
+function animateWindFlow(now){
+ flowFrame=requestAnimationFrame(animateWindFlow);if(now-flowLastFrame<40)return;flowLastFrame=now;
+ const active=layers.flow&&flowGrid.length>0&&!document.hidden;
+ $("windFlowLayer").style.display=active?"":"none";if(!active)return;
+ flowParticles.forEach(p=>{
+  const f=flowVectorAt(p.x,p.y);
+  if(!f||f.speed<.3){p.age=1.1;}
+  else{
+   const old={x:p.x,y:p.y};
+   const scale=.052;
+   p.x+=f.u*scale;p.y+=f.v*scale;
+   p.age+=.018*(.35+f.speed/25);
+   if(!flowPointInside(p.x,p.y)){p.age=1.1;}
+   else{
+    p.history.push(old);if(p.history.length>13)p.history.shift();
+    const points=[...p.history,{x:p.x,y:p.y}];
+    p.tail.setAttribute("d",points.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join(" "));
+    const color=f.speed<8?"#65c8d1":f.speed<18?"#168fbd":f.speed<30?"#4c76cf":"#7653b7";
+    p.tail.setAttribute("stroke",color);
+    p.dot.setAttribute("cx",p.x.toFixed(1));p.dot.setAttribute("cy",p.y.toFixed(1));p.dot.setAttribute("fill",color);
+    p.dot.setAttribute("r",String(Math.min(4.2,2.5+f.speed/24)));
+   }
+  }
+  if(p.age>1){const pos=randomFlowPosition();p.x=pos.x;p.y=pos.y;p.age=0;p.history=[];p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y);}
+ });
+}
 function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>({lat:p.lat,lon:p.lon,speed:value(rows[cities.length+i],"wind_speed_10m",hour),direction:value(rows[cities.length+i],"wind_direction_10m",hour)}));const n=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(n?"data větru: "+n+" prostorových bodů":"čekám na data větru")+"</span><span>Směr částic odpovídá směru proudění; rychlost vychází z předpovědi vybraného modelu.</span>"}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
@@ -237,8 +277,8 @@ window.addEventListener("message",e=>{
   if(d.hourTime){if(times.length){const idx=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(times[best])-Date.parse(d.hourTime))?i:best,0);setHour(idx)}else pendingTime=d.hourTime}
  }finally{applyingParentSync=false}
 });
-loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
-seedFlowParticles();requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
+loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";seedFlowParticles();}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e);seedFlowParticles()});
+requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
 let applyingParentSync=false;
 function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
