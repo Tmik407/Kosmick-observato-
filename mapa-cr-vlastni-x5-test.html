@@ -164,8 +164,8 @@ const gridLats=[48.65,49.05,49.45,49.85,50.25,50.65,51.05],gridLons=[12.25,12.95
 const gridPoints=gridLats.flatMap(lat=>gridLons.map(lon=>({lat,lon})));
 function flowVectorAt(x,y){
  const lon=12+(x-80)/640*(18.9-12),lat=51.15-(y-48)/430*(51.15-48.5);
- const near=flowGrid.map(g=>{const a=g.lat-lat,b=(g.lon-lon)*Math.cos(lat*Math.PI/180),d2=a*a+b*b,sp=Number(g.speed),dir=Number(g.direction);if(!Number.isFinite(sp)||!Number.isFinite(dir))return null;const rad=((dir+180)%360)*Math.PI/180;return {d2,u:Math.sin(rad)*sp,v:-Math.cos(rad)*sp}}).filter(Boolean).sort((a,b)=>a.d2-b.d2).slice(0,4);
- if(!near.length)return null;let wsum=0,u=0,v=0;near.forEach(q=>{const w=1/Math.max(q.d2,.00002);wsum+=w;u+=q.u*w;v+=q.v*w});u/=wsum;v/=wsum;return {u,v,speed:Math.hypot(u,v)};
+ const near=flowGrid.map(g=>{const a=g.lat-lat,b=(g.lon-lon)*Math.cos(lat*Math.PI/180),d2=a*a+b*b,sp=Number(g.speed),dir=Number(g.direction);if(!Number.isFinite(sp)||!Number.isFinite(dir))return null;const rad=((dir+180)%360)*Math.PI/180;return {d2,u:Math.sin(rad)*sp,v:-Math.cos(rad)*sp}}).filter(Boolean).sort((a,b)=>a.d2-b.d2).slice(0,6);
+ if(!near.length)return null;let wsum=0,u=0,v=0;near.forEach(q=>{const w=1/Math.pow(Math.max(q.d2,.00002),1.15);wsum+=w;u+=q.u*w;v+=q.v*w});u/=wsum;v/=wsum;return {u,v,speed:Math.hypot(u,v)};
 }
 function flowPointInside(x,y){
  for(const poly of flowCountryPolygons){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}if(inside)return true;}
@@ -195,13 +195,16 @@ function animateWindFlow(now){
   else{
    const old={x:p.x,y:p.y};
    const scale=.16;
-   p.x+=f.u*scale;p.y+=f.v*scale;
+   const mid=flowVectorAt(p.x+f.u*scale*.5,p.y+f.v*scale*.5)||f;
+   p.x+=mid.u*scale;p.y+=mid.v*scale;
    p.age+=.006*(.35+f.speed/25);
    if(!flowPointInside(p.x,p.y)){p.age=1.1;}
    else{
     p.history.push(old);if(p.history.length>24)p.history.shift();
     const points=[...p.history,{x:p.x,y:p.y}];
-    p.tail.setAttribute("d",points.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join(" "));
+    let path="M"+points[0].x.toFixed(1)+" "+points[0].y.toFixed(1);
+    for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;path+=" Q"+a.x.toFixed(1)+" "+a.y.toFixed(1)+" "+mx.toFixed(1)+" "+my.toFixed(1)}
+    const last=points[points.length-1];path+=" L"+last.x.toFixed(1)+" "+last.y.toFixed(1);p.tail.setAttribute("d",path);
     const color=f.speed<8?"#19a7c7":f.speed<18?"#087fbd":f.speed<30?"#385bd4":"#7040bd";
     p.tail.setAttribute("stroke",color);p.tail.setAttribute("stroke-width",String(Math.min(5.2,3.4+f.speed/18)));
     p.dot.setAttribute("cx",p.x.toFixed(1));p.dot.setAttribute("cy",p.y.toFixed(1));p.dot.setAttribute("fill",color);
@@ -211,7 +214,7 @@ function animateWindFlow(now){
   if(p.age>1){const pos=randomFlowPosition();p.x=pos.x;p.y=pos.y;p.age=0;p.history=[];p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y);}
  });
 }
-function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>{const row=rows[cities.length+i],sp=row?.hourly?.wind_speed_10m?.[hour],dir=row?.hourly?.wind_direction_10m?.[hour];return {lat:p.lat,lon:p.lon,speed:Number.isFinite(Number(sp))?Number(sp):NaN,direction:Number.isFinite(Number(dir))?Number(dir):NaN}});const valid=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(valid?"platná data větru: "+valid+"/70 bodů":"čekám na platná data větru")+"</span><span>Jasné proudnice ukazují směr a rychlost větru z vybraného modelu.</span>"}
+function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>{const row=rows[cities.length+i],sp=row?.hourly?.wind_speed_10m?.[hour],dir=row?.hourly?.wind_direction_10m?.[hour];return {lat:p.lat,lon:p.lon,speed:Number.isFinite(Number(sp))?Number(sp):NaN,direction:Number.isFinite(Number(dir))?Number(dir):NaN}});const valid=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(valid?"platná data větru: "+valid+"/70 bodů":"čekám na platná data větru")+"</span><span>Směr a délka proudnic vycházejí z interpolovaného větru v 10 m nad povrchem.</span><span>Rychlost větru: 🟦 0–10 km/h · 🔵 10–25 km/h · 🟣 nad 25 km/h</span>"}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));updateFlowGrid();
