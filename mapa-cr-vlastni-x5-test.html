@@ -118,7 +118,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
 <p class="note" id="mapDataNote">Předpověď počasí X-5 v přehledné vektorové mapě. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
-<section class="card"><div class="tag">ANALYTIKA VĚTRU · 10 M</div><h2 style="font-size:18px;margin:2px 0 5px">Vítr podle 14 krajů</h2><p class="note" style="margin-bottom:10px">Průměrná a maximální rychlost a převládající směr z dostupných bodů předpovědní mřížky. Hodnoty se aktualizují s časovou osou.</p><div id="regionWindStats" class="region-grid" aria-live="polite"><div class="note">Čekám na data větru…</div></div><p class="note" style="margin-top:9px">Jde o prostorový přehled předpovědi větru v 10 m, nikoliv o přímé měření v každém místě kraje. Počet bodů se u krajů liší podle rozlišení mřížky.</p></section>
+<section class="card"><div class="tag">ANALYTIKA VĚTRU · 10 M</div><h2 style="font-size:18px;margin:2px 0 5px">Vítr podle 14 krajů</h2><p class="note" style="margin-bottom:10px">Průměrná a maximální rychlost a převládající směr z bodů předpovědní mřížky; pokud kraj nemá žádný bod, použije se označený reprezentativní městský bod. Hodnoty se aktualizují s časovou osou.</p><div id="regionWindStats" class="region-grid" aria-live="polite"><div class="note">Čekám na data větru…</div></div><p class="note" style="margin-top:9px">Jde o prostorový přehled předpovědi větru v 10 m, nikoliv o přímé měření v každém místě kraje. Počet bodů se u krajů liší podle rozlišení mřížky; náhradní městský bod je vždy výslovně označen.</p></section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
 <section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Krajské hranice: Natural Earth 1:10m, veřejná doména, přes PiSpace Maps. Data se načítají přímo; mapa nevyžaduje mapové dlaždice ani MapLibre.</p></section>
 </main>
@@ -242,7 +242,8 @@ function updateRegionWindStats(){
  host.replaceChildren();
  flowRegionFeatures.forEach(feature=>{
   const props=feature.properties||{},name=props.name_local||props.name||"Kraj";
-  const samples=flowGrid.filter(point=>Number.isFinite(point.speed)&&Number.isFinite(point.direction)&&pointInRegion(point.lon,point.lat,feature.geometry));
+  let samples=flowGrid.filter(point=>Number.isFinite(point.speed)&&Number.isFinite(point.direction)&&pointInRegion(point.lon,point.lat,feature.geometry));let fallbackSource="";
+  if(!samples.length){const citySample=cities.map((city,index)=>({city,index,point:{lat:city.lat,lon:city.lon},speed:Number(rows[index]?.hourly?.wind_speed_10m?.[hour]),direction:Number(rows[index]?.hourly?.wind_direction_10m?.[hour])})).find(q=>pointInRegion(q.point.lon,q.point.lat,feature.geometry)&&Number.isFinite(q.speed)&&Number.isFinite(q.direction));if(citySample){samples=[citySample];fallbackSource="reprezentativní městský bod: "+citySample.city.name;}}
   const card=document.createElement("article");card.className="region-card"+(samples.length?"":" insufficient");
   const title=document.createElement("strong");title.textContent=name;card.appendChild(title);
   if(samples.length){
@@ -252,7 +253,7 @@ function updateRegionWindStats(){
    const dir=(Math.atan2(-u,-v)*180/Math.PI+360)%360;
    const main=document.createElement("div");main.className="region-main";main.textContent=avg.toFixed(1)+" km/h";card.appendChild(main);
    const detail=document.createElement("div");detail.textContent="Převládající směr: "+windDirectionLabel(dir)+" · "+Math.round(dir)+"°";card.appendChild(detail);
-   const small=document.createElement("small");small.textContent="Maximum: "+max.toFixed(1)+" km/h · datové body: "+samples.length;card.appendChild(small);
+   const small=document.createElement("small");small.textContent=fallbackSource?"Zdroj: "+fallbackSource:"Maximum: "+max.toFixed(1)+" km/h · datové body: "+samples.length;card.appendChild(small);
   }else{
    const detail=document.createElement("div");detail.textContent="Nedostatek bodů mřížky pro spolehlivý výpočet.";card.appendChild(detail);
    const small=document.createElement("small");small.textContent="Bez odhadování hodnot mimo dostupná data.";card.appendChild(small);
