@@ -59,7 +59,8 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  <path d="M140 360 Q250 330 340 370 T540 350 T700 390"/><path d="M250 50 Q280 170 260 280 T300 490"/>
  <path d="M420 40 Q400 180 450 280 T420 480"/><path d="M560 50 Q530 180 580 290 T560 470"/>
 </g>
-<g id="regionShapes"></g>\n<g id="weatherLayer" clip-path="url(#czClip)"></g>
+<g id="regionShapes"></g>
+<g id="weatherLayer" clip-path="url(#czClip)"></g>
 <g id="cityLayer"></g><g id="stationLayer"></g>
 <g fill="#456174" font-size="13" font-weight="700"><text x="240" y="130">ČESKÁ REPUBLIKA</text></g>
 <g id="regionLabels" fill="#648091" font-size="11" text-anchor="middle" opacity=".85">
@@ -149,7 +150,8 @@ async function load(){
  try{
  $("status").textContent="Načítám data Open-Meteo…";
  const lat=cities.map(c=>c.lat).join(","),lon=cities.map(c=>c.lon).join(",");
- const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";\n const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
+ const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";
+ const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
  const response=await fetch(url);if(!response.ok)throw Error("HTTP "+response.status);
  const data=await response.json();rows=Array.isArray(data)?data:[data];times=rows[0]?.hourly?.time||[];
  if(!times.length)throw Error("Poskytovatel nevrátil hodinovou předpověď.");
