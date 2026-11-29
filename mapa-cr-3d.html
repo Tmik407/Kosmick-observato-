@@ -242,7 +242,7 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
  <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
- <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
+ <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Přízemní teplota je hodnota ve 2 m, vítr v 10 m; výška přízemního bodu vychází z nadmořské výšky modelového bodu. Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
 </section>
 <div id="weatherVortexCityForecast" aria-live="polite" style="display:none;margin-top:10px;padding:12px 14px;border:1px solid #b8d5e3;border-radius:12px;background:linear-gradient(135deg,#f5fbff,#eaf5fa);color:#17394d;white-space:pre-line;line-height:1.55;font-size:13px;overflow-wrap:anywhere"></div>
 <p class="small" style="margin:8px 0 0">Ovládání modelu: dvěma prsty otáčej a přibližuj, tažením myší otáčej. Jedním prstem můžeš stránku normálně posouvat.</p>
@@ -419,7 +419,7 @@ async function fetchWeatherApi(url,options={}){
 }
 function val(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
 function optionalVal(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&a[i]!==null&&a[i]!==undefined&&Number.isFinite(+a[i])?+a[i]:null}
-function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i),speed850=optionalVal(row,"wind_speed_850hPa",i),direction850=optionalVal(row,"wind_direction_850hPa",i),temp850=optionalVal(row,"temperature_850hPa",i),height850=optionalVal(row,"geopotential_height_850hPa",i),speed700=optionalVal(row,"wind_speed_700hPa",i),direction700=optionalVal(row,"wind_direction_700hPa",i),temp700=optionalVal(row,"temperature_700hPa",i),height700=optionalVal(row,"geopotential_height_700hPa",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed,speed850,direction850:direction850===null?null:(direction850+180)%360,temp850,height850,speed700,direction700:direction700===null?null:(direction700+180)%360,temp700,height700}}}
+function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i),speed850=optionalVal(row,"wind_speed_850hPa",i),direction850=optionalVal(row,"wind_direction_850hPa",i),temp850=optionalVal(row,"temperature_850hPa",i),height850=optionalVal(row,"geopotential_height_850hPa",i),speed700=optionalVal(row,"wind_speed_700hPa",i),direction700=optionalVal(row,"wind_direction_700hPa",i),temp700=optionalVal(row,"temperature_700hPa",i),height700=optionalVal(row,"geopotential_height_700hPa",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed,groundElevation:Number.isFinite(Number(row.elevation))?Number(row.elevation):null,speed850,direction850:direction850===null?null:(direction850+180)%360,temp850,height850,speed700,direction700:direction700===null?null:(direction700+180)%360,temp700,height700}}}
 window.__weatherVortexCity24h=(cityName)=>{
  const ci=cities.findIndex(c=>c.name===cityName),row=ci>=0?state.rows[grid.length+ci]:null;
  if(!row||!state.times.length)return null;
@@ -585,7 +585,7 @@ function renderAtmosphericCrossSection(features){
  const points=[...byLon.values()].sort((a,b)=>a.lon-b.lon);
  if(points.length<3){box.innerHTML='<div style="padding:22px;text-align:center;color:#8a5a20">Nedostatek bodů pro západo-východní řez.</div>';if(statusEl)statusEl.textContent="Nedostatek bodů";return}
  const levels=[
-  {key:"10m",name:"10 m",fallback:10,temp:p=>p.temp,speed:p=>p.speed,dir:p=>p.direction,height:p=>10},
+  {key:"10m",name:"Povrch · vítr 10 m / teplota 2 m",fallback:10,temp:p=>p.temp,speed:p=>p.speed,dir:p=>p.direction,height:p=>(p.groundElevation!==null&&Number.isFinite(Number(p.groundElevation))?Number(p.groundElevation):0)+10},
   {key:"850",name:"850 hPa",fallback:1500,temp:p=>p.temp850,speed:p=>p.speed850,dir:p=>p.direction850,height:p=>p.height850},
   {key:"700",name:"700 hPa",fallback:3000,temp:p=>p.temp700,speed:p=>p.speed700,dir:p=>p.direction700,height:p=>p.height700}
  ];
@@ -887,7 +887,7 @@ async function loadMetNoFallback(){
  // Časové značky mohou být po prvních 48 h po 6 hodinách; zachováme jejich skutečné časy.
  const aligned=rows.map(row=>{
   const h=row.hourly,idx=commonTimes.map(t=>h.time.indexOf(t));
-  const out={hourly:{time:commonTimes},__weatherCache:h.__weatherCache||null};
+  const out={hourly:{time:commonTimes},elevation:row.elevation??null,__weatherCache:h.__weatherCache||null};
   ["temperature_2m","rain","snowfall","precipitation","cloud_cover","wind_speed_10m","wind_direction_10m","wind_gusts_10m"].forEach(k=>{
    out.hourly[k]=idx.map((j,n)=>j>=0?(h[k][j]??0):0);
   });
