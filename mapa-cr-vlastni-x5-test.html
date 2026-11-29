@@ -23,6 +23,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stat{background:#f5f9fc;border:1px solid #dce8ef;border-radius:10px;padding:9px}.stat b{display:block;font-size:18px}
 .city-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px}.region-card{border:1px solid #dce8ef;border-radius:10px;background:#fbfdff;padding:10px}.region-card strong{display:block;font-size:13px;margin-bottom:5px}.region-card .region-main{font-size:17px;font-weight:800;color:#087da9}.region-card small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.region-card.insufficient{background:#f7f9fb;color:var(--muted)}
 .city{padding:8px;border:1px solid #dce8ef;border-radius:9px;background:#fbfdff;font-size:12px}.city strong{display:block;font-size:13px}
 .note{font-size:11px;color:var(--muted)}
 @media(max-width:600px){main{padding:8px}.card{padding:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:none}}
@@ -117,6 +118,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
 <p class="note" id="mapDataNote">Předpověď počasí X-5 v přehledné vektorové mapě. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
+<section class="card"><div class="tag">ANALYTIKA VĚTRU · 10 M</div><h2 style="font-size:18px;margin:2px 0 5px">Vítr podle 14 krajů</h2><p class="note" style="margin-bottom:10px">Průměrná a maximální rychlost a převládající směr z dostupných bodů předpovědní mřížky. Hodnoty se aktualizují s časovou osou.</p><div id="regionWindStats" class="region-grid" aria-live="polite"><div class="note">Čekám na data větru…</div></div><p class="note" style="margin-top:9px">Jde o prostorový přehled předpovědi větru v 10 m, nikoliv o přímé měření v každém místě kraje. Počet bodů se u krajů liší podle rozlišení mřížky.</p></section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
 <section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Krajské hranice: Natural Earth 1:10m, veřejná doména, přes PiSpace Maps. Data se načítají přímo; mapa nevyžaduje mapové dlaždice ani MapLibre.</p></section>
 </main>
@@ -135,7 +137,7 @@ const cities=[
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const layers={temperature:true,wind:true,flow:true,precipitation:false,cities:true,stations:true};
-let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[],flowEnabled=true;
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[],flowRegionFeatures=[],flowEnabled=true;
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
@@ -143,6 +145,7 @@ function value(row,key,i){const a=row?.hourly?.[key];return Array.isArray(a)&&Nu
 function polygonPath(ring){return ring.map((p,i)=>{const q=xy(p[1],p[0]);return (i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)}).join(" ")+" Z"}
 function geometryPath(geometry){const polys=geometry.type==="Polygon"?[geometry.coordinates]:geometry.type==="MultiPolygon"?geometry.coordinates:[];return polys.map(poly=>poly.map(polygonPath).join(" ")).join(" ")}
 function drawRegions(geo){
+ flowRegionFeatures=geo.features||[];
  const shapeGroup=$("regionShapes"),labels=$("regionLabels"),clip=$("czClipPath");shapeGroup.replaceChildren();labels.replaceChildren();
  const colors=["#e4efd9","#dcebd9","#e7efd9","#d9e9dc","#e8eedc","#dcebdc","#e5efdf","#d7e8dc","#e4edda","#dcebdc","#e7efdf","#d8e9dc","#e4efdc","#dcebdd"],paths=[];flowCountryPolygons=[];
  (geo.features||[]).forEach((feature,index)=>{
@@ -214,7 +217,50 @@ function animateWindFlow(now){
   if(p.age>1){const pos=randomFlowPosition();p.x=pos.x;p.y=pos.y;p.age=0;p.history=[];p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y);}
  });
 }
-function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>{const row=rows[cities.length+i],sp=row?.hourly?.wind_speed_10m?.[hour],dir=row?.hourly?.wind_direction_10m?.[hour];return {lat:p.lat,lon:p.lon,speed:Number.isFinite(Number(sp))?Number(sp):NaN,direction:Number.isFinite(Number(dir))?Number(dir):NaN}});const valid=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(valid?"platná data větru: "+valid+"/70 bodů":"čekám na platná data větru")+"</span><span>Směr a délka proudnic vycházejí z interpolovaného větru v 10 m nad povrchem.</span><span>Rychlost větru: 🟦 0–10 km/h · 🔵 10–25 km/h · 🟣 nad 25 km/h</span>"}
+function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>{const row=rows[cities.length+i],sp=row?.hourly?.wind_speed_10m?.[hour],dir=row?.hourly?.wind_direction_10m?.[hour];return {lat:p.lat,lon:p.lon,speed:Number.isFinite(Number(sp))?Number(sp):NaN,direction:Number.isFinite(Number(dir))?Number(dir):NaN}});const valid=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(valid?"platná data větru: "+valid+"/70 bodů":"čekám na platná data větru")+"</span><span>Směr a délka proudnic vycházejí z interpolovaného větru v 10 m nad povrchem.</span><span>Rychlost větru: 🟦 0–10 km/h · 🔵 10–25 km/h · 🟣 nad 25 km/h</span>";updateRegionWindStats()}
+
+function pointInRing(lon,lat,ring){
+ let inside=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+  const crosses=((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi||1e-12)+xi);
+  if(crosses)inside=!inside;
+ }
+ return inside;
+}
+function pointInRegion(lon,lat,geometry){
+ const polygons=geometry.type==="Polygon"?[geometry.coordinates]:geometry.type==="MultiPolygon"?geometry.coordinates:[];
+ return polygons.some(rings=>rings.length&&pointInRing(lon,lat,rings[0])&&!rings.slice(1).some(hole=>pointInRing(lon,lat,hole)));
+}
+function windDirectionLabel(deg){
+ if(!Number.isFinite(deg))return "—";
+ return ["S","SV","V","JV","J","JZ","Z","SZ"][Math.round(deg/45)%8];
+}
+function updateRegionWindStats(){
+ const host=$("regionWindStats");if(!host)return;
+ if(!flowRegionFeatures.length||!flowGrid.length){host.innerHTML='<div class="note">Čekám na hranice krajů a data větru…</div>';return;}
+ host.replaceChildren();
+ flowRegionFeatures.forEach(feature=>{
+  const props=feature.properties||{},name=props.name_local||props.name||"Kraj";
+  const samples=flowGrid.filter(point=>Number.isFinite(point.speed)&&Number.isFinite(point.direction)&&pointInRegion(point.lon,point.lat,feature.geometry));
+  const card=document.createElement("article");card.className="region-card"+(samples.length?"":" insufficient");
+  const title=document.createElement("strong");title.textContent=name;card.appendChild(title);
+  if(samples.length){
+   const avg=samples.reduce((a,q)=>a+q.speed,0)/samples.length,max=Math.max(...samples.map(q=>q.speed));
+   const u=samples.reduce((a,q)=>a-Math.sin(q.direction*Math.PI/180)*q.speed,0)/samples.length;
+   const v=samples.reduce((a,q)=>a-Math.cos(q.direction*Math.PI/180)*q.speed,0)/samples.length;
+   const dir=(Math.atan2(-u,-v)*180/Math.PI+360)%360;
+   const main=document.createElement("div");main.className="region-main";main.textContent=avg.toFixed(1)+" km/h";card.appendChild(main);
+   const detail=document.createElement("div");detail.textContent="Převládající směr: "+windDirectionLabel(dir)+" · "+Math.round(dir)+"°";card.appendChild(detail);
+   const small=document.createElement("small");small.textContent="Maximum: "+max.toFixed(1)+" km/h · datové body: "+samples.length;card.appendChild(small);
+  }else{
+   const detail=document.createElement("div");detail.textContent="Nedostatek bodů mřížky pro spolehlivý výpočet.";card.appendChild(detail);
+   const small=document.createElement("small");small.textContent="Bez odhadování hodnot mimo dostupná data.";card.appendChild(small);
+  }
+  host.appendChild(card);
+ });
+}
+
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));updateFlowGrid();
