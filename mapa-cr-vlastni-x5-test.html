@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef6fb">
+<title>X-5 · Vlastní meteorologická mapa ČR</title>
+<style>
+:root{color-scheme:light;--ink:#17344a;--muted:#60798b;--line:#d5e2eb;--blue:#087da9}
+*{box-sizing:border-box}body{margin:0;background:#eef5fa;color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+h1{font-size:clamp(22px,4vw,32px);margin:0}p{margin:4px 0;color:var(--muted)}.tag{font-size:11px;letter-spacing:.08em;color:#47718a;font-weight:800}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 5px 20px #17344a0b}
+.status{font-size:12px;background:#f2f8fb;border:1px solid var(--line);padding:8px 10px;border-radius:9px}
+.map-shell{background:linear-gradient(145deg,#eaf5fb,#f7fbfd);border:1px solid #cbdfea;border-radius:14px;overflow:hidden;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:72vh;touch-action:pan-y}
+.controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,select,input{font:inherit}button{border:1px solid #b9d2e1;background:#edf7fc;color:#17445e;border-radius:9px;padding:9px 12px;font-weight:700;min-height:40px}
+button[aria-pressed=true]{background:#cdeeff;border-color:#1684b6}button:disabled{opacity:.5}
+input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#456174;margin-top:9px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:#f5f9fc;border:1px solid #dce8ef;border-radius:10px;padding:9px}.stat b{display:block;font-size:18px}
+.city-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.city{padding:8px;border:1px solid #dce8ef;border-radius:9px;background:#fbfdff;font-size:12px}.city strong{display:block;font-size:13px}
+.note{font-size:11px;color:var(--muted)}
+@media(max-width:600px){main{padding:8px}.card{padding:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:none}}
+</style>
+</head>
+<body><main>
+<header><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ TEST</div><h1>🌦️ Vlastní meteorologická mapa ČR</h1><p>Vektorová mapa bez MapLibre a bez externích mapových dlaždic</p></div><div id="status" class="status">Načítám předpověď…</div></header>
+<section class="card">
+<div class="stats">
+ <div class="stat"><span class="note">Průměrná teplota</span><b id="avgTemp">—</b></div>
+ <div class="stat"><span class="note">Průměrný vítr</span><b id="avgWind">—</b></div>
+ <div class="stat"><span class="note">Srážky ve městech</span><b id="rainCount">—</b></div>
+ <div class="stat"><span class="note">Platnost předpovědi</span><b id="validTime" style="font-size:15px">—</b></div>
+</div></section>
+<section class="card">
+<div class="map-shell">
+<svg id="weatherMap" viewBox="0 0 800 560" role="img" aria-label="Vlastní schematická vektorová mapa České republiky s meteorologickými údaji">
+<defs>
+ <linearGradient id="land" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2f0d9"/><stop offset="1" stop-color="#cde4d4"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#d9e8ee" stroke-width="1"/></pattern>
+ <clipPath id="czClip"><path id="czClipPath" d="M115 125 L140 80 L210 65 L280 72 L350 50 L420 62 L480 48 L535 70 L600 80 L650 115 L700 165 L685 215 L720 250 L680 300 L650 340 L620 380 L570 405 L520 420 L470 455 L420 445 L370 470 L320 450 L270 460 L225 430 L190 400 L160 360 L125 320 L95 270 L80 220 Z"/></clipPath>
+</defs>
+<rect width="800" height="560" fill="url(#grid)"/>
+<g fill="#668295" font-size="12" opacity=".8"><text x="26" y="35">ZÁPAD</text><text x="700" y="35">VÝCHOD</text><text x="400" y="25" text-anchor="middle">SEVER</text><text x="400" y="545" text-anchor="middle">JIH</text></g>
+<path id="czLand" d="M115 125 L140 80 L210 65 L280 72 L350 50 L420 62 L480 48 L535 70 L600 80 L650 115 L700 165 L685 215 L720 250 L680 300 L650 340 L620 380 L570 405 L520 420 L470 455 L420 445 L370 470 L320 450 L270 460 L225 430 L190 400 L160 360 L125 320 L95 270 L80 220 Z" fill="url(#land)" stroke="#2d7893" stroke-width="4" stroke-linejoin="round"/>
+<g clip-path="url(#czClip)" opacity=".65" fill="none" stroke="#8eb8ad" stroke-width="2">
+ <path d="M110 170 Q230 210 320 140 T520 120 T710 180"/><path d="M90 260 Q210 300 300 245 T500 250 T710 280"/>
+ <path d="M140 360 Q250 330 340 370 T540 350 T700 390"/><path d="M250 50 Q280 170 260 280 T300 490"/>
+ <path d="M420 40 Q400 180 450 280 T420 480"/><path d="M560 50 Q530 180 580 290 T560 470"/>
+</g>
+<g id="weatherLayer" clip-path="url(#czClip)"></g>
+<g id="cityLayer"></g>
+<g fill="#456174" font-size="13" font-weight="700"><text x="240" y="130">ČESKÁ REPUBLIKA</text></g>
+<g id="regionLabels" fill="#648091" font-size="11" text-anchor="middle" opacity=".85">
+ <text x="180" y="220">Čechy</text><text x="420" y="290">Vysočina</text><text x="590" y="250">Morava</text><text x="620" y="360">Slezsko</text>
+</g>
+</svg>
+</div>
+<div class="controls" id="layerControls">
+<button data-layer="temperature" aria-pressed="true">🌡️ Teplota</button>
+<button data-layer="wind" aria-pressed="true">💨 Vítr</button>
+<button data-layer="precipitation" aria-pressed="false">🌧️ Srážky</button>
+<button data-layer="cities" aria-pressed="true">📍 Města</button>
+</div>
+<div class="legend"><span><i class="dot" style="background:#248eaa"></i>mráz</span><span><i class="dot" style="background:#48b98a"></i>mírné teploty</span><span><i class="dot" style="background:#f0a33d"></i>teplo</span><span>Šipky znázorňují směr větru</span></div>
+<div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
+<p class="note">Vlastní vektorová vizualizace X-5. Obrys a vnitřní členění jsou v této první verzi schematické; nejde o navigační ani katastrální mapu.</p>
+</section>
+<section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
+<section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Data se načítají přímo z poskytovatele; mapa sama nevyžaduje mapové dlaždice ani knihovnu MapLibre.</p></section>
+</main>
+<script>
+(()=>{
+"use strict";
+const cities=[
+{name:"Praha",lat:50.0755,lon:14.4378},{name:"Most",lat:50.503,lon:13.636},
+{name:"Ústí nad Labem",lat:50.661,lon:14.032},{name:"Chomutov",lat:50.46,lon:13.417},
+{name:"Liberec",lat:50.767,lon:15.056},{name:"Karlovy Vary",lat:50.231,lon:12.871},
+{name:"Plzeň",lat:49.738,lon:13.373},{name:"České Budějovice",lat:48.975,lon:14.48},
+{name:"Jihlava",lat:49.396,lon:15.591},{name:"Hradec Králové",lat:50.21,lon:15.832},
+{name:"Pardubice",lat:50.034,lon:15.781},{name:"Brno",lat:49.195,lon:16.608},
+{name:"Olomouc",lat:49.593,lon:17.25},{name:"Ostrava",lat:49.82,lon:18.262},
+{name:"Zlín",lat:49.224,lon:17.662}
+];
+const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
+const layers={temperature:true,wind:true,precipitation:false,cities:true};
+let rows=[],times=[],hour=0,timer=0;
+function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
+function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
+function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
+function value(row,key,i){const a=row?.hourly?.[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
+function render(){
+ const weather=$("weatherLayer"),cityLayer=$("cityLayer");weather.replaceChildren();cityLayer.replaceChildren();
+ const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"precipitation",hour)}));
+ current.forEach(q=>{
+  if(layers.temperature){el("circle",{cx:q.p.x,cy:q.p.y,r:22,fill:tempColor(q.temp),opacity:.82,stroke:"#fff", "stroke-width":2},weather);el("text",{x:q.p.x,y:q.p.y+4,"text-anchor":"middle","font-size":12,"font-weight":800,fill:"#fff"},weather).textContent=(q.temp>0?"+":"")+q.temp.toFixed(0)+"°";}
+  if(layers.precipitation&&q.rain>.05){el("circle",{cx:q.p.x,cy:q.p.y,r:Math.min(28,9+q.rain*4),fill:"#258bd2",opacity:.28,stroke:"#1475ba","stroke-width":2},weather);}
+  if(layers.wind&&q.wind>.5){const len=19+Math.min(18,q.wind*.6),a=q.direction*Math.PI/180,dx=Math.sin(a)*len,dy=-Math.cos(a)*len;el("line",{x1:q.p.x-dx*.5,y1:q.p.y-dy*.5,x2:q.p.x+dx*.5,y2:q.p.y+dy*.5,stroke:"#087da9","stroke-width":3,"stroke-linecap":"round"},weather);el("path",{d:"M "+(q.p.x+dx*.5)+" "+(q.p.y+dy*.5)+" l "+(-Math.sin(a-.55)*9)+" "+(Math.cos(a-.55)*9)+" l "+(Math.sin(a+.55)*9-Math.sin(a-.55)*9)+" "+(-Math.cos(a+.55)*9+Math.cos(a-.55)*9)+" Z",fill:"#f3bd43",stroke:"#075b80","stroke-width":1},weather);}
+  if(layers.cities){el("circle",{cx:q.p.x,cy:q.p.y,r:5,fill:"#173f59",stroke:"#fff","stroke-width":2},cityLayer);const label=el("text",{x:q.p.x+8,y:q.p.y-8,"font-size":11,"font-weight":700,fill:"#17344a",stroke:"#fff","stroke-width":3,"paint-order":"stroke"},cityLayer);label.textContent=q.city.name;}
+ });
+ const avg=current.reduce((a,q)=>a+q.temp,0)/current.length,wind=current.reduce((a,q)=>a+q.wind,0)/current.length,rain=current.filter(q=>q.rain>.1).length;
+ $("avgTemp").textContent=avg.toFixed(1)+" °C";$("avgWind").textContent=wind.toFixed(1)+" km/h";$("rainCount").textContent=rain+" / "+cities.length;
+ const dt=times[hour]?new Date(times[hour]):new Date();$("validTime").textContent=dt.toLocaleString("cs-CZ",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+ $("hourLabel").textContent=dt.toLocaleString("cs-CZ",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+ $("cityCards").innerHTML=current.map(q=>'<div class="city"><strong>'+q.city.name+'</strong>'+q.temp.toFixed(1)+' °C · vítr '+q.wind.toFixed(0)+' km/h<br>srážky '+q.rain.toFixed(1)+' mm/h</div>').join("");
+}
+function setHour(n){hour=Math.max(0,Math.min(times.length-1,n));$("hour").value=String(hour);render()}
+function stop(){if(timer)clearInterval(timer);timer=0;$("play").textContent="▶ Přehrávat"}
+async function load(){
+ try{
+ $("status").textContent="Načítám data Open-Meteo…";
+ const lat=cities.map(c=>c.lat).join(","),lon=cities.map(c=>c.lon).join(",");
+ const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
+ const response=await fetch(url);if(!response.ok)throw Error("HTTP "+response.status);
+ const data=await response.json();rows=Array.isArray(data)?data:[data];times=rows[0]?.hourly?.time||[];
+ if(!times.length)throw Error("Poskytovatel nevrátil hodinovou předpověď.");
+ $("hour").max=String(times.length-1);hour=0;render();$("status").textContent="Data načtena · Open-Meteo · "+new Date().toLocaleTimeString("cs-CZ");
+ }catch(e){$("status").textContent="Data se nepodařilo načíst: "+e.message;}
+}
+$("hour").addEventListener("input",e=>{stop();setHour(+e.target.value)});
+$("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
+$("next").addEventListener("click",()=>{stop();setHour(hour+1)});
+$("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
+$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render()});
+load();setInterval(load,30*60*1000);
+})();
+</script>
+</body></html>
