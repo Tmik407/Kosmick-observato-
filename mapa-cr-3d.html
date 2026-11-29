@@ -177,6 +177,13 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
   <button type="button" data-vortex-layer="atmosphere" aria-pressed="true">🌐 Atmosféra</button>
   <button type="button" data-vortex-layer="wind" aria-pressed="true">💨 Proudnice větru</button>
  </div>
+ <div style="margin-top:9px;font-size:13px;font-weight:700;color:#31566d">Výšková hladina proudění – meteorologická data:</div>
+ <div id="weatherVortexWindLevelControls" class="controls" role="group" aria-label="Výšková hladina větru" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+  <button type="button" data-wind-level="10m" aria-pressed="true">🌬️ 10 m · přízemní</button>
+  <button type="button" data-wind-level="850hPa" aria-pressed="false">⬆️ 850 hPa · přibližně 1,5 km</button>
+  <button type="button" data-wind-level="700hPa" aria-pressed="false">⬆️ 700 hPa · přibližně 3 km</button>
+ </div>
+ <div id="weatherVortexWindLevelStatus" role="status" aria-live="polite" style="margin:6px 0;padding:8px 10px;border:1px solid #c5dce8;border-radius:9px;background:#f1f9fd;color:#31566d;font-size:12px;font-weight:700">Proudění: 10 m · čekám na data</div>
  <div id="weatherVortexCloudLayerControls" role="group" aria-label="Samostatné výškové vrstvy oblačnosti" style="display:flex!important;visibility:visible!important;flex-wrap:wrap;gap:6px;width:100%;margin:7px 0 4px">
   <button type="button" data-cloud-altitude="0" aria-pressed="true">☁️ Nízká oblačnost</button>
   <button type="button" data-cloud-altitude="1" aria-pressed="true">🌥️ Střední oblačnost</button>
@@ -405,7 +412,8 @@ async function fetchWeatherApi(url,options={}){
  try{return await request}finally{weatherApiInflight.delete(url)}
 }
 function val(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
-function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed}}}
+function optionalVal(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&a[i]!==null&&a[i]!==undefined&&Number.isFinite(+a[i])?+a[i]:null}
+function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i),speed850=optionalVal(row,"wind_speed_850hPa",i),direction850=optionalVal(row,"wind_direction_850hPa",i),speed700=optionalVal(row,"wind_speed_700hPa",i),direction700=optionalVal(row,"wind_direction_700hPa",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed,speed850,direction850:direction850===null?null:(direction850+180)%360,speed700,direction700:direction700===null?null:(direction700+180)%360}}}
 window.__weatherVortexCity24h=(cityName)=>{
  const ci=cities.findIndex(c=>c.name===cityName),row=ci>=0?state.rows[grid.length+ci]:null;
  if(!row||!state.times.length)return null;
@@ -845,7 +853,7 @@ function loadWeather(force=false,retry=false){
  const modelName=model=>model==="ecmwf"?"ECMWF IFS":"Open-Meteo";
  window.__weatherVortexSetSourceStatus?.(primaryModel,"loading","načítám");
  status("Načítám "+modelName(primaryModel)+" pro 15 měst…");$("refresh").disabled=true;
- const makeUrl=(places,model)=> (model==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?")+"latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover&forecast_days=4&timezone=Europe%2FPrague";
+ const makeUrl=(places,model)=> (model==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?")+"latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa&forecast_days=4&timezone=Europe%2FPrague";
  const nearestCityRow=p=>{let best=0,distance=Infinity;for(let i=0;i<cities.length;i++){const d=(p.lat-cities[i].lat)**2+(p.lon-cities[i].lon)**2;if(d<distance){distance=d;best=i}}return best};
  const useRows=(rows,source="Open-Meteo",mode="fresh",dataTimestamp=Date.now())=>{
   $("forecastTimeline").disabled=false;$("forecastHour").disabled=false;
@@ -1500,17 +1508,24 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   }
   const streamGroup=new THREE.Group();scene.add(streamGroup);const particles=[],windLines=[],cols=[0x39d9ff,0x77cfff,0xb4f4ff,0xffd16a];
   let windFeatures=[];
+  let requestedWindLevel="10m",activeWindLevel="10m";
+  const windLevelNames={"10m":"10 m nad povrchem","850hPa":"850 hPa · přibližně 1,5 km n. m.","700hPa":"700 hPa · přibližně 3 km n. m."};
+  const windLevelOffsets={"10m":0,"850hPa":.72,"700hPa":1.42};
+  function updateWindLevelUI(){const statusEl=document.getElementById("weatherVortexWindLevelStatus");document.querySelectorAll("[data-wind-level]").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.windLevel===requestedWindLevel)));if(statusEl)statusEl.textContent=activeWindLevel===requestedWindLevel?"Aktivní data proudění: "+windLevelNames[activeWindLevel]+". Výškové oddělení v 3D je vizualizačně zesílené.":"Požadováno "+windLevelNames[requestedWindLevel]+", ale tato hladina není v aktuálním zdroji dostupná; zobrazuje se přízemní vítr 10 m."}
+  document.querySelectorAll("[data-wind-level]").forEach(btn=>btn.addEventListener("click",()=>{requestedWindLevel=btn.dataset.windLevel||"10m";if(windFeatures.length)readWeather(windFeatures);else updateWindLevelUI()}));
+  function windValues(p){const key=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;const speed=key?p["speed"+key]:p.speed,direction=key?p["direction"+key]:p.direction;return speed!==null&&speed!==undefined&&direction!==null&&direction!==undefined&&Number.isFinite(Number(speed))&&Number.isFinite(Number(direction))?{speed:Number(speed),direction:Number(direction)}:null}
   function localWindAt(x,z){
-   if(!windFeatures.length)return {dx:Math.sin(windDir*Math.PI/180),dz:-Math.cos(windDir*Math.PI/180),speed:windSpeed};
+   if(!windFeatures.length)return {dx:Math.sin(windDir*Math.PI/180),dz:-Math.cos(windDir*Math.PI/180),speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};
    let sx=0,sz=0,sw=0,ss=0;
    for(const f of windFeatures){const p=f.properties||{},coord=f.geometry?.coordinates;if(!coord)continue;
     const px=((coord[0]-12.15)/(18.55-12.15))*7.2-3.6,pz=((50.95-coord[1])/(50.95-48.65))*7.2-3.6;
+    const selected=activeWindLevel==="10m"?{speed:+p.speed||0,direction:+p.direction||0}:windValues(p)||{speed:+p.speed||0,direction:+p.direction||0};
     const d2=(px-x)*(px-x)+(pz-z)*(pz-z),w=1/Math.max(.035,d2);
-    const a=(+p.direction||0)*Math.PI/180,v=Math.max(0,+p.speed||0);
+    const a=selected.direction*Math.PI/180,v=Math.max(0,selected.speed);
     sx+=Math.sin(a)*v*w;sz+=-Math.cos(a)*v*w;ss+=v*w;sw+=w;
    }
-   if(!sw)return {dx:0,dz:-1,speed:windSpeed};
-   const mag=Math.hypot(sx,sz)||1;return {dx:sx/mag,dz:sz/mag,speed:ss/sw};
+   if(!sw)return {dx:0,dz:-1,speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};
+   const mag=Math.hypot(sx,sz)||1;return {dx:sx/mag,dz:sz/mag,speed:ss/sw,height:windLevelOffsets[activeWindLevel]||0};
   }
   function rebuildWindField(valid){
    windFeatures=valid||[];
@@ -1528,7 +1543,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     for(let j=0;j<76;j++){
      if(!insideCzech(x,z))break;
      const v=localWindAt(x,z),bend=Math.sin((x+z+n)*.8)*.018;
-     pts.push(new THREE.Vector3(x,.18+Math.min(1.35,v.speed/65),z));
+     pts.push(new THREE.Vector3(x,.18+(v.height||0)+Math.min(1.35,v.speed/65),z));
      const nx=x+v.dx*.075+bend,nz=z+v.dz*.075-bend;
      if(!insideCzech(nx,nz))break;
      x=nx;z=nz;
@@ -1625,7 +1640,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   canvas.addEventListener('touchmove',ev=>{if(ev.touches.length!==2||!drag)return;ev.preventDefault();const mid={x:(ev.touches[0].clientX+ev.touches[1].clientX)/2,y:(ev.touches[0].clientY+ev.touches[1].clientY)/2},dist=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,ev.touches[0].clientY-ev.touches[1].clientY);orbitYaw-=(mid.x-drag.x)*.006;orbitPitch=Math.max(.12,Math.min(1.05,orbitPitch+(mid.y-drag.y)*.004));if(pinch)orbitRadius=Math.max(5.4,Math.min(10,orbitRadius-(dist-pinch)*.012));pinch=dist;drag=mid;updateCamera()},{passive:false});
   canvas.addEventListener('touchend',ev=>{if(ev.touches.length<2){drag=null;pinch=0}},{passive:true});
   function readWeather(features){const fs=features||window.__weatherVortexFeatures||[];if(!fs.length)return;const valid=fs.filter(f=>f&&f.properties);if(!valid.length)return;
-   rebuildWindField(valid);windSpeed=valid.reduce((s,f)=>s+(+f.properties.speed||0),0)/valid.length;const rad=valid.reduce((s,f)=>s+Math.sin((+f.properties.direction||0)*Math.PI/180),0)/valid.length,cos=valid.reduce((s,f)=>s+Math.cos((+f.properties.direction||0)*Math.PI/180),0)/valid.length;windDir=(Math.atan2(rad,cos)*180/Math.PI+360)%360;avgTemp=valid.reduce((s,f)=>s+(+f.properties.temp||0),0)/valid.length;maxPrecip=Math.max(0,...valid.map(f=>Math.max(+f.properties.rain||0,+f.properties.snow||0,+f.properties.precip||0)));
+   const pressureKey=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;
+   const pressureCoverage=pressureKey?valid.filter(f=>windValues(f.properties)).length/valid.length:1;
+   activeWindLevel=pressureKey&&pressureCoverage>=.8?requestedWindLevel:"10m";updateWindLevelUI();
+   const windSample=valid.map(f=>activeWindLevel==="10m"?{speed:+f.properties.speed||0,direction:+f.properties.direction||0}:windValues(f.properties)||{speed:+f.properties.speed||0,direction:+f.properties.direction||0});
+   rebuildWindField(valid);windSpeed=windSample.reduce((sum,q)=>sum+q.speed,0)/windSample.length;const rad=windSample.reduce((sum,q)=>sum+Math.sin(q.direction*Math.PI/180),0)/windSample.length,cos=windSample.reduce((sum,q)=>sum+Math.cos(q.direction*Math.PI/180),0)/windSample.length;windDir=(Math.atan2(rad,cos)*180/Math.PI+360)%360;avgTemp=valid.reduce((s,f)=>s+(+f.properties.temp||0),0)/valid.length;maxPrecip=Math.max(0,...valid.map(f=>Math.max(+f.properties.rain||0,+f.properties.snow||0,+f.properties.precip||0)));
    avgCloudCover=valid.reduce((s,f)=>s+Math.max(0,Math.min(100,+f.properties.cloudCover||0)),0)/valid.length;
    // Společná prostorová interpolace (IDW) pro teplotu, oblačnost i srážky.
    const weatherPoints=valid.map(f=>{const c=f.geometry?.coordinates||[],p=f.properties||{};return {x:((+c[0]-12.15)/(18.55-12.15))*7.2-3.6,z:((50.95-(+c[1]))/(50.95-48.65))*7.2-3.6,temp:Number.isFinite(+p.temp)?+p.temp:avgTemp,cloud:Math.max(0,Math.min(100,+p.cloudCover||0)),speed:Math.max(0,+p.speed||0),rain:Math.max(0,+p.rain||0,((+p.precip||0)-(+p.snow||0))),snow:Math.max(0,+p.snow||0)}});
@@ -1682,9 +1701,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     const amount=q?q.snow:0;f.visible=amount>.001;f.material.opacity=Math.min(.95,.3+amount*.35);
    });
    rainGroup.visible=rain&&vortexLayers.precipitation;snowGroup.visible=snow&&vortexLayers.precipitation;applyVortexLayers();
-   status.textContent='Vítr '+windSpeed.toFixed(1)+' km/h · směr '+Math.round(windDir)+'° · teplota '+avgTemp.toFixed(1)+' °C · srážky '+maxPrecip.toFixed(2)+' mm/h · oblačnost '+Math.round(avgCloudCover)+' %'+(validTimeLabel?' · platnost '+validTimeLabel:'');
+   status.textContent=windLevelNames[activeWindLevel]+' · vítr '+windSpeed.toFixed(1)+' km/h · směr '+Math.round(windDir)+'° · teplota '+avgTemp.toFixed(1)+' °C · srážky '+maxPrecip.toFixed(2)+' mm/h · oblačnost '+Math.round(avgCloudCover)+' %'+(validTimeLabel?' · platnost '+validTimeLabel:'');
   }
-  window.__weatherVortexSetValidTime=iso=>{validTimeLabel=iso?new Date(iso).toLocaleString('cs-CZ',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';if(windFeatures.length)status.textContent='Vítr '+windSpeed.toFixed(1)+' km/h · směr '+Math.round(windDir)+'° · teplota '+avgTemp.toFixed(1)+' °C · srážky '+maxPrecip.toFixed(2)+' mm/h · oblačnost '+Math.round(avgCloudCover)+' %'+(validTimeLabel?' · platnost '+validTimeLabel:'');};
+  window.__weatherVortexSetValidTime=iso=>{validTimeLabel=iso?new Date(iso).toLocaleString('cs-CZ',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';if(windFeatures.length)status.textContent=windLevelNames[activeWindLevel]+' · vítr '+windSpeed.toFixed(1)+' km/h · směr '+Math.round(windDir)+'° · teplota '+avgTemp.toFixed(1)+' °C · srážky '+maxPrecip.toFixed(2)+' mm/h · oblačnost '+Math.round(avgCloudCover)+' %'+(validTimeLabel?' · platnost '+validTimeLabel:'');};
   if(window.__weatherVortexCurrentValidTime)window.__weatherVortexSetValidTime(window.__weatherVortexCurrentValidTime);
   function animate(t){if(paused||document.hidden||!stageVisible){raf=0;return;}raf=requestAnimationFrame(animate);if(t-last<33)return;last=t;const closeView=orbitRadius<5.65,cityView=orbitRadius<6.85;regionGroup.children.forEach(obj=>{if(obj.userData.mapLabelKind==='region')obj.visible=!closeView;});cityGroup.children.forEach(obj=>{if(obj.userData.mapLabelKind==='city')obj.visible=cityView;});districtGroup.children.forEach(obj=>{if(obj.userData.isDistrictLabel)obj.visible=closeView;});if(closeView){const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,occupied=[];const labels=districtGroup.children.filter(o=>o.userData.isDistrictLabel).sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position));labels.forEach(obj=>{if(!obj.visible)return;const q=obj.position.clone().project(camera),x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h,boxW=Math.max(34,obj.userData.labelWidth*6.2),boxH=18;const collision=occupied.some(b=>Math.abs(x-b.x)<(boxW+b.w)*.48&&Math.abs(y-b.y)<(boxH+b.h)*.55);if(q.z<0||q.z>1||x<0||x>w||y<0||y>h||collision){obj.visible=false;return;}occupied.push({x,y,w:boxW,h:boxH});});}const speed=.35+Math.min(windSpeed,70)/70;atmosphere.rotation.y+=.00035*speed;cloudGroup.rotation.y+=.00022*speed;stormCloudGroup.rotation.y+=.00012*speed;stormClouds.forEach((g,i)=>{if(g.visible){g.position.y=g.userData.baseY+Math.sin(t*.00028+i)*.025;g.rotation.z=Math.sin(t*.00016+i)*.018}});lightningBolts.forEach(b=>{const pulse=Math.pow(Math.max(0,Math.sin(t*.0032+b.phase)),22)*stormIntensity;b.material.opacity=pulse*.95;b.group.visible=stormIntensity>.05&&pulse>.035});clouds.forEach((g,i)=>{const layer=g.userData.cloudLayer||0,layerSpeed=[1,.72,.48][layer],drift=Math.sin(t*.00018*layerSpeed+i*.65)*(.045+Math.min(windSpeed,60)*.0012),windRad=windDir*Math.PI/180;g.position.x=(g.userData.baseX??g.position.x)+Math.sin(windRad)*drift;g.position.z=(g.userData.baseZ??g.position.z)+Math.cos(windRad)*drift;g.position.y=(g.userData.baseY??(1.05+layer*.42))+Math.sin(t*.00045*layerSpeed+i)*(.04+layer*.008);g.rotation.z=Math.sin(t*.00018*layerSpeed+i*.7)*.045;g.rotation.x=Math.sin(t*.00013*layerSpeed+i*.4)*.025;g.rotation.y+=.00012*layerSpeed*(.4+Math.min(windSpeed,60)/60)});core.scale.setScalar(1+Math.sin(t*.0015)*.08);ring.rotation.z=t*.0002*speed;particles.forEach(p=>{const u=(t*.00003*speed+p.phase)%1;p.mesh.position.copy(p.curve.getPointAt(u));p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p.curve.getTangentAt(u).normalize())});drops.forEach(d=>{if(d.visible){d.position.y-=.025+maxPrecip*.006;const fall=Math.max(0,(d.userData.baseY||.35)-d.position.y);d.position.x=(d.userData.baseX||0)+(d.userData.windX||0)*fall*.22;d.position.z=(d.userData.baseZ||0)+(d.userData.windZ||0)*fall*.22;if(d.position.y<-.02){d.position.y=1.9;d.position.x=d.userData.baseX||0;d.position.z=d.userData.baseZ||0}}});
    flakes.forEach((f,i)=>{if(f.visible){f.position.y-=.008;const drift=Math.max(0,(f.userData.baseY||.4)-f.position.y);f.position.x=(f.userData.baseX||0)+(f.userData.windX||0)*drift*.55+Math.sin(t*.001+i)*.025;f.position.z=(f.userData.baseZ||0)+(f.userData.windZ||0)*drift*.55+Math.cos(t*.0008+i)*.02;if(f.position.y<-.02){f.position.y=1.8;f.position.x=f.userData.baseX||0;f.position.z=f.userData.baseZ||0}}});
