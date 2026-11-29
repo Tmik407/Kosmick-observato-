@@ -1,0 +1,25 @@
+name: CHMI scheduler diagnostic
+on:
+  workflow_dispatch:
+  schedule:
+    # Isolated scheduler test, offset from common quarter-hour slots.
+    - cron: "7,37 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chmi-scheduler-diagnostic.yml"
+permissions:
+  contents: read
+jobs:
+  scheduler-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record trigger details
+        run: |
+          echo "Workflow: CHMI scheduler diagnostic"
+          echo "Event: ${{ github.event_name }}"
+          echo "Schedule: ${{ github.event.schedule || 'n/a' }}"
+          echo "UTC time: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          echo "Commit: ${{ github.sha }}"
+          echo "Branch: ${{ github.ref_name }}"
