@@ -238,6 +238,12 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>0</span><span>500</span><span>1 000</span><span>1 500+</span></div>
   </div>
  </div>
+<section id="weatherVortexVerticalSection" aria-label="Vertikální řez atmosférou nad Českou republikou" style="margin-top:12px;padding:13px;border:1px solid #b8d5e3;border-radius:13px;background:linear-gradient(145deg,#f8fcff,#eaf4fa);color:#17394d">
+ <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
+ <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
+ <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
+</section>
 <div id="weatherVortexCityForecast" aria-live="polite" style="display:none;margin-top:10px;padding:12px 14px;border:1px solid #b8d5e3;border-radius:12px;background:linear-gradient(135deg,#f5fbff,#eaf5fa);color:#17394d;white-space:pre-line;line-height:1.55;font-size:13px;overflow-wrap:anywhere"></div>
 <p class="small" style="margin:8px 0 0">Ovládání modelu: dvěma prsty otáčej a přibližuj, tažením myší otáčej. Jedním prstem můžeš stránku normálně posouvat.</p>
  <p class="small" style="margin:8px 0 0">Proudění je schematicky vizualizováno podle aktuálně načtených meteorologických dat. Tvar víru a reliéfní plocha nejsou samostatným měřením ani výstražným modelem.</p>
@@ -413,7 +419,7 @@ async function fetchWeatherApi(url,options={}){
 }
 function val(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
 function optionalVal(row,key,i){const a=row.hourly&&row.hourly[key];return Array.isArray(a)&&a[i]!==null&&a[i]!==undefined&&Number.isFinite(+a[i])?+a[i]:null}
-function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i),speed850=optionalVal(row,"wind_speed_850hPa",i),direction850=optionalVal(row,"wind_direction_850hPa",i),speed700=optionalVal(row,"wind_speed_700hPa",i),direction700=optionalVal(row,"wind_direction_700hPa",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed,speed850,direction850:direction850===null?null:(direction850+180)%360,speed700,direction700:direction700===null?null:(direction700+180)%360}}}
+function weatherFeature(p,row,i){const temp=val(row,"temperature_2m",i),rain=val(row,"rain",i),snow=val(row,"snowfall",i),precip=val(row,"precipitation",i),cloudCover=val(row,"cloud_cover",i),direction=val(row,"wind_direction_10m",i),speed=val(row,"wind_speed_10m",i),speed850=optionalVal(row,"wind_speed_850hPa",i),direction850=optionalVal(row,"wind_direction_850hPa",i),temp850=optionalVal(row,"temperature_850hPa",i),height850=optionalVal(row,"geopotential_height_850hPa",i),speed700=optionalVal(row,"wind_speed_700hPa",i),direction700=optionalVal(row,"wind_direction_700hPa",i),temp700=optionalVal(row,"temperature_700hPa",i),height700=optionalVal(row,"geopotential_height_700hPa",i);return {type:"Feature",geometry:{type:"Point",coordinates:[p.lon,p.lat]},properties:{temp,rain,snow,precip,cloudCover,direction:(direction+180)%360,speed,wind:speed,speed850,direction850:direction850===null?null:(direction850+180)%360,temp850,height850,speed700,direction700:direction700===null?null:(direction700+180)%360,temp700,height700}}}
 window.__weatherVortexCity24h=(cityName)=>{
  const ci=cities.findIndex(c=>c.name===cityName),row=ci>=0?state.rows[grid.length+ci]:null;
  if(!row||!state.times.length)return null;
@@ -569,6 +575,53 @@ function syncForecastTimeline(){
  slider.max=String(Math.max(0,state.times.length-1));slider.value=String(Math.max(0,Math.min(state.hour,state.times.length-1)));
  const t=state.times[+slider.value];label.textContent=t?new Date(t).toLocaleString("cs-CZ",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"Čekám na data…";
 }
+function renderAtmosphericCrossSection(features){
+ const box=$("weatherVortexSectionChart"),statusEl=$("weatherVortexSectionStatus");
+ if(!box)return;
+ const valid=(features||[]).filter(f=>f?.geometry?.coordinates&&f?.properties);
+ if(!valid.length){box.innerHTML='<div style="padding:22px;text-align:center;color:#60798b">Čekám na meteorologické body…</div>';if(statusEl)statusEl.textContent="Data nejsou k dispozici";return}
+ const targetLat=49.85,byLon=new Map();
+ valid.forEach(f=>{const [lon,lat]=f.geometry.coordinates,p=f.properties,d=Math.abs(lat-targetLat),old=byLon.get(lon);if(!old||d<old.distance)byLon.set(lon,{lon,lat,p,distance:d})});
+ const points=[...byLon.values()].sort((a,b)=>a.lon-b.lon);
+ if(points.length<3){box.innerHTML='<div style="padding:22px;text-align:center;color:#8a5a20">Nedostatek bodů pro západo-východní řez.</div>';if(statusEl)statusEl.textContent="Nedostatek bodů";return}
+ const levels=[
+  {key:"10m",name:"10 m",fallback:10,temp:p=>p.temp,speed:p=>p.speed,dir:p=>p.direction,height:p=>10},
+  {key:"850",name:"850 hPa",fallback:1500,temp:p=>p.temp850,speed:p=>p.speed850,dir:p=>p.direction850,height:p=>p.height850},
+  {key:"700",name:"700 hPa",fallback:3000,temp:p=>p.temp700,speed:p=>p.speed700,dir:p=>p.direction700,height:p=>p.height700}
+ ];
+ const available=levels.filter(l=>points.some(q=>Number.isFinite(Number(l.temp(q.p)))&&l.temp(q.p)!==null));
+ const W=900,H=350,L=65,R=20,T=28,B=54,plotW=W-L-R,plotH=H-T-B;
+ const x=i=>L+i*plotW/(points.length-1),y=h=>T+plotH*(1-Math.max(0,Math.min(3200,h))/3200);
+ const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const minT=Math.min(-10,...available.flatMap(l=>points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number))),maxT=Math.max(10,...available.flatMap(l=>points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number)));
+ const tempColor=t=>{const u=Math.max(0,Math.min(1,(t-minT)/Math.max(1,maxT-minT)));return u<.5?"hsl("+ (205-u*170)+",72%,46%)":"hsl("+ (35-(u-.5)*35)+",82%,48%)"};
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Západo-východní vertikální řez teploty a větru nad Českou republikou" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
+ [0,500,1000,1500,2000,2500,3000].forEach(h=>{svg+='<line x1="'+L+'" y1="'+y(h)+'" x2="'+(W-R)+'" y2="'+y(h)+'" stroke="#c8d9e3" stroke-dasharray="4 4"/><text x="'+(L-10)+'" y="'+(y(h)+4)+'" text-anchor="end" font-size="11" fill="#496679">'+h.toLocaleString("cs-CZ")+' m</text>'});
+ points.forEach((q,i)=>{if(i%2===0||i===points.length-1)svg+='<text x="'+x(i)+'" y="'+(H-31)+'" text-anchor="middle" font-size="10" fill="#496679">'+q.lon.toFixed(1)+'°</text>'});
+ svg+='<text x="'+L+'" y="14" font-size="11" fill="#496679">Výška nad mořem</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="11" fill="#496679">Zeměpisná délka →</text>';
+ levels.forEach((l,li)=>{
+  const vals=points.map((q,i)=>({q,i,t:l.temp(q.p),v:l.speed(q.p),d:l.dir(q.p),h:l.height(q.p)}));
+  const color=["#1684b6","#19865b","#8056b3"][li];
+  const linePts=vals.filter(a=>a.t!==null&&Number.isFinite(Number(a.t))).map(a=>x(a.i)+","+y(Number.isFinite(Number(a.h))?Number(a.h):l.fallback));
+  if(linePts.length>1)svg+='<polyline points="'+linePts.join(" ")+'" fill="none" stroke="'+color+'" stroke-width="2.4" opacity=".85"/>';
+  vals.forEach(a=>{
+   const h=a.h!==null&&Number.isFinite(Number(a.h))?Number(a.h):l.fallback,yy=y(h),xx=x(a.i);
+   if(a.t!==null&&Number.isFinite(Number(a.t))){const t=Number(a.t);svg+='<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="'+tempColor(t)+'" stroke="#fff" stroke-width="1.5"><title>'+esc(l.name)+' · '+qLabel(a.q)+' · '+t.toFixed(1)+' °C</title></circle>'}
+   if(a.v!==null&&Number.isFinite(Number(a.v))&&a.d!==null&&Number.isFinite(Number(a.d))){
+    const v=Number(a.v),dir=Number(a.d)*Math.PI/180,dx=Math.sin(dir),len=Math.max(5,Math.min(25,v*.48)),x2=xx+dx*len;
+    svg+='<line x1="'+(xx-len*.5)+'" y1="'+(yy-10-li*2)+'" x2="'+(x2-len*.5)+'" y2="'+(yy-10-li*2)+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/><path d="M'+(x2-len*.5-4)+' '+(yy-13-li*2)+' L'+(x2-len*.5+2)+' '+(yy-10-li*2)+' L'+(x2-len*.5-4)+' '+(yy-7-li*2)+'" fill="none" stroke="'+color+'" stroke-width="1.6"/>';
+    if(i%2===0)svg+='<text x="'+xx+'" y="'+(yy-17-li*2)+'" text-anchor="middle" font-size="9" fill="'+color+'">'+v.toFixed(0)+' km/h</text>';
+   }
+  });
+ });
+ function qLabel(q){return q.lon.toFixed(2)+"°E · "+q.lat.toFixed(2)+"°N"}
+ levels.forEach((l,i)=>{svg+='<rect x="'+(L+10+i*145)+'" y="'+(H-48)+'" width="10" height="10" rx="3" fill="'+["#1684b6","#19865b","#8056b3"][i]+'"/><text x="'+(L+25+i*145)+'" y="'+(H-39)+'" font-size="11" fill="#31566d">'+l.name+'</text>'});
+ svg+='</svg>';
+ const rows=levels.map(l=>{const vals=points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number);return l.name+": "+(vals.length?Math.min(...vals).toFixed(1)+" až "+Math.max(...vals).toFixed(1)+" °C":"teplota není dostupná")});
+ box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:11px;color:#31566d">'+rows.map(esc).map(t=>'<span style="padding:4px 7px;background:#fff;border:1px solid #d6e4eb;border-radius:6px">'+t+'</span>').join("")+'</div>';
+ const pressureTemp=points.some(q=>q.p.temp850!==null&&q.p.temp850!==undefined)||points.some(q=>q.p.temp700!==null&&q.p.temp700!==undefined);
+ if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+(pressureTemp?"tlakové hladiny dostupné":"tlakové teploty nejsou dostupné")+" · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
+}
 function applyHour(){
  const i=state.hour;if(!state.rows.length)return;
  // Časová osa a 3D model se aktualizují nezávisle na načtení dlaždic MapLibre.
@@ -579,6 +632,7 @@ function applyHour(){
  const features=all.map((p,n)=>weatherFeature(p,state.rows[n],i));
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
  window.__weatherVortexSetData?.(features.slice(0,grid.length));
+ renderAtmosphericCrossSection(features.slice(0,grid.length));
  // Mapová vrstva může čekat na styl; časová osa a 3D model ale mohou běžet dál.
  if(!map||!map.getSource("weather-grid")||!map.getSource("cities")){status("Předpověď načtena · čekám na zdroje mapy…");map?.once("idle",()=>{if(state.rows.length)applyHour()});return;}
  map.getSource("weather-grid").setData({type:"FeatureCollection",features:features.slice(0,grid.length)});
@@ -853,7 +907,7 @@ function loadWeather(force=false,retry=false){
  const modelName=model=>model==="ecmwf"?"ECMWF IFS":"Open-Meteo";
  window.__weatherVortexSetSourceStatus?.(primaryModel,"loading","načítám");
  status("Načítám "+modelName(primaryModel)+" pro 15 měst…");$("refresh").disabled=true;
- const makeUrl=(places,model)=> (model==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?")+"latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa&forecast_days=4&timezone=Europe%2FPrague";
+ const makeUrl=(places,model)=> (model==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?")+"latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa,geopotential_height_850hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_700hPa,geopotential_height_700hPa&forecast_days=4&timezone=Europe%2FPrague";
  const nearestCityRow=p=>{let best=0,distance=Infinity;for(let i=0;i<cities.length;i++){const d=(p.lat-cities[i].lat)**2+(p.lon-cities[i].lon)**2;if(d<distance){distance=d;best=i}}return best};
  const useRows=(rows,source="Open-Meteo",mode="fresh",dataTimestamp=Date.now())=>{
   $("forecastTimeline").disabled=false;$("forecastHour").disabled=false;
