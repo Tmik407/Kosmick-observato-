@@ -90,13 +90,61 @@ jobs:
                   stamp = stamp.replace(tzinfo=dt.timezone.utc)
               age = max(0, int((now - stamp.astimezone(dt.timezone.utc)).total_seconds() // 60))
 
+          production_runs = summarize("chmi-stations.yml")
+          diagnostic_runs = summarize("chmi-scheduler-diagnostic.yml")
+
+          def latest_schedule_age(runs):
+              scheduled = [r for r in runs if r.get("event") == "schedule" and r.get("created_at")]
+              if not scheduled:
+                  return None, None
+              latest = max(scheduled, key=lambda r: r["created_at"])
+              stamp = dt.datetime.fromisoformat(latest["created_at"].replace("Z", "+00:00"))
+              return latest["created_at"], max(0, int((now - stamp).total_seconds() // 60))
+
+          production_last_schedule, production_schedule_age = latest_schedule_age(production_runs)
+          diagnostic_last_schedule, diagnostic_schedule_age = latest_schedule_age(diagnostic_runs)
+
+          # Operational thresholds: station data >90 min is red; >45 min is orange.
+          # Scheduled workflow evidence older than 45 min is red; 31-45 min is orange.
+          if age is None:
+              data_status = "UNKNOWN"
+          elif age > 90:
+              data_status = "RED"
+          elif age > 45:
+              data_status = "ORANGE"
+          else:
+              data_status = "GREEN"
+
+          def scheduler_status(schedule_age):
+              if schedule_age is None or schedule_age > 45:
+                  return "RED"
+              if schedule_age > 30:
+                  return "ORANGE"
+              return "GREEN"
+
+          production_scheduler_status = scheduler_status(production_schedule_age)
+          diagnostic_scheduler_status = scheduler_status(diagnostic_schedule_age)
+          overall_status = "RED" if "RED" in (data_status, production_scheduler_status, diagnostic_scheduler_status) else ("ORANGE" if "ORANGE" in (data_status, production_scheduler_status, diagnostic_scheduler_status) else ("UNKNOWN" if data_status == "UNKNOWN" else "GREEN"))
+
           record = {
               "recorded_utc": now.isoformat(),
               "collector_event": os.environ.get("EVENT_NAME"),
               "collector_schedule": os.environ.get("SCHEDULE") or None,
               "collector_commit": os.environ.get("WORKFLOW_SHA"),
-              "production_workflow": summarize("chmi-stations.yml"),
-              "scheduler_diagnostic_workflow": summarize("chmi-scheduler-diagnostic.yml"),
+              "production_workflow": production_runs,
+              "scheduler_diagnostic_workflow": diagnostic_runs,
+              "reliability": {
+                  "overall_status": overall_status,
+                  "station_data_status": data_status,
+                  "latest_observation_age_minutes": age,
+                  "production_scheduler_status": production_scheduler_status,
+                  "production_last_schedule_utc": production_last_schedule,
+                  "production_schedule_age_minutes": production_schedule_age,
+                  "diagnostic_scheduler_status": diagnostic_scheduler_status,
+                  "diagnostic_last_schedule_utc": diagnostic_last_schedule,
+                  "diagnostic_schedule_age_minutes": diagnostic_schedule_age,
+                  "thresholds": {"data_orange_minutes": 45, "data_red_minutes": 90, "schedule_orange_minutes": 30, "schedule_red_minutes": 45}
+              },
               "station_snapshot": {
                   "generated_utc": station.get("generated_utc") if isinstance(station, dict) else None,
                   "latest_observation_utc": newest,
@@ -123,6 +171,10 @@ jobs:
               f"- Vypočtené stáří měření: {age if age is not None else 'neznámé'} minut",
               f"- Stanice: {record['station_snapshot']['station_count']}",
               f"- Čerstvé / opožděné / staré: {record['station_snapshot']['fresh']} / {record['station_snapshot']['delayed']} / {record['station_snapshot']['stale']}",
+              f"- Celkový stav spolehlivosti: {overall_status}",
+              f"- Stav dat: {data_status} (stáří {age if age is not None else 'neznámé'} min)",
+              f"- Plánovač produkce: {production_scheduler_status} (poslední schedule před {production_schedule_age if production_schedule_age is not None else 'neznámým'} min)",
+              f"- Diagnostický plánovač: {diagnostic_scheduler_status} (poslední schedule před {diagnostic_schedule_age if diagnostic_schedule_age is not None else 'neznámým'} min)",
           ]
           print("\n".join(summary))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
