@@ -102,6 +102,24 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  <div class="map-wrap"><div id="map" aria-label="Interaktivní trojrozměrná mapa počasí České republiky"></div><canvas id="flowCanvas"></canvas></div>
  <div class="attribution">MapLibre GL JS · mapové dlaždice © OpenStreetMap contributors (OSM / záloha OSM HOT) · stínování reliéfu: MapLibre demo terrain tiles · meteorologická data podle dostupnosti</div>
 </section>
+<section class="panel" id="x5OwnMapLiveTest" style="margin-top:12px">
+ <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <div>
+   <div class="kicker">PROVOZNÍ TEST · SAMOSTATNÝ DATOVÝ ZDROJ</div>
+   <h2 style="margin:3px 0">🗺️ Vlastní meteorologická mapa X-5 · 14 krajů</h2>
+   <p class="small" style="margin:4px 0">Druhá mapa je vložena pod hlavní 3D mapu. Načítá předpověď Open-Meteo a lokální hranice krajů nezávisle na horní 3D mapě.</p>
+  </div>
+  <a href="./mapa-cr-vlastni-x5-test.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445a;font-weight:750;text-decoration:none">Otevřít samostatně ↗</a>
+ </div>
+ <iframe
+  title="Provozní test vlastní meteorologické mapy X-5 se 14 kraji České republiky"
+  src="./mapa-cr-vlastni-x5-test.html?embed=live"
+  loading="lazy"
+  referrerpolicy="strict-origin-when-cross-origin"
+  style="display:block;width:100%;height:1160px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"
+ ></iframe>
+ <p class="small" style="margin:8px 2px 0">Testovací mapa používá samostatné načítání Open-Meteo pro 15 měst a vlastní soubor data/cz-regions-simplified.geojson. Výsledky a časy předpovědi porovnávej s horní 3D mapou; jde o předpovědní model, nikoli o přímá měření ČHMÚ.</p>
+</section>
 <div class="below">
  <section class="panel">
   <h2>Vrstvy počasí</h2>
