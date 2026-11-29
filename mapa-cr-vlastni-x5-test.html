@@ -47,17 +47,52 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <div class="map-shell">
 <svg id="weatherMap" viewBox="0 0 800 560" role="img" aria-label="Vlastní schematická vektorová mapa České republiky s meteorologickými údaji">
 <defs>
- <linearGradient id="land" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2f0d9"/><stop offset="1" stop-color="#cde4d4"/></linearGradient>
- <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#d9e8ee" stroke-width="1"/></pattern>
+ <linearGradient id="land" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4edcf"/><stop offset=".48" stop-color="#d7e7ce"/><stop offset="1" stop-color="#c8dfd4"/></linearGradient>
+ <linearGradient id="terrainBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dcecf0"/><stop offset=".48" stop-color="#edf1df"/><stop offset="1" stop-color="#dce9e8"/></linearGradient>
+ <radialGradient id="hillshade"><stop stop-color="#a9c6a4" stop-opacity=".55"/><stop offset=".55" stop-color="#c7d9b9" stop-opacity=".25"/><stop offset="1" stop-color="#edf2df" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#b9d1d5" stroke-width="1" opacity=".48"/></pattern>
+ <pattern id="terrainGrain" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r=".8" fill="#7e9d85" opacity=".16"/><circle cx="16" cy="15" r=".7" fill="#7e9d85" opacity=".12"/></pattern>
  <clipPath id="czClip"><path id="czClipPath" d="M115 125 L140 80 L210 65 L280 72 L350 50 L420 62 L480 48 L535 70 L600 80 L650 115 L700 165 L685 215 L720 250 L680 300 L650 340 L620 380 L570 405 L520 420 L470 455 L420 445 L370 470 L320 450 L270 460 L225 430 L190 400 L160 360 L125 320 L95 270 L80 220 Z"/></clipPath>
+ <g id="contourSet" fill="none" stroke="#8ca88b" stroke-width="1.15" opacity=".34">
+  <path d="M-30 90 C60 10 150 20 210 78 S360 150 440 78 610 5 830 90"/>
+  <path d="M-40 110 C55 32 150 43 205 96 S360 170 445 100 625 28 840 112"/>
+  <path d="M-30 135 C55 62 145 65 198 116 S360 194 450 125 630 58 830 142"/>
+  <path d="M-30 310 C60 230 140 238 220 292 S370 365 460 300 650 230 840 310"/>
+  <path d="M-20 335 C65 258 150 265 225 318 S370 390 465 325 650 255 830 335"/>
+  <path d="M-30 475 C55 395 150 405 225 455 S370 520 470 455 650 390 840 470"/>
+  <path d="M60 -30 C0 60 40 140 105 190 S180 300 110 390 40 500 100 590"/>
+  <path d="M85 -30 C25 60 65 145 130 195 S205 305 135 395 65 500 125 590"/>
+  <path d="M710 -30 C640 65 680 145 745 195 S820 305 750 395 680 500 740 590"/>
+ </g>
 </defs>
+<rect width="800" height="560" fill="url(#terrainBg)"/>
+<g opacity=".85">
+ <ellipse cx="115" cy="115" rx="210" ry="135" fill="url(#hillshade)"/>
+ <ellipse cx="690" cy="155" rx="205" ry="150" fill="url(#hillshade)"/>
+ <ellipse cx="120" cy="450" rx="220" ry="145" fill="url(#hillshade)"/>
+ <ellipse cx="690" cy="445" rx="230" ry="145" fill="url(#hillshade)"/>
+ <ellipse cx="405" cy="285" rx="300" ry="205" fill="url(#hillshade)" opacity=".4"/>
+</g>
+<use href="#contourSet"/>
 <rect width="800" height="560" fill="url(#grid)"/>
 <g fill="#668295" font-size="12" opacity=".8"><text x="26" y="35">ZÁPAD</text><text x="700" y="35">VÝCHOD</text><text x="400" y="25" text-anchor="middle">SEVER</text><text x="400" y="545" text-anchor="middle">JIH</text></g>
-<path id="czLand" d="M115 125 L140 80 L210 65 L280 72 L350 50 L420 62 L480 48 L535 70 L600 80 L650 115 L700 165 L685 215 L720 250 L680 300 L650 340 L620 380 L570 405 L520 420 L470 455 L420 445 L370 470 L320 450 L270 460 L225 430 L190 400 L160 360 L125 320 L95 270 L80 220 Z" fill="url(#land)" stroke="#2d7893" stroke-width="4" stroke-linejoin="round"/>
-<g clip-path="url(#czClip)" opacity=".65" fill="none" stroke="#8eb8ad" stroke-width="2">
- <path d="M110 170 Q230 210 320 140 T520 120 T710 180"/><path d="M90 260 Q210 300 300 245 T500 250 T710 280"/>
- <path d="M140 360 Q250 330 340 370 T540 350 T700 390"/><path d="M250 50 Q280 170 260 280 T300 490"/>
- <path d="M420 40 Q400 180 450 280 T420 480"/><path d="M560 50 Q530 180 580 290 T560 470"/>
+<path id="czLand" d="M115 125 L140 80 L210 65 L280 72 L350 50 L420 62 L480 48 L535 70 L600 80 L650 115 L700 165 L685 215 L720 250 L680 300 L650 340 L620 380 L570 405 L520 420 L470 455 L420 445 L370 470 L320 450 L270 460 L225 430 L190 400 L160 360 L125 320 L95 270 L80 220 Z" fill="url(#land)" stroke="#477f83" stroke-width="3.2" stroke-linejoin="round"/>
+<g clip-path="url(#czClip)">
+ <rect x="70" y="40" width="660" height="440" fill="url(#terrainGrain)" opacity=".7"/>
+ <ellipse cx="155" cy="155" rx="150" ry="95" fill="url(#hillshade)"/>
+ <ellipse cx="625" cy="165" rx="125" ry="100" fill="url(#hillshade)"/>
+ <ellipse cx="180" cy="390" rx="145" ry="95" fill="url(#hillshade)"/>
+ <ellipse cx="610" cy="375" rx="140" ry="100" fill="url(#hillshade)"/>
+ <ellipse cx="400" cy="260" rx="180" ry="125" fill="url(#hillshade)" opacity=".45"/>
+ <use href="#contourSet" opacity=".72"/>
+ <g fill="none" stroke="#7fa7a4" stroke-width="1.4" opacity=".52">
+  <path d="M105 160 Q205 105 280 160 T455 155 T690 190"/>
+  <path d="M95 178 Q205 124 282 180 T455 175 T700 210"/>
+  <path d="M105 285 Q205 235 290 285 T475 280 T690 300"/>
+  <path d="M115 305 Q210 255 295 305 T480 300 T680 320"/>
+  <path d="M145 380 Q245 335 335 380 T520 375 T660 395"/>
+  <path d="M150 400 Q250 355 340 400 T525 395 T650 415"/>
+ </g>
 </g>
 <g id="regionShapes"></g>
 <g id="weatherLayer" clip-path="url(#czClip)"></g>
