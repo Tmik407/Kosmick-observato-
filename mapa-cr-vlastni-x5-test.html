@@ -135,7 +135,7 @@ const cities=[
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const layers={temperature:true,wind:true,flow:true,precipitation:false,cities:true,stations:true};
-let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[];
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[],flowEnabled=true;
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
@@ -183,10 +183,12 @@ function seedFlowParticles(){
   const pos=randomFlowPosition();flowParticles.push({x:pos.x,y:pos.y,age:Math.random()*.65,history:[],dot,tail});
  }
 }
+function setFlowEnabled(enabled){flowEnabled=!!enabled;layers.flow=flowEnabled;const group=$("windFlowLayer");group.style.display=flowEnabled?"":"none";group.setAttribute("visibility",flowEnabled?"visible":"hidden");const button=document.querySelector('#layerControls [data-layer="flow"]');if(button)button.setAttribute("aria-pressed",String(flowEnabled));}
 function animateWindFlow(now){
+ if(!flowEnabled||!layers.flow||document.hidden){const group=$("windFlowLayer");group.style.display="none";group.setAttribute("visibility","hidden");flowFrame=requestAnimationFrame(animateWindFlow);return;}
  flowFrame=requestAnimationFrame(animateWindFlow);if(now-flowLastFrame<40)return;flowLastFrame=now;
- const active=layers.flow&&flowGrid.length>0&&!document.hidden;
- $("windFlowLayer").style.display=active?"":"none";if(!active)return;
+ const active=flowEnabled&&layers.flow&&flowGrid.length>0;
+ $("windFlowLayer").style.display=active?"":"none";$("windFlowLayer").setAttribute("visibility",active?"visible":"hidden");if(!active)return;
  flowParticles.forEach(p=>{
   const f=flowVectorAt(p.x,p.y);
   if(!f||f.speed<.3){p.age=1.1;}
@@ -252,7 +254,7 @@ $("hour").addEventListener("input",e=>{stop();setHour(+e.target.value)});
 $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
-$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));if(k==="flow"&&!layers.flow){$("windFlowLayer").style.display="none"}render();notifyParent({layers:{...layers}})});
+$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;if(k==="flow"){setFlowEnabled(!flowEnabled);notifyParent({layers:{...layers,flow:flowEnabled}});return;}layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render();notifyParent({layers:{...layers}})});
 async function loadStations(){
  try{
   const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
@@ -273,7 +275,7 @@ window.addEventListener("message",e=>{
  applyingParentSync=true;
  try{
   if(d.model&&d.model!==selectedModel){selectedModel=d.model;$("forecastModel").value=selectedModel;load()}
-  if(d.layers){Object.keys(layers).forEach(k=>{if(typeof d.layers[k]==="boolean")layers[k]=d.layers[k]});document.querySelectorAll("#layerControls [data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!layers[b.dataset.layer])));render()}
+  if(d.layers){Object.keys(layers).forEach(k=>{if(typeof d.layers[k]==="boolean")layers[k]=d.layers[k]});if(typeof d.layers.flow==="boolean")setFlowEnabled(d.layers.flow);document.querySelectorAll("#layerControls [data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!layers[b.dataset.layer])));render()}
   if(d.hourTime){if(times.length){const idx=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(times[best])-Date.parse(d.hourTime))?i:best,0);setHour(idx)}else pendingTime=d.hourTime}
  }finally{applyingParentSync=false}
 });
