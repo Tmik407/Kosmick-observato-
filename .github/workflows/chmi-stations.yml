@@ -2,7 +2,8 @@ name: CHMI live meteorological stations
 on:
   workflow_dispatch:
   schedule:
-    - cron: "9,24,39,54 * * * *"
+    # Every 15 minutes; offset from the top of the hour to reduce GitHub queue delays.
+    - cron: "7,22,37,52 * * * *"
   push:
     branches: [main]
     paths:
@@ -32,6 +33,7 @@ jobs:
           python - <<'PY'
           import datetime as dt, json, os
           from pathlib import Path
+
           doc = json.loads(Path("data/chmi-stations-latest.json").read_text(encoding="utf-8"))
           stations = doc.get("stations", [])
           station_count = int(doc.get("station_count", 0))
@@ -39,18 +41,25 @@ jobs:
           delayed = int(doc.get("delayed_observation_station_count", 0))
           stale = int(doc.get("stale_observation_station_count", 0))
           unknown = int(doc.get("unknown_observation_station_count", 0))
+
           if station_count != len(stations):
-              raise SystemExit(f"CHYBA DAT: station_count={station_count}, ale seznam obsahuje {len(stations)} stanic.")
+              raise SystemExit(
+                  f"CHYBA DAT: station_count={station_count}, ale seznam obsahuje {len(stations)} stanic."
+              )
           if fresh + delayed + stale + unknown != station_count:
               raise SystemExit(
                   f"CHYBA DAT: součet kategorií {fresh + delayed + stale + unknown} "
                   f"neodpovídá počtu stanic {station_count}."
               )
+
           newest = doc.get("latest_observation_utc")
           age = None
           if newest:
               stamp = dt.datetime.fromisoformat(newest.replace("Z", "+00:00"))
-              age = max(0, int((dt.datetime.now(dt.timezone.utc) - stamp).total_seconds() // 60))
+              if stamp.tzinfo is None:
+                  stamp = stamp.replace(tzinfo=dt.timezone.utc)
+              age = max(0, int((dt.datetime.now(dt.timezone.utc) - stamp.astimezone(dt.timezone.utc)).total_seconds() // 60))
+
           if age is None or age > 90:
               health = "KRITICKÉ – nejnovější měření je starší než 90 minut nebo neznámé"
           elif fresh == 0:
@@ -59,6 +68,7 @@ jobs:
               health = "VAROVÁNÍ – více než 75 % stanic má opožděné nebo staré měření"
           else:
               health = "OK"
+
           summary = (
               f"### ČHMÚ – kontrola kvality a čerstvosti měření\n"
               f"- Stav: **{health}**\n"
@@ -70,8 +80,16 @@ jobs:
           print(summary)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write(summary)
-          if age is None or age > 90 or fresh == 0:
-              print(f"::warning::ČHMÚ – {health}.")
+
+          if age is None or age > 90:
+              raise SystemExit(
+                  f"CHYBA ČHMÚ: nejnovější měření má stáří {age if age is not None else 'neznámé'} minut; limit je 90 minut."
+              )
+          if fresh == 0:
+              print("::warning::ČHMÚ – žádná stanice nemá měření do 30 minut.")
+          if delayed + stale > station_count * 0.75:
+              print("::warning::ČHMÚ – více než 75 % stanic má opožděné nebo staré měření.")
+
           if doc.get("freshness_alert"):
               drop = doc.get("fresh_observation_drop_count", 0)
               pct = doc.get("fresh_observation_drop_percent", 0)
