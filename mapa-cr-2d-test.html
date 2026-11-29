@@ -236,8 +236,13 @@ const status=(s)=>$("status").textContent=s;
 let forecastPlaybackTimer=0;
 function stopForecastPlayback(){if(forecastPlaybackTimer){clearInterval(forecastPlaybackTimer);forecastPlaybackTimer=0;}const b=$("forecastPlay");if(b){b.textContent="▶ Automaticky přehrávat";b.setAttribute("aria-pressed","false");}}
 function startForecastPlayback(){if(!state.times.length)return;stopForecastPlayback();const b=$("forecastPlay");if(b){b.textContent="Ⅱ Pozastavit přehrávání";b.setAttribute("aria-pressed","true");}forecastPlaybackTimer=setInterval(()=>{if(document.hidden){stopForecastPlayback();return;}if(state.hour>=state.times.length-1){stopForecastPlayback();return;}state.hour++;$("forecastHour").value=String(state.hour);$("forecastTimeline").value=String(state.hour);applyHour();},1400);}
-const map=new maplibregl.Map({container:"map",style:{version:8,sources:{"x5-osm":{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},layers:[{id:"x5-osm-base",type:"raster",source:"x5-osm",minzoom:0,maxzoom:19}]},center:[15.45,49.82],zoom:7.25,pitch:0,bearing:0,maxPitch:0,cooperativeGestures:false,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false,renderWorldCopies:false,collectResourceTiming:false,maxTileCacheSize:window.matchMedia("(pointer: coarse)").matches?64:128});
+const map=new maplibregl.Map({container:"map",style:{version:8,sources:{"x5-osm":{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},layers:[{id:"x5-osm-base",type:"raster",source:"x5-osm",minzoom:0,maxzoom:19}]},center:[15.45,49.82],zoom:7.25,pitch:0,bearing:0,maxPitch:0,minZoom:6.2,maxZoom:7.8,maxBounds:[[11.8,48.3],[19.1,51.3]],dragPan:false,scrollZoom:false,boxZoom:false,doubleClickZoom:false,keyboard:false,dragRotate:false,touchZoomRotate:false,touchPitch:false,cooperativeGestures:false,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false,renderWorldCopies:false,collectResourceTiming:false,maxTileCacheSize:window.matchMedia("(pointer: coarse)").matches?64:128});
 state.map=map;
+// Pevný výřez celé České republiky: bez posouvání a přibližování; přizpůsobení oknu při změně velikosti.
+const czechiaBounds=[[12.05,48.50],[18.95,51.10]];
+function fitCzechiaMap(){try{map.fitBounds(czechiaBounds,{padding:{top:26,bottom:26,left:26,right:26},duration:0});}catch(error){console.warn("X-5 2D: výřez ČR se nepodařilo nastavit",error);}}
+map.once("load",fitCzechiaMap);
+map.on("resize",fitCzechiaMap);
 // Odolné načítání mapového podkladu: při selhání úvodního vektorového stylu přepni
 // na nezávislý rastrový podklad. Přepnutí stylu znovu spustí níže uvedený load handler,
 // který znovu vytvoří meteorologické vrstvy a terén.
@@ -271,14 +276,12 @@ setTimeout(()=>{
  let ready=false;try{ready=map.isStyleLoaded()&&map.areTilesLoaded()}catch(_){}
  if(!ready)activateX5RasterFallback("záložní dlaždice OSM HOT se nenačetly do 12 sekund");
 },22000);
- // Dotykové ovládání tabletů: jeden prst posouvá mapu, dva prsty mění měřítko.
- // Standardní ovladače MapLibre nahrazují vlastní touch listener; mimo mapu stránka normálně roluje.
+ // Mapa ČR je záměrně pevná: dotyk na mapě ji neposouvá ani nepřibližuje.
+ // Stránka zůstává běžně posuvná mimo mapový panel.
  if(window.matchMedia("(pointer: coarse)").matches){
-  const touchSurface=map.getCanvasContainer();
-  touchSurface.style.touchAction="none";
-  map.dragPan.enable();
-  map.touchZoomRotate.enable();
-  map.touchZoomRotate.disableRotation();
+  map.getCanvasContainer().style.touchAction="pan-y";
+  map.dragPan.disable();
+  map.touchZoomRotate.disable();
   map.touchPitch.disable();
  }
  map.dragRotate.disable();map.touchZoomRotate.disableRotation();
