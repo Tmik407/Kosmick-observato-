@@ -578,5 +578,55 @@
         "detail": "publikováno 2026-11-28T20:00:38Z; stáří publikace 228 min"
       }
     ]
+  },
+  {
+    "checked_at_utc": "2026-11-29T07:45:01+00:00",
+    "checks": [
+      {
+        "name": "GitHub Pages / HTML",
+        "state": "OK",
+        "detail": "stránka dostupná (171045 B); Last-Modified: Sun, 29 Nov 2026 07:35:48 GMT"
+      },
+      {
+        "name": "Open-Meteo",
+        "state": "WARN",
+        "detail": "zdroj nedostupný nebo neplatná odpověď: URLError: <urlopen error _ssl.c:994: The handshake operation timed out>"
+      },
+      {
+        "name": "ECMWF IFS přes Open-Meteo",
+        "state": "WARN",
+        "detail": "zdroj nedostupný nebo neplatná odpověď: URLError: <urlopen error _ssl.c:994: The handshake operation timed out>"
+      },
+      {
+        "name": "MET Norway",
+        "state": "OK",
+        "detail": "časová řada dostupná (92 bodů; první 2026-11-29T07:00:00Z)"
+      },
+      {
+        "name": "ČHMÚ archiv",
+        "state": "OK",
+        "detail": "473 stanic; nejnovější měření 2026-11-29T05:50+00:00; stáří 1.9 h; archiv Last-Modified Sun, 29 Nov 2026 07:35:48 GMT"
+      },
+      {
+        "name": "GIRO – ionosférická měření",
+        "state": "OK",
+        "detail": "101 stanic; poslední měření 2026-11-29T07:10+00:00; stáří měření 35 min; staženo před 31 min"
+      },
+      {
+        "name": "NASA ACE MAG archiv",
+        "state": "WARN",
+        "detail": "1422 záznamů; poslední měření 2026-11-29T00:58+00:00; stáří měření 407 min; poslední stažení před 390 min; upozornění: archiv nebyl stažen během posledních 120 minut, nejnovější ACE měření je starší než 6 hodin nebo chybí"
+      },
+      {
+        "name": "NOAA SWPC – sluneční vítr / IMF / Kp",
+        "state": "WARN",
+        "detail": "stavový soubor 226 min starý; wind: stale_or_unavailable (231.0 min); mag: stale_or_unavailable (231.0 min); kp: stale_or_unavailable (285.0 min); upozornění: stavový soubor je starší než 15 minut nebo nemá čas, wind: měření staré 231 min (limit 10), mag: měření staré 231 min (limit 10), kp: měření staré 285 min (limit 240)"
+      },
+      {
+        "name": "IRTAM – model elektronové hustoty",
+        "state": "OK",
+        "detail": "publikováno 2026-11-29T07:25:11Z; stáří publikace 20 min"
+      }
+    ]
   }
 ]
