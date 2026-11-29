@@ -110,7 +110,7 @@ function drawRegions(geo){
  clip.setAttribute("d",paths.join(" "));$("czLand").setAttribute("d",paths.join(" "));$("czLand").setAttribute("fill","none");$("czLand").setAttribute("stroke","#2d7893");$("czLand").setAttribute("stroke-width","3");regionsLoaded=true;
 }
 async function loadRegions(){
- const url="https://maps.pispace.eu/data-download/?file=czech-republic-regions.geojson&set=czech-republic";
+ const url="data/cz-regions-simplified.geojson";
  const response=await fetch(url,{mode:"cors",cache:"force-cache"});if(!response.ok)throw Error("hranice HTTP "+response.status);
  const geo=await response.json();if(!Array.isArray(geo.features)||geo.features.length!==14)throw Error("Zdroj neobsahuje 14 krajů");drawRegions(geo);
 }
