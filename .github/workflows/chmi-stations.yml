@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   schedule:
     # Every 15 minutes; offset from the top of the hour to reduce GitHub queue delays.
-    - cron: "7,22,37,52 * * * *"
+    - cron: "11,26,41,56 * * * *"
   push:
     branches: [main]
     paths:
