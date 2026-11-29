@@ -145,7 +145,7 @@ function render(){
  $("hourLabel").textContent=dt.toLocaleString("cs-CZ",{weekday:"short",hour:"2-digit",minute:"2-digit"});
  $("cityCards").innerHTML=current.map(q=>'<div class="city"><strong>'+q.city.name+'</strong>'+q.temp.toFixed(1)+' °C · vítr '+q.wind.toFixed(0)+' km/h<br>srážky '+q.rain.toFixed(1)+' mm/h</div>').join("");
 }
-function setHour(n){hour=Math.max(0,Math.min(times.length-1,n));$("hour").value=String(hour);render()}
+function setHour(n){hour=Math.max(0,Math.min(times.length-1,n));$("hour").value=String(hour);render();notifyParent({hourTime:times[hour]||null})}
 function stop(){if(timer)clearInterval(timer);timer=0;$("play").textContent="▶ Přehrávat"}
 async function load(){
  try{
@@ -164,7 +164,7 @@ $("hour").addEventListener("input",e=>{stop();setHour(+e.target.value)});
 $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
-$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render()});
+$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render();notifyParent({layers:{...layers}})});
 async function loadStations(){
  try{
   const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
@@ -178,16 +178,21 @@ async function loadStations(){
   render();
  }catch(e){$("stationStatus").textContent="ČHMÚ stanice nedostupné · "+e.message}
 }
-$("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load()});
+$("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();notifyParent({model:selectedModel})});
 $("refresh").addEventListener("click",()=>{load();loadStations()});
 window.addEventListener("message",e=>{
  const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
- if(d.model&&d.model!==selectedModel){selectedModel=d.model;$("forecastModel").value=selectedModel;load()}
- if(d.layers){Object.keys(layers).forEach(k=>{if(typeof d.layers[k]==="boolean")layers[k]=d.layers[k]});document.querySelectorAll("#layerControls [data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!layers[b.dataset.layer])));render()}
- if(d.hourTime){if(times.length){const idx=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(times[best])-Date.parse(d.hourTime))?i:best,0);setHour(idx)}else pendingTime=d.hourTime}
+ applyingParentSync=true;
+ try{
+  if(d.model&&d.model!==selectedModel){selectedModel=d.model;$("forecastModel").value=selectedModel;load()}
+  if(d.layers){Object.keys(layers).forEach(k=>{if(typeof d.layers[k]==="boolean")layers[k]=d.layers[k]});document.querySelectorAll("#layerControls [data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!layers[b.dataset.layer])));render()}
+  if(d.hourTime){if(times.length){const idx=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(times[best])-Date.parse(d.hourTime))?i:best,0);setHour(idx)}else pendingTime=d.hourTime}
+ }finally{applyingParentSync=false}
 });
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
 load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
+let applyingParentSync=false;
+function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
 if(window.parent!==window){new ResizeObserver(()=>reportFrameHeight()).observe(document.body);window.addEventListener("load",()=>setTimeout(reportFrameHeight,80));setTimeout(reportFrameHeight,250);}
 })();

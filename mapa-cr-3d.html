@@ -876,6 +876,22 @@ window.addEventListener("message",event=>{
  const height=Number(d.height);
  if(Number.isFinite(height))frame.style.height=Math.max(900,Math.min(2600,height+8))+"px";
 });
+window.addEventListener("message",event=>{
+ const d=event.data;if(!d||d.type!=="X5_VECTOR_USER_SYNC")return;
+ const frame=document.getElementById("x5WeatherMapFrame");if(!frame||event.source!==frame.contentWindow)return;
+ if(d.layers){
+  Object.keys(state.visible).forEach(k=>{if(typeof d.layers[k]==="boolean")state.visible[k]=d.layers[k]});
+  document.querySelectorAll("#layerControls [data-layer]").forEach(button=>button.setAttribute("aria-pressed",String(!!state.visible[button.dataset.layer])));
+  if(map.isStyleLoaded())updateLayers();
+ }
+ if(d.model&&d.model!==state.selectedModel){
+  state.selectedModel=d.model;$("weatherModelSelect").value=d.model;state.lastWeatherLoad=0;state.lastWeatherAttempt=0;loadWeather(true,true);
+ }
+ if(d.hourTime&&state.times.length){
+  const index=state.times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(d.hourTime))<Math.abs(Date.parse(state.times[best])-Date.parse(d.hourTime))?i:best,0);
+  if(index!==state.hour){state.hour=index;$("forecastHour").value=String(index);$("forecastTimeline").value=String(index);applyHour()}
+ }
+});
 $("weatherModelSelect").addEventListener("change",e=>{state.selectedModel=e.target.value;state.lastWeatherLoad=0;state.lastWeatherAttempt=0;loadWeather(true,true)});syncVectorMap({model:state.selectedModel});
 async function compareEcmwfNow(){const button=$("compareEcmwfButton"),out=$("modelCompareResult");button.disabled=true;out.textContent="Načítám nezávislou předpověď ECMWF IFS pro porovnání…";try{const places=cities,url="https://api.open-meteo.com/v1/ecmwf?latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,wind_speed_10m&forecast_days=4&timezone=Europe%2FPrague";const response=await fetchWeatherApi(url,{cache:"no-store"});if(!response.ok)throw Error("ECMWF HTTP "+response.status);const payload=await response.json(),rows=Array.isArray(payload)?payload:[payload];if(rows.length!==cities.length)throw Error("ECMWF nevrátilo všech 15 měst");const activeTime=state.times[state.hour],values=[];for(let i=0;i<cities.length;i++){const a=state.rows[grid.length+i]?.hourly,b=rows[i]?.hourly;if(!a||!b)continue;let ai=state.hour,bi=b.time.findIndex(t=>Math.abs(Date.parse(t)-Date.parse(activeTime))<30*60*1000);if(bi<0)bi=b.time.findIndex(t=>Date.parse(t)>=Date.parse(activeTime));if(bi<0)continue;const at=Number(a.temperature_2m?.[ai]),bt=Number(b.temperature_2m?.[bi]),aw=Number(a.wind_speed_10m?.[ai]),bw=Number(b.wind_speed_10m?.[bi]),ap=Number(a.precipitation?.[ai]),bp=Number(b.precipitation?.[bi]);if([at,bt,aw,bw,ap,bp].every(Number.isFinite))values.push({name:cities[i].name,dt:bt-at,dw:bw-aw,dp:bp-ap});}if(!values.length)throw Error("Pro zvolený čas nejsou společné hodnoty");const mean=k=>values.reduce((sum,v)=>sum+v[k],0)/values.length,fmt=n=>(n>0?"+":"")+n.toFixed(1);out.innerHTML="<b>ECMWF IFS ↔ "+(state.forecastSource||"aktivní model")+"</b> · "+new Date(activeTime).toLocaleString("cs-CZ")+"<br>Průměrný rozdíl ECMWF − aktivní model ("+values.length+" měst): teplota <b>"+fmt(mean("dt"))+" °C</b> · vítr <b>"+fmt(mean("dw"))+" km/h</b> · srážky <b>"+fmt(mean("dp"))+" mm/h</b>.<br><span>Rozdíl je orientační průměr, nikoli ověření přesnosti předpovědi.</span>";window.__weatherVortexSetSourceStatus?.("ecmwf","ok","porovnání dostupné");}catch(err){out.textContent="Porovnání ECMWF se nezdařilo: "+err.message;window.__weatherVortexSetSourceStatus?.("ecmwf","bad","chyba načtení")}finally{button.disabled=false}}
 $("compareEcmwfButton").addEventListener("click",compareEcmwfNow);
