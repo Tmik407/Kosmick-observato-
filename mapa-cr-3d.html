@@ -118,7 +118,38 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
   </div>
   <div class="station-freshness-legend" aria-label="Legenda aktuálnosti stanic"><span><i class="fresh-dot fresh"></i>Čerstvé · do 90 min</span><span><i class="fresh-dot delayed"></i>Opožděné · do 6 h</span><span><i class="fresh-dot stale"></i>Zastaralé · nad 6 h</span><span><i class="fresh-dot unknown"></i>Čas neznámý</span></div>
   <div class="legend" id="legend"><span><i class="key" style="background:#2878c8"></i>mráz</span><span><i class="key" style="background:#42b8bd"></i>chladno</span><span><i class="key" style="background:#f3b44e"></i>teplo</span><span>Šipky ukazují směr proudění</span></div>
-
+  <section id="meteoOverview" aria-live="polite" style="margin-top:18px;padding-top:14px;border-top:1px solid #dce8ef">
+   <div class="kicker">X-5 · ŽIVÁ ANALÝZA DAT</div>
+   <h2 style="margin:3px 0 5px">🌦️ Meteorologický přehled ČR</h2>
+   <p class="small" id="meteoOverviewTime" style="margin:0 0 10px">Čekám na předpověď a měření ČHMÚ…</p>
+   <div class="meteo-overview-grid" id="meteoOverviewForecast">
+    <div class="meteo-stat"><span>Průměrná teplota</span><b>—</b></div>
+    <div class="meteo-stat"><span>Rozsah teplot</span><b>—</b></div>
+    <div class="meteo-stat"><span>Průměrný vítr</span><b>—</b></div>
+    <div class="meteo-stat"><span>Nejsilnější náraz</span><b>—</b></div>
+    <div class="meteo-stat"><span>Déšť očekáván</span><b>—</b></div>
+    <div class="meteo-stat"><span>Sněžení očekáváno</span><b>—</b></div>
+   </div>
+   <div class="meteo-station-summary">
+    <b>📡 Aktuálnost měření ČHMÚ</b>
+    <div class="meteo-overview-grid" id="meteoOverviewStations">
+     <div class="meteo-stat"><span>Čerstvá · do 90 min</span><b>—</b></div>
+     <div class="meteo-stat"><span>Opožděná · do 6 h</span><b>—</b></div>
+     <div class="meteo-stat"><span>Starší · nad 6 h</span><b>—</b></div>
+     <div class="meteo-stat"><span>Bez času</span><b>—</b></div>
+    </div>
+   </div>
+   <p class="small" id="meteoOverviewSource" style="margin:9px 0 0">Předpověď: čekám na data · Měření: čekám na archiv ČHMÚ.</p>
+  </section>
+  <style>
+   #meteoOverview .meteo-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+   #meteoOverview .meteo-stat{min-width:0;padding:9px 10px;border:1px solid #dce8ef;border-radius:10px;background:#f5f9fc}
+   #meteoOverview .meteo-stat span{display:block;font-size:11px;color:#647d8e;line-height:1.3}
+   #meteoOverview .meteo-stat b{display:block;margin-top:4px;font-size:18px;color:#1c4058;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+   #meteoOverview .meteo-station-summary{margin-top:12px;padding-top:10px;border-top:1px solid #e1eaf0;font-size:12px;color:#35576e}
+   #meteoOverview .meteo-station-summary .meteo-stat b{font-size:16px}
+   @media(max-width:760px){#meteoOverview .meteo-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
  </section>
  <section class="panel">
   <h2>Počasí ve vybraných městech</h2>
@@ -478,6 +509,52 @@ $("analyticsCompareClear")?.addEventListener("click",()=>{state.analyticsCompare
 $("analyticsSearch")?.addEventListener("click",searchAnalyticsPlace);
 $("analyticsPlace")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchAnalyticsPlace()}});
 
+function updateMeteoOverview(){
+ const forecastBox=$("meteoOverviewForecast"),stationBox=$("meteoOverviewStations");
+ if(!forecastBox||!stationBox)return;
+ const n=state.hour||0,cityRows=state.rows.slice(grid.length,grid.length+cities.length);
+ if(cityRows.length===cities.length&&state.times.length){
+  const read=(row,key)=>{const v=Number(row?.hourly?.[key]?.[n]);return Number.isFinite(v)?v:null};
+  const temps=cityRows.map(r=>read(r,"temperature_2m")).filter(v=>v!==null);
+  const winds=cityRows.map(r=>read(r,"wind_speed_10m")).filter(v=>v!==null);
+  const gusts=cityRows.map(r=>read(r,"wind_gusts_10m")).filter(v=>v!==null);
+  const rains=cityRows.map(r=>read(r,"rain")).filter(v=>v!==null);
+  const snows=cityRows.map(r=>read(r,"snowfall")).filter(v=>v!==null);
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const fmt=(v,d=1,suffix="")=>v===null?"—":v.toFixed(d).replace(".",",")+suffix;
+  const min=temps.length?Math.min(...temps):null,max=temps.length?Math.max(...temps):null;
+  const frost=temps.filter(v=>v<0).length;
+  const rainCount=rains.filter(v=>v>=.1).length,snowCount=snows.filter(v=>v>=.1).length;
+  const cards=[
+   ["Průměrná teplota",fmt(mean(temps),1," °C")],
+   ["Rozsah teplot",min===null||max===null?"—":fmt(min,1)+" až "+fmt(max,1)+" °C"],
+   ["Průměrný vítr",fmt(mean(winds),1," km/h")],
+   ["Nejsilnější náraz",fmt(gusts.length?Math.max(...gusts):null,1," km/h")],
+   ["Déšť · města",rainCount+" / "+rains.length],
+   ["Sněžení · města",snowCount+" / "+snows.length]
+  ];
+  forecastBox.innerHTML=cards.map(([label,value])=>'<div class="meteo-stat"><span>'+label+'</span><b>'+value+'</b></div>').join("");
+  const valid=new Date(state.times[n]);
+  $("meteoOverviewTime").textContent="Platnost předpovědi: "+valid.toLocaleString("cs-CZ",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+(state.forecastSource||"meteorologický model")+" · mráz v "+frost+" z "+temps.length+" měst.";
+  $("meteoOverviewSource").textContent="Zdroj předpovědi: "+(state.forecastSource||"—")+". Souhrn vychází z hodinových dat pro 15 sledovaných měst, nikoli z plošného měření každého místa v ČR.";
+ }else{
+  $("meteoOverviewTime").textContent="Čekám na předpověď pro sledovaná města…";
+  $("meteoOverviewSource").textContent="Předpověď zatím není k dispozici.";
+ }
+ const now=Date.now(),counts={fresh:0,delayed:0,stale:0,unknown:0};
+ for(const st of state.stations||[]){
+  const t=Date.parse(st.observed_utc||"");
+  if(!Number.isFinite(t)){counts.unknown++;continue;}
+  const age=Math.max(0,(now-t)/60000);
+  if(age<=90)counts.fresh++;else if(age<=360)counts.delayed++;else counts.stale++;
+ }
+ const stationCards=[["Čerstvá · do 90 min",counts.fresh],["Opožděná · do 6 h",counts.delayed],["Starší · nad 6 h",counts.stale],["Bez času",counts.unknown]];
+ stationBox.innerHTML=stationCards.map(([label,value])=>'<div class="meteo-stat"><span>'+label+'</span><b>'+value+'</b></div>').join("");
+ if(state.stations?.length){
+  const newest=state.stations.map(x=>Date.parse(x.observed_utc||"")).filter(Number.isFinite).sort((a,b)=>b-a)[0];
+  $("meteoOverviewSource").textContent+=" ČHMÚ: "+state.stations.length+" stanic; nejnovější čas měření "+(newest?new Date(newest).toLocaleString("cs-CZ",{timeZone:"Europe/Prague"}):"neuveden")+".";
+ }else $("meteoOverviewSource").textContent+=" Měření ČHMÚ zatím nedostupná.";
+}
 function syncForecastTimeline(){
  const slider=$("forecastTimeline"),label=$("forecastTimelineLabel");
  if(!slider||!state.times.length)return;
@@ -490,6 +567,7 @@ function applyHour(){
  const time=state.times[i];window.__weatherVortexCurrentValidTime=time;window.__weatherVortexSetValidTime?.(time);
  syncVectorMap({hourTime:time});
  syncForecastTimeline();$("validTime").textContent="Platnost: "+new Date(time).toLocaleString("cs-CZ")+" · modelová předpověď";
+ updateMeteoOverview();
  const features=all.map((p,n)=>weatherFeature(p,state.rows[n],i));
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
  window.__weatherVortexSetData?.(features.slice(0,grid.length));
@@ -685,6 +763,7 @@ async function loadStations(){
   const nowMs=Date.now(),counts={fresh:0,delayed:0,stale:0,unknown:0};
   for(const st of state.stations){const t=Date.parse(st.observed_utc||"");if(!Number.isFinite(t))counts.unknown++;else{const age=Math.max(0,nowMs-t);if(age<=90*60000)counts.fresh++;else if(age<=6*3600000)counts.delayed++;else counts.stale++;}}
   $("stationSummary").textContent="ČHMÚ: "+state.stations.length+" stanic · čerstvá: "+counts.fresh+" · opožděná: "+counts.delayed+" · zastaralá: "+counts.stale+" · bez času: "+counts.unknown+" · /now: "+liveCount+" · /recent: "+recentCount+" · nejnovější měření "+(newest?new Date(newest).toLocaleString("cs-CZ",{timeZone:"Europe/Prague"}):"čas neuveden")+" · stáří: "+ageText(observationAge)+" · archiv vytvořen "+(doc.generated_utc||"—")+" (stáří "+ageText(archiveAge)+").";
+  updateMeteoOverview();
   $("stationList").innerHTML=state.stations.slice(0,24).map(st=>'<span class="city-chip">📡 '+st.name+(Number.isFinite(st.temperature_c)?' · '+st.temperature_c.toFixed(1)+' °C':'')+'</span>').join("");
   status("Počasí + "+state.stations.length+" stanic ČHMÚ");
  }catch(e){$("stationSummary").textContent="Stanice ČHMÚ zatím nedostupné: "+e.message+". Předpovědní vrstva Open-Meteo zůstává funkční."}
