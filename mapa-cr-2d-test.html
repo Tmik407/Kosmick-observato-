@@ -240,9 +240,26 @@ const map=new maplibregl.Map({container:"map",style:{version:8,sources:{"x5-osm"
 state.map=map;
 // Pevný výřez celé České republiky: bez posouvání a přibližování; přizpůsobení oknu při změně velikosti.
 const czechiaBounds=[[12.05,48.50],[18.95,51.10]];
-function fitCzechiaMap(){try{map.fitBounds(czechiaBounds,{padding:{top:72,bottom:72,left:72,right:72},maxZoom:5.8,duration:0});}catch(error){console.warn("X-5 2D: výřez ČR se nepodařilo nastavit",error);}}
+let fitFrame=0;
+function fitCzechiaMap(){
+ if(fitFrame)cancelAnimationFrame(fitFrame);
+ fitFrame=requestAnimationFrame(()=>{
+  fitFrame=0;
+  try{
+   map.resize();
+   const box=map.getContainer().getBoundingClientRect();
+   if(box.width<200||box.height<200)return;
+   map.fitBounds(czechiaBounds,{padding:{top:24,bottom:24,left:24,right:24},duration:0});
+  }catch(error){console.warn("X-5 2D: výřez ČR se nepodařilo nastavit",error);}
+ });
+}
 map.once("load",fitCzechiaMap);
 map.on("resize",fitCzechiaMap);
+window.addEventListener("orientationchange",fitCzechiaMap,{passive:true});
+if("ResizeObserver" in window){
+ const mapSizeObserver=new ResizeObserver(()=>fitCzechiaMap());
+ mapSizeObserver.observe(map.getContainer());
+}
 // Odolné načítání mapového podkladu: při selhání úvodního vektorového stylu přepni
 // na nezávislý rastrový podklad. Přepnutí stylu znovu spustí níže uvedený load handler,
 // který znovu vytvoří meteorologické vrstvy a terén.
