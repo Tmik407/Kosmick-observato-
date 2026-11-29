@@ -96,6 +96,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 </g>
 <g id="regionShapes"></g>
 <g id="weatherLayer" clip-path="url(#czClip)"></g>
+<g id="windFlowLayer" clip-path="url(#czClip)" aria-label="Animované vzdušné proudění"></g>
 <g id="cityLayer"></g><g id="stationLayer"></g>
 <g fill="#456174" font-size="13" font-weight="700"><text x="240" y="130">ČESKÁ REPUBLIKA</text></g>
 <g id="regionLabels" fill="#648091" font-size="11" text-anchor="middle" opacity=".85">
@@ -106,10 +107,12 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <div class="controls" id="layerControls">
 <button data-layer="temperature" aria-pressed="true">🌡️ Teplota</button>
 <button data-layer="wind" aria-pressed="true">💨 Vítr</button>
+ <button data-layer="flow" aria-pressed="true">🌬️ Proudění</button>
 <button data-layer="precipitation" aria-pressed="false">🌧️ Srážky</button>
 <button data-layer="cities" aria-pressed="true">📍 Města</button><button data-layer="stations" aria-pressed="true">📡 Stanice ČHMÚ</button>
 </div>
 <div class="legend"><span><i class="dot" style="background:#248eaa"></i>mráz</span><span><i class="dot" style="background:#48b98a"></i>mírné teploty</span><span><i class="dot" style="background:#f0a33d"></i>teplo</span><span>Šipky znázorňují směr větru</span></div>
+<div class="legend" id="windFlowStatus" aria-live="polite"><span>🌬️ ATMOSPHERIC FLOW X-5 · připraveno k načtení dat větru</span><span>Směr a rychlost částic vycházejí z předpovědi vybraného modelu.</span></div>
 <div class="legend" aria-label="Aktuálnost měření ČHMÚ"><span><i class="dot" style="background:#15966b"></i>ČHMÚ čerstvé · do 90 min</span><span><i class="dot" style="background:#e3a32b"></i>opožděné · do 6 h</span><span><i class="dot" style="background:#c94b4b"></i>starší · nad 6 h</span><span><i class="dot" style="background:#64748b"></i>čas neznámý</span></div>
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
 <p class="note" id="mapDataNote">Předpověď počasí X-5 v přehledné vektorové mapě. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
@@ -131,8 +134,8 @@ const cities=[
 {name:"Zlín",lat:49.224,lon:17.662}
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
-const layers={temperature:true,wind:true,precipitation:false,cities:true,stations:true};
-let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null;
+const layers={temperature:true,wind:true,flow:true,precipitation:false,cities:true,stations:true};
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[];
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
@@ -157,9 +160,19 @@ async function loadRegions(){
  const response=await fetch(url,{mode:"cors",cache:"force-cache"});if(!response.ok)throw Error("hranice HTTP "+response.status);
  const geo=await response.json();if(!Array.isArray(geo.features)||geo.features.length!==14)throw Error("Zdroj neobsahuje 14 krajů");drawRegions(geo);
 }
+const gridLats=[48.65,49.05,49.45,49.85,50.25,50.65,51.05],gridLons=[12.25,12.95,13.65,14.35,15.05,15.75,16.45,17.15,17.85,18.55];
+const gridPoints=gridLats.flatMap(lat=>gridLons.map(lon=>({lat,lon})));
+function flowVectorAt(x,y){
+ const lon=12+(x-80)/640*(18.9-12),lat=51.15-(y-48)/430*(51.15-48.5);
+ const near=flowGrid.map(g=>{const a=g.lat-lat,b=(g.lon-lon)*Math.cos(lat*Math.PI/180),d2=a*a+b*b,sp=Number(g.speed),dir=Number(g.direction);if(!Number.isFinite(sp)||!Number.isFinite(dir))return null;const rad=((dir+180)%360)*Math.PI/180;return {d2,u:Math.sin(rad)*sp,v:-Math.cos(rad)*sp}}).filter(Boolean).sort((a,b)=>a.d2-b.d2).slice(0,4);
+ if(!near.length)return null;let wsum=0,u=0,v=0;near.forEach(q=>{const w=1/Math.max(q.d2,.00002);wsum+=w;u+=q.u*w;v+=q.v*w});u/=wsum;v/=wsum;return {u,v,speed:Math.hypot(u,v)};
+}
+function seedFlowParticles(){const g=$("windFlowLayer");g.replaceChildren();flowParticles=[];for(let i=0;i<76;i++){const tail=el("path",{d:"",fill:"none",stroke:"#147da4","stroke-width":1.8,"stroke-linecap":"round",opacity:.42},g),dot=el("circle",{cx:0,cy:0,r:2.2,fill:"#087da9",opacity:.88,stroke:"#fff","stroke-width":.6},g);flowParticles.push({x:95+Math.random()*620,y:60+Math.random()*420,age:Math.random(),dot,tail})}}
+function animateWindFlow(now){flowFrame=requestAnimationFrame(animateWindFlow);if(now-flowLastFrame<40)return;flowLastFrame=now;const active=layers.flow&&flowGrid.length>0&&!document.hidden;$("windFlowLayer").style.display=active?"":"none";if(!active)return;flowParticles.forEach(p=>{const f=flowVectorAt(p.x,p.y);if(!f||f.speed<.3)p.age=1.1;else{const ox=p.x,oy=p.y;p.x+=f.u*.075;p.y+=f.v*.075;p.age+=.025*(.08+f.speed/100);p.tail.setAttribute("d","M"+ox.toFixed(1)+" "+oy.toFixed(1)+" L"+p.x.toFixed(1)+" "+p.y.toFixed(1));p.dot.setAttribute("cx",p.x.toFixed(1));p.dot.setAttribute("cy",p.y.toFixed(1));p.dot.setAttribute("fill",f.speed<10?"#55a8ba":f.speed<25?"#1686b3":"#765bb8");p.dot.setAttribute("r",String(Math.min(3.5,2+f.speed/30)))}if(p.age>1||p.x<75||p.x>730||p.y<42||p.y>490){p.x=95+Math.random()*620;p.y=60+Math.random()*420;p.age=0;p.tail.setAttribute("d","");p.dot.setAttribute("cx",p.x);p.dot.setAttribute("cy",p.y)}})}
+function updateFlowGrid(){flowGrid=gridPoints.map((p,i)=>({lat:p.lat,lon:p.lon,speed:value(rows[cities.length+i],"wind_speed_10m",hour),direction:value(rows[cities.length+i],"wind_direction_10m",hour)}));const n=flowGrid.filter(q=>Number.isFinite(q.speed)&&Number.isFinite(q.direction)).length;$("windFlowStatus").innerHTML="<span>🌬️ ATMOSPHERIC FLOW X-5 · "+(n?"data větru: "+n+" prostorových bodů":"čekám na data větru")+"</span><span>Směr částic odpovídá směru proudění; rychlost vychází z předpovědi vybraného modelu.</span>"}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
- const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));
+ const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));updateFlowGrid();
  if(layers.stations){
   stations.forEach(st=>{
    if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon)||st.lon<12||st.lon>19||st.lat<48||st.lat>52)return;
@@ -185,7 +198,7 @@ function stop(){if(timer)clearInterval(timer);timer=0;$("play").textContent="▶
 async function load(){
  try{
  $("status").textContent="Načítám data Open-Meteo…";
- const lat=cities.map(c=>c.lat).join(","),lon=cities.map(c=>c.lon).join(",");
+ const allPoints=[...cities,...gridPoints],lat=allPoints.map(c=>c.lat).join(","),lon=allPoints.map(c=>c.lon).join(",");
  const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";
  const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
  const response=await fetch(url);if(!response.ok)throw Error("HTTP "+response.status);
@@ -199,7 +212,7 @@ $("hour").addEventListener("input",e=>{stop();setHour(+e.target.value)});
 $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
-$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render();notifyParent({layers:{...layers}})});
+$("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));if(k==="flow"&&!layers.flow){$("windFlowLayer").style.display="none"}render();notifyParent({layers:{...layers}})});
 async function loadStations(){
  try{
   const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
@@ -225,7 +238,7 @@ window.addEventListener("message",e=>{
  }finally{applyingParentSync=false}
 });
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
-load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
+seedFlowParticles();requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
 let applyingParentSync=false;
 function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
