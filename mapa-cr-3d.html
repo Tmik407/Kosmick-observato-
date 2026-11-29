@@ -15,9 +15,9 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;color:#15344b}header p{margin:3px 0 0
 .kicker{font-size:11px;letter-spacing:.08em;color:#47718a;font-weight:700}
 .status{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#36566c;font-size:12px}
 .map-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 8px 24px #12344a0c}
-#map{height:min(72vh,820px);min-height:440px;border-radius:13px;overflow:hidden;background:#b8d4e4}
+#map{height:1px;min-height:1px;width:1px;border-radius:0;overflow:hidden;background:#b8d4e4}
 #flowCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.map-wrap{position:relative}
+.map-wrap{position:relative}.map-engine{position:fixed;left:-10000px;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1}
 .below{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-top:10px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
 .panel h2{font-size:16px;margin:0 0 9px}
@@ -92,33 +92,19 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
 </section>
 <section class="panel" id="modelControlPanel" style="margin:0 0 12px;background:linear-gradient(120deg,#fff,#f0f9fd)">
  <div class="row" style="justify-content:space-between;align-items:center">
-  <div><b>🌐 Meteorologický model</b><div class="small">Vyber zdroj předpovědi pro mapu, města, časovou osu i 3D model.</div></div>
+  <div><b>🌐 Meteorologický model</b><div class="small">Vyber zdroj předpovědi pro hlavní vektorovou mapu, města, časovou osu a 3D model.</div></div>
   <div class="row"><select id="weatherModelSelect" aria-label="Vybraný meteorologický model"><option value="openmeteo">Open-Meteo · automatický výběr</option><option value="ecmwf">ECMWF IFS HRES · 9 km</option></select><button type="button" id="compareEcmwfButton">⚖️ Porovnat s ECMWF</button></div>
  </div>
  <div id="modelCompareResult" class="small" role="status" aria-live="polite" style="margin-top:8px">Porovnání modelů zatím neproběhlo.</div>
 </section>
 
-<section class="map-card">
- <div class="map-wrap"><div id="map" aria-label="Interaktivní trojrozměrná mapa počasí České republiky"></div><canvas id="flowCanvas"></canvas></div>
- <div class="attribution">MapLibre GL JS · mapové dlaždice © OpenStreetMap contributors (OSM / záloha OSM HOT) · stínování reliéfu: MapLibre demo terrain tiles · meteorologická data podle dostupnosti</div>
-</section>
-<section class="panel" id="x5OwnMapLiveTest" style="margin-top:12px">
- <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-  <div>
-   <div class="kicker">PROVOZNÍ TEST · SAMOSTATNÝ DATOVÝ ZDROJ</div>
-   <h2 style="margin:3px 0">🗺️ Vlastní meteorologická mapa X-5 · 14 krajů</h2>
-   <p class="small" style="margin:4px 0">Druhá mapa je vložena pod hlavní 3D mapu. Načítá předpověď Open-Meteo a lokální hranice krajů nezávisle na horní 3D mapě.</p>
-  </div>
-  <a href="./mapa-cr-vlastni-x5-test.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445a;font-weight:750;text-decoration:none">Otevřít samostatně ↗</a>
+<div class="map-engine" aria-hidden="true"><div id="map"></div><canvas id="flowCanvas"></canvas></div>
+<section class="panel" id="x5MainVectorMap" style="margin:0 0 12px">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+  <div><div class="kicker">HLAVNÍ MAPA · VLASTNÍ VIZUALIZACE X-5</div><h2 style="margin:3px 0">🗺️ Meteorologická mapa České republiky · 14 krajů</h2><p class="small" style="margin:3px 0">Předpověď, města a přímá měření ČHMÚ v jedné vektorové mapě bez externích mapových dlaždic.</p></div>
+  <a href="./mapa-cr-vlastni-x5-test.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none">Otevřít samostatně ↗</a>
  </div>
- <iframe
-  title="Provozní test vlastní meteorologické mapy X-5 se 14 kraji České republiky"
-  src="./mapa-cr-vlastni-x5-test.html?embed=live"
-  loading="lazy"
-  referrerpolicy="strict-origin-when-cross-origin"
-  style="display:block;width:100%;height:1160px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"
- ></iframe>
- <p class="small" style="margin:8px 2px 0">Testovací mapa používá samostatné načítání Open-Meteo pro 15 měst a vlastní soubor data/cz-regions-simplified.geojson. Výsledky a časy předpovědi porovnávej s horní 3D mapou; jde o předpovědní model, nikoli o přímá měření ČHMÚ.</p>
+ <iframe id="x5WeatherMapFrame" title="Hlavní vlastní meteorologická mapa X-5 se 14 kraji" src="./mapa-cr-vlastni-x5-test.html?embed=main" loading="eager" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1240px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"></iframe>
 </section>
 <div class="below">
  <section class="panel">
@@ -254,7 +240,7 @@ const status=(s)=>$("status").textContent=s;
 let forecastPlaybackTimer=0;
 function stopForecastPlayback(){if(forecastPlaybackTimer){clearInterval(forecastPlaybackTimer);forecastPlaybackTimer=0;}const b=$("forecastPlay");if(b){b.textContent="▶ Automaticky přehrávat";b.setAttribute("aria-pressed","false");}}
 function startForecastPlayback(){if(!state.times.length)return;stopForecastPlayback();const b=$("forecastPlay");if(b){b.textContent="Ⅱ Pozastavit přehrávání";b.setAttribute("aria-pressed","true");}forecastPlaybackTimer=setInterval(()=>{if(document.hidden){stopForecastPlayback();return;}if(state.hour>=state.times.length-1){stopForecastPlayback();return;}state.hour++;$("forecastHour").value=String(state.hour);$("forecastTimeline").value=String(state.hour);applyHour();},1400);}
-const map=new maplibregl.Map({container:"map",style:{version:8,sources:{"x5-osm":{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},layers:[{id:"x5-osm-base",type:"raster",source:"x5-osm",minzoom:0,maxzoom:19}]},center:[15.45,49.82],zoom:7.25,pitch:35,bearing:-8,maxPitch:75,cooperativeGestures:false,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false,renderWorldCopies:false,collectResourceTiming:false,maxTileCacheSize:window.matchMedia("(pointer: coarse)").matches?64:128});
+const map=new maplibregl.Map({container:"map",style:{version:8,sources:{},layers:[]},center:[15.45,49.82],zoom:7.25,pitch:35,bearing:-8,maxPitch:75,cooperativeGestures:false,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false,renderWorldCopies:false,collectResourceTiming:false,maxTileCacheSize:window.matchMedia("(pointer: coarse)").matches?64:128});
 state.map=map;
 // Odolné načítání mapového podkladu: při selhání úvodního vektorového stylu přepni
 // na nezávislý rastrový podklad. Přepnutí stylu znovu spustí níže uvedený load handler,
@@ -324,10 +310,7 @@ map.addControl(new maplibregl.ScaleControl({maxWidth:110,unit:"metric"}),"bottom
 const flowCanvas=$("flowCanvas"),ctx=flowCanvas.getContext("2d");
 function sizeCanvas(){const r=$("map").getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);flowCanvas.width=Math.round(r.width*d);flowCanvas.height=Math.round(r.height*d);flowCanvas.style.width=r.width+"px";flowCanvas.style.height=r.height+"px";ctx.setTransform(d,0,0,d,0,0)}
 new ResizeObserver(sizeCanvas).observe($("map"));sizeCanvas();
-let x5ReliefTimer=0;
 map.on("style.load",()=>{
- // Reliéf načteme až po prvním vykreslení mapy; po případném přepnutí záložního stylu se znovu připojí.
- if(x5ReliefTimer)clearTimeout(x5ReliefTimer);x5ReliefTimer=setTimeout(()=>{try{if(!map.isStyleLoaded())return;if(!map.getSource("x5-dem"))map.addSource("x5-dem",{type:"raster-dem",url:"https://demotiles.maplibre.org/terrain-tiles/tiles.json",tileSize:256});if(!map.getLayer("x5-hillshade"))map.addLayer({id:"x5-hillshade",source:"x5-dem",type:"hillshade",paint:{"hillshade-exaggeration":.35,"hillshade-shadow-color":"#526b7c","hillshade-highlight-color":"#f5f8fa"}});map.setTerrain({source:"x5-dem",exaggeration:1.25});}catch(error){console.warn("X-5: reliéf se nepodařilo aktivovat",error);}},1800);
  map.addSource("weather-grid",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
  map.addLayer({id:"temperature-circles",type:"circle",source:"weather-grid",paint:{"circle-radius":["interpolate",["linear"],["zoom"],5,19,6.5,27,8,34],"circle-color":["interpolate",["linear"],["get","temp"],-25,"#263b9b",-15,"#286fc4",-8,"#28a9dc",0,"#39c6b5",8,"#78c96b",16,"#e6d34b",24,"#f39a38",30,"#e85c42",36,"#a92f65"],"circle-opacity":.78,"circle-stroke-color":"#ffffff","circle-stroke-opacity":.85,"circle-stroke-width":1.35}});
  map.addLayer({id:"temperature-labels",type:"symbol",source:"weather-grid",layout:{"text-field":["concat",["to-string",["round",["get","temp"]]],"°"],"text-size":11,"text-font":["Open Sans Bold"],"text-allow-overlap":true,"text-ignore-placement":true},paint:{"text-color":"#17364b","text-halo-color":"#ffffff","text-halo-width":1.5}});
@@ -505,6 +488,7 @@ function applyHour(){
  const i=state.hour;if(!state.rows.length)return;
  // Časová osa a 3D model se aktualizují nezávisle na načtení dlaždic MapLibre.
  const time=state.times[i];window.__weatherVortexCurrentValidTime=time;window.__weatherVortexSetValidTime?.(time);
+ syncVectorMap({hourTime:time});
  syncForecastTimeline();$("validTime").textContent="Platnost: "+new Date(time).toLocaleString("cs-CZ")+" · modelová předpověď";
  const features=all.map((p,n)=>weatherFeature(p,state.rows[n],i));
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
@@ -540,6 +524,7 @@ function updateLayers(){
  });
  const mapPrecipButton=document.querySelector('[data-layer="precipitation"]');if(mapPrecipButton)mapPrecipButton.setAttribute("aria-pressed",String(!!v.precipitation));
  window.__weatherVortexSetPrecipitationVisible?.(!!v.precipitation);
+ syncVectorMap({layers:v});
  $("legend").innerHTML=v.precipitation?'<span><i class="key" style="background:#0877dc"></i>Déšť · mm/h</span><span><i class="key" style="background:#75d3f6"></i>Sníh · cm/h</span><span>Velikost značky = intenzita srážek</span>':v.temperature?'<span><i class="key" style="background:#286fc4"></i>−15 °C</span><span><i class="key" style="background:#28a9dc"></i>−8 °C</span><span><i class="key" style="background:#39c6b5"></i>0 °C</span><span><i class="key" style="background:#78c96b"></i>8 °C</span><span><i class="key" style="background:#e6d34b"></i>16 °C</span><span><i class="key" style="background:#f39a38"></i>24 °C a více</span>':'<span>Šipky: směr větru · pohyb částic: směr proudění</span>';
 }
 function seedParticles(){
@@ -879,7 +864,19 @@ $("forecastHour").addEventListener("change",e=>{stopForecastPlayback();state.hou
 $("forecastTimeline").addEventListener("input",e=>{stopForecastPlayback();state.hour=+e.target.value;$("forecastHour").value=String(state.hour);applyHour()});
 $("forecastPlay").addEventListener("click",()=>{if(forecastPlaybackTimer)stopForecastPlayback();else startForecastPlayback();});
 $("refresh").addEventListener("click",()=>loadWeather(true));
-$("weatherModelSelect").addEventListener("change",e=>{state.selectedModel=e.target.value;state.lastWeatherLoad=0;state.lastWeatherAttempt=0;loadWeather(true,true)});
+function syncVectorMap(extra={}){
+ const frame=document.getElementById("x5WeatherMapFrame");if(!frame?.contentWindow)return;
+ frame.contentWindow.postMessage({type:"X5_WEATHER_SYNC",model:state.selectedModel||"openmeteo",hourTime:state.times?.[state.hour]||null,layers:state.visible||{},...extra},"*");
+}
+document.getElementById("x5WeatherMapFrame")?.addEventListener("load",()=>syncVectorMap({force:true}));
+window.addEventListener("message",event=>{
+ const d=event.data;if(!d||d.type!=="X5_MAP_RESIZE")return;
+ const frame=document.getElementById("x5WeatherMapFrame");
+ if(!frame||event.source!==frame.contentWindow)return;
+ const height=Number(d.height);
+ if(Number.isFinite(height))frame.style.height=Math.max(900,Math.min(2600,height+8))+"px";
+});
+$("weatherModelSelect").addEventListener("change",e=>{state.selectedModel=e.target.value;state.lastWeatherLoad=0;state.lastWeatherAttempt=0;loadWeather(true,true)});syncVectorMap({model:state.selectedModel});
 async function compareEcmwfNow(){const button=$("compareEcmwfButton"),out=$("modelCompareResult");button.disabled=true;out.textContent="Načítám nezávislou předpověď ECMWF IFS pro porovnání…";try{const places=cities,url="https://api.open-meteo.com/v1/ecmwf?latitude="+places.map(p=>p.lat).join(",")+"&longitude="+places.map(p=>p.lon).join(",")+"&hourly=temperature_2m,precipitation,wind_speed_10m&forecast_days=4&timezone=Europe%2FPrague";const response=await fetchWeatherApi(url,{cache:"no-store"});if(!response.ok)throw Error("ECMWF HTTP "+response.status);const payload=await response.json(),rows=Array.isArray(payload)?payload:[payload];if(rows.length!==cities.length)throw Error("ECMWF nevrátilo všech 15 měst");const activeTime=state.times[state.hour],values=[];for(let i=0;i<cities.length;i++){const a=state.rows[grid.length+i]?.hourly,b=rows[i]?.hourly;if(!a||!b)continue;let ai=state.hour,bi=b.time.findIndex(t=>Math.abs(Date.parse(t)-Date.parse(activeTime))<30*60*1000);if(bi<0)bi=b.time.findIndex(t=>Date.parse(t)>=Date.parse(activeTime));if(bi<0)continue;const at=Number(a.temperature_2m?.[ai]),bt=Number(b.temperature_2m?.[bi]),aw=Number(a.wind_speed_10m?.[ai]),bw=Number(b.wind_speed_10m?.[bi]),ap=Number(a.precipitation?.[ai]),bp=Number(b.precipitation?.[bi]);if([at,bt,aw,bw,ap,bp].every(Number.isFinite))values.push({name:cities[i].name,dt:bt-at,dw:bw-aw,dp:bp-ap});}if(!values.length)throw Error("Pro zvolený čas nejsou společné hodnoty");const mean=k=>values.reduce((sum,v)=>sum+v[k],0)/values.length,fmt=n=>(n>0?"+":"")+n.toFixed(1);out.innerHTML="<b>ECMWF IFS ↔ "+(state.forecastSource||"aktivní model")+"</b> · "+new Date(activeTime).toLocaleString("cs-CZ")+"<br>Průměrný rozdíl ECMWF − aktivní model ("+values.length+" měst): teplota <b>"+fmt(mean("dt"))+" °C</b> · vítr <b>"+fmt(mean("dw"))+" km/h</b> · srážky <b>"+fmt(mean("dp"))+" mm/h</b>.<br><span>Rozdíl je orientační průměr, nikoli ověření přesnosti předpovědi.</span>";window.__weatherVortexSetSourceStatus?.("ecmwf","ok","porovnání dostupné");}catch(err){out.textContent="Porovnání ECMWF se nezdařilo: "+err.message;window.__weatherVortexSetSourceStatus?.("ecmwf","bad","chyba načtení")}finally{button.disabled=false}}
 $("compareEcmwfButton").addEventListener("click",compareEcmwfNow);
 $("findPrecip").addEventListener("click",()=>{
