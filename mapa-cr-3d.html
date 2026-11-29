@@ -630,6 +630,9 @@ function applyHour(){
  syncForecastTimeline();$("validTime").textContent="Platnost: "+new Date(time).toLocaleString("cs-CZ")+" · modelová předpověď";
  updateMeteoOverview();
  const features=all.map((p,n)=>weatherFeature(p,state.rows[n],i));
+ // Analytické grafy nesmějí čekat na načtení mapových dlaždic MapLibre.
+ // Zobrazí se hned po načtení předpovědi, i když mapa ještě připravuje zdroje.
+ renderAnalytics();
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
  window.__weatherVortexSetData?.(features.slice(0,grid.length));
  renderAtmosphericCrossSection(features.slice(0,grid.length));
@@ -644,7 +647,7 @@ function applyHour(){
  const rainCount=cityFeatures.filter(f=>f.properties.rain>.1).length,snowCount=cityFeatures.filter(f=>f.properties.snow>.1).length;
  $("weatherSummary").textContent="Průměrná teplota ve sledovaných městech: "+avg.toFixed(1)+" °C. Déšť očekáván v "+rainCount+" městech, sněžení v "+snowCount+" městech. Klepnutím na bod města zobrazíš podrobnosti.";
  $("cityList").innerHTML=cities.map((c,n)=>{const p=cityFeatures[n].properties;return '<span class="city-chip">'+c.name+': '+p.temp.toFixed(1)+' °C</span>'}).join("");
- renderAnalytics();updateLayers();seedParticles();
+ updateLayers();seedParticles();
 }
 function updateLayers(){
  const v=state.visible;
