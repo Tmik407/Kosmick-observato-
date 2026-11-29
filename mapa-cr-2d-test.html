@@ -240,7 +240,7 @@ const map=new maplibregl.Map({container:"map",style:{version:8,sources:{"x5-osm"
 state.map=map;
 // Pevný výřez celé České republiky: bez posouvání a přibližování; přizpůsobení oknu při změně velikosti.
 const czechiaBounds=[[12.05,48.50],[18.95,51.10]];
-function fitCzechiaMap(){try{map.fitBounds(czechiaBounds,{padding:{top:26,bottom:26,left:26,right:26},duration:0});}catch(error){console.warn("X-5 2D: výřez ČR se nepodařilo nastavit",error);}}
+function fitCzechiaMap(){try{map.fitBounds(czechiaBounds,{padding:{top:52,bottom:52,left:52,right:52},maxZoom:6.35,duration:0});}catch(error){console.warn("X-5 2D: výřez ČR se nepodařilo nastavit",error);}}
 map.once("load",fitCzechiaMap);
 map.on("resize",fitCzechiaMap);
 // Odolné načítání mapového podkladu: při selhání úvodního vektorového stylu přepni
