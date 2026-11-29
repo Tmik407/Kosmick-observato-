@@ -1,38 +1,22 @@
 {
   "source": "NOAA NCEI GOES-19 SUVI Level 2 Coronal Hole Boundaries",
-  "updated_utc": "2026-11-29T06:30:28.676965Z",
+  "updated_utc": "2026-11-29T07:35:15.503715Z",
   "latest": {
     "source": "NOAA GOES-19 SUVI L2 CHBND",
-    "product": "dn_suvi-l2-chbnd_g19_s20261127T235600Z_e20261128T000000Z_v2-0-0.nc",
-    "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/2026/11/27/dn_suvi-l2-chbnd_g19_s20261127T235600Z_e20261128T000000Z_v2-0-0.nc",
-    "observed_utc": "2026-11-27T23:56:00Z",
-    "retrieved_utc": "2026-11-29T06:30:28.676637Z",
-    "num_coronal_holes": 3,
+    "product": "dn_suvi-l2-chbnd_g19_s20261128T235600Z_e20261129T000000Z_v2-0-0.nc",
+    "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/2026/11/28/dn_suvi-l2-chbnd_g19_s20261128T235600Z_e20261129T000000Z_v2-0-0.nc",
+    "observed_utc": "2026-11-28T23:56:00Z",
+    "retrieved_utc": "2026-11-29T07:35:15.503410Z",
+    "num_coronal_holes": 1,
     "degraded_status": "False",
     "holes": [
       {
         "id": 1,
-        "area_px2": 4826.5,
-        "north_deg": -57.56943130493164,
-        "south_deg": -82.10462951660156,
-        "east_deg": -49.03471374511719,
-        "west_deg": 69.00390625
-      },
-      {
-        "id": 2,
-        "area_px2": 5925.5,
-        "north_deg": -17.42906379699707,
-        "south_deg": -27.028398513793945,
-        "east_deg": -81.90191650390625,
-        "west_deg": -32.424076080322266
-      },
-      {
-        "id": 3,
-        "area_px2": 7540.0,
-        "north_deg": 7.414127349853516,
-        "south_deg": -17.788679122924805,
-        "east_deg": 42.312801361083984,
-        "west_deg": 63.46059799194336
+        "area_px2": 9935.0,
+        "north_deg": -10.993257522583008,
+        "south_deg": -27.153244018554688,
+        "east_deg": -74.31548309326172,
+        "west_deg": -18.93459701538086
       }
     ]
   },
@@ -434,6 +418,25 @@
           "south_deg": -17.788679122924805,
           "east_deg": 42.312801361083984,
           "west_deg": 63.46059799194336
+        }
+      ]
+    },
+    {
+      "source": "NOAA GOES-19 SUVI L2 CHBND",
+      "product": "dn_suvi-l2-chbnd_g19_s20261128T235600Z_e20261129T000000Z_v2-0-0.nc",
+      "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/2026/11/28/dn_suvi-l2-chbnd_g19_s20261128T235600Z_e20261129T000000Z_v2-0-0.nc",
+      "observed_utc": "2026-11-28T23:56:00Z",
+      "retrieved_utc": "2026-11-29T07:35:15.503410Z",
+      "num_coronal_holes": 1,
+      "degraded_status": "False",
+      "holes": [
+        {
+          "id": 1,
+          "area_px2": 9935.0,
+          "north_deg": -10.993257522583008,
+          "south_deg": -27.153244018554688,
+          "east_deg": -74.31548309326172,
+          "west_deg": -18.93459701538086
         }
       ]
     }
