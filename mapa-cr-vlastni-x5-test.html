@@ -75,6 +75,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 <button data-layer="cities" aria-pressed="true">📍 Města</button><button data-layer="stations" aria-pressed="true">📡 Stanice ČHMÚ</button>
 </div>
 <div class="legend"><span><i class="dot" style="background:#248eaa"></i>mráz</span><span><i class="dot" style="background:#48b98a"></i>mírné teploty</span><span><i class="dot" style="background:#f0a33d"></i>teplo</span><span>Šipky znázorňují směr větru</span></div>
+<div class="legend" aria-label="Aktuálnost měření ČHMÚ"><span><i class="dot" style="background:#15966b"></i>ČHMÚ čerstvé · do 90 min</span><span><i class="dot" style="background:#e3a32b"></i>opožděné · do 6 h</span><span><i class="dot" style="background:#c94b4b"></i>starší · nad 6 h</span><span><i class="dot" style="background:#64748b"></i>čas neznámý</span></div>
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
 <p class="note" id="mapDataNote">Vlastní vektorová vizualizace X-5. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
@@ -123,7 +124,7 @@ async function loadRegions(){
 }
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer"),stationLayer=$("stationLayer");weather.replaceChildren();cityLayer.replaceChildren();stationLayer.replaceChildren();
- const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"precipitation",hour)}));
+ const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"rain",hour),snow:value(rows[n],"snowfall",hour),precip:value(rows[n],"precipitation",hour)}));
  if(layers.stations){
   stations.forEach(st=>{
    if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon)||st.lon<12||st.lon>19||st.lat<48||st.lat>52)return;
@@ -134,7 +135,7 @@ function render(){
  }
  current.forEach(q=>{
   if(layers.temperature){el("circle",{cx:q.p.x,cy:q.p.y,r:22,fill:tempColor(q.temp),opacity:.82,stroke:"#fff", "stroke-width":2},weather);el("text",{x:q.p.x,y:q.p.y+4,"text-anchor":"middle","font-size":12,"font-weight":800,fill:"#fff"},weather).textContent=(q.temp>0?"+":"")+q.temp.toFixed(0)+"°";}
-  if(layers.precipitation&&q.rain>.05){el("circle",{cx:q.p.x,cy:q.p.y,r:Math.min(28,9+q.rain*4),fill:"#258bd2",opacity:.28,stroke:"#1475ba","stroke-width":2},weather);}
+  if(layers.precipitation&&q.precip>.05){el("circle",{cx:q.p.x,cy:q.p.y,r:Math.min(28,9+q.precip*4),fill:q.snow>q.rain?"#8bdcf5":"#258bd2",opacity:.42,stroke:q.snow>q.rain?"#4aa9d3":"#1475ba","stroke-width":2},weather);}
   if(layers.wind&&q.wind>.5){const len=19+Math.min(18,q.wind*.6),a=q.direction*Math.PI/180,dx=Math.sin(a)*len,dy=-Math.cos(a)*len;el("line",{x1:q.p.x-dx*.5,y1:q.p.y-dy*.5,x2:q.p.x+dx*.5,y2:q.p.y+dy*.5,stroke:"#087da9","stroke-width":3,"stroke-linecap":"round"},weather);el("path",{d:"M "+(q.p.x+dx*.5)+" "+(q.p.y+dy*.5)+" l "+(-Math.sin(a-.55)*9)+" "+(Math.cos(a-.55)*9)+" l "+(Math.sin(a+.55)*9-Math.sin(a-.55)*9)+" "+(-Math.cos(a+.55)*9+Math.cos(a-.55)*9)+" Z",fill:"#f3bd43",stroke:"#075b80","stroke-width":1},weather);}
   if(layers.cities){el("circle",{cx:q.p.x,cy:q.p.y,r:5,fill:"#173f59",stroke:"#fff","stroke-width":2},cityLayer);const label=el("text",{x:q.p.x+8,y:q.p.y-8,"font-size":11,"font-weight":700,fill:"#17344a",stroke:"#fff","stroke-width":3,"paint-order":"stroke"},cityLayer);label.textContent=q.city.name;}
  });
@@ -151,7 +152,7 @@ async function load(){
  $("status").textContent="Načítám data Open-Meteo…";
  const lat=cities.map(c=>c.lat).join(","),lon=cities.map(c=>c.lon).join(",");
  const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";
- const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
+ const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
  const response=await fetch(url);if(!response.ok)throw Error("HTTP "+response.status);
  const data=await response.json();rows=Array.isArray(data)?data:[data];times=rows[0]?.hourly?.time||[];
  if(!times.length)throw Error("Poskytovatel nevrátil hodinovou předpověď.");
