@@ -147,7 +147,8 @@ $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
 $("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render()});
-loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});\nload();setInterval(load,30*60*1000);
+loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});
+load();setInterval(load,30*60*1000);
 })();
 </script>
 </body></html>
