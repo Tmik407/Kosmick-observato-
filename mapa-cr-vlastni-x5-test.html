@@ -53,7 +53,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  <path d="M140 360 Q250 330 340 370 T540 350 T700 390"/><path d="M250 50 Q280 170 260 280 T300 490"/>
  <path d="M420 40 Q400 180 450 280 T420 480"/><path d="M560 50 Q530 180 580 290 T560 470"/>
 </g>
-<g id="weatherLayer" clip-path="url(#czClip)"></g>
+<g id="regionShapes"></g>\n<g id="weatherLayer" clip-path="url(#czClip)"></g>
 <g id="cityLayer"></g>
 <g fill="#456174" font-size="13" font-weight="700"><text x="240" y="130">ČESKÁ REPUBLIKA</text></g>
 <g id="regionLabels" fill="#648091" font-size="11" text-anchor="middle" opacity=".85">
@@ -69,10 +69,10 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 </div>
 <div class="legend"><span><i class="dot" style="background:#248eaa"></i>mráz</span><span><i class="dot" style="background:#48b98a"></i>mírné teploty</span><span><i class="dot" style="background:#f0a33d"></i>teplo</span><span>Šipky znázorňují směr větru</span></div>
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
-<p class="note">Vlastní vektorová vizualizace X-5. Obrys a vnitřní členění jsou v této první verzi schematické; nejde o navigační ani katastrální mapu.</p>
+<p class="note">Vlastní vektorová vizualizace X-5. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
-<section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Data se načítají přímo z poskytovatele; mapa sama nevyžaduje mapové dlaždice ani knihovnu MapLibre.</p></section>
+<section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Krajské hranice: Natural Earth 1:10m, veřejná doména, přes PiSpace Maps. Data se načítají přímo; mapa nevyžaduje mapové dlaždice ani MapLibre.</p></section>
 </main>
 <script>
 (()=>{
@@ -89,11 +89,31 @@ const cities=[
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const layers={temperature:true,wind:true,precipitation:false,cities:true};
-let rows=[],times=[],hour=0,timer=0;
+let rows=[],times=[],hour=0,timer=0,regionsLoaded=false;
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
 function value(row,key,i){const a=row?.hourly?.[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
+function polygonPath(ring){return ring.map((p,i)=>{const q=xy(p[1],p[0]);return (i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)}).join(" ")+" Z"}
+function geometryPath(geometry){const polys=geometry.type==="Polygon"?[geometry.coordinates]:geometry.type==="MultiPolygon"?geometry.coordinates:[];return polys.map(poly=>poly.map(polygonPath).join(" ")).join(" ")}
+function drawRegions(geo){
+ const shapeGroup=$("regionShapes"),labels=$("regionLabels"),clip=$("czClipPath");shapeGroup.replaceChildren();labels.replaceChildren();
+ const colors=["#e4efd9","#dcebd9","#e7efd9","#d9e9dc","#e8eedc","#dcebdc","#e5efdf","#d7e8dc","#e4edda","#dcebdc","#e7efdf","#d8e9dc","#e4efdc","#dcebdd"],paths=[];
+ (geo.features||[]).forEach((feature,index)=>{
+  const d=geometryPath(feature.geometry);if(!d)return;paths.push(d);
+  const props=feature.properties||{},name=props.name_local||props.name||"Kraj";
+  el("path",{d,fill:colors[index%colors.length],stroke:"#fff","stroke-width":2.2,"stroke-linejoin":"round"},shapeGroup);
+  const lon=Number(props.longitude),lat=Number(props.latitude);
+  if(Number.isFinite(lon)&&Number.isFinite(lat)){const p=xy(lat,lon),t=el("text",{x:p.x,y:p.y,"font-size":9,"font-weight":700,"text-anchor":"middle",fill:"#496879",stroke:"#fff","stroke-width":2.6,"paint-order":"stroke"},labels);t.textContent=name.replace(" kraj","").replace("kraj ","");}
+ });
+ if(paths.length!==14)throw Error("Nebylo vykresleno všech 14 krajů");
+ clip.setAttribute("d",paths.join(" "));$("czLand").setAttribute("d",paths.join(" "));$("czLand").setAttribute("fill","none");$("czLand").setAttribute("stroke","#2d7893");$("czLand").setAttribute("stroke-width","3");regionsLoaded=true;
+}
+async function loadRegions(){
+ const url="https://maps.pispace.eu/data-download/?file=czech-republic-regions.geojson&set=czech-republic";
+ const response=await fetch(url,{mode:"cors",cache:"force-cache"});if(!response.ok)throw Error("hranice HTTP "+response.status);
+ const geo=await response.json();if(!Array.isArray(geo.features)||geo.features.length!==14)throw Error("Zdroj neobsahuje 14 krajů");drawRegions(geo);
+}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer");weather.replaceChildren();cityLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"precipitation",hour)}));
@@ -127,7 +147,7 @@ $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
 $("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render()});
-load();setInterval(load,30*60*1000);
+loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e)});\nload();setInterval(load,30*60*1000);
 })();
 </script>
 </body></html>
