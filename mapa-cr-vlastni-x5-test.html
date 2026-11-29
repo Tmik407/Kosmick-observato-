@@ -94,6 +94,26 @@ function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(5
 function el(tag,attrs,parent){const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));(parent||$("weatherLayer")).appendChild(n);return n}
 function tempColor(t){return t<0?"#238eaa":t<8?"#48b98a":t<18?"#f0b34c":"#e8793e"}
 function value(row,key,i){const a=row?.hourly?.[key];return Array.isArray(a)&&Number.isFinite(+a[i])?+a[i]:0}
+function polygonPath(ring){return ring.map((p,i)=>{const q=xy(p[1],p[0]);return (i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)}).join(" ")+" Z"}
+function geometryPath(geometry){const polys=geometry.type==="Polygon"?[geometry.coordinates]:geometry.type==="MultiPolygon"?geometry.coordinates:[];return polys.map(poly=>poly.map(polygonPath).join(" ")).join(" ")}
+function drawRegions(geo){
+ const shapeGroup=$("regionShapes"),labels=$("regionLabels"),clip=$("czClipPath");shapeGroup.replaceChildren();labels.replaceChildren();
+ const colors=["#e4efd9","#dcebd9","#e7efd9","#d9e9dc","#e8eedc","#dcebdc","#e5efdf","#d7e8dc","#e4edda","#dcebdc","#e7efdf","#d8e9dc","#e4efdc","#dcebdd"],paths=[];
+ (geo.features||[]).forEach((feature,index)=>{
+  const d=geometryPath(feature.geometry);if(!d)return;paths.push(d);
+  const props=feature.properties||{},name=props.name_local||props.name||"Kraj";
+  el("path",{d,fill:colors[index%colors.length],stroke:"#fff","stroke-width":2.2,"stroke-linejoin":"round"},shapeGroup);
+  const lon=Number(props.longitude),lat=Number(props.latitude);
+  if(Number.isFinite(lon)&&Number.isFinite(lat)){const p=xy(lat,lon),t=el("text",{x:p.x,y:p.y,"font-size":9,"font-weight":700,"text-anchor":"middle",fill:"#496879",stroke:"#fff","stroke-width":2.6,"paint-order":"stroke"},labels);t.textContent=name.replace(" kraj","").replace("kraj ","");}
+ });
+ if(paths.length!==14)throw Error("Nebylo vykresleno všech 14 krajů");
+ clip.setAttribute("d",paths.join(" "));$("czLand").setAttribute("d",paths.join(" "));$("czLand").setAttribute("fill","none");$("czLand").setAttribute("stroke","#2d7893");$("czLand").setAttribute("stroke-width","3");regionsLoaded=true;
+}
+async function loadRegions(){
+ const url="https://maps.pispace.eu/data-download/?file=czech-republic-regions.geojson&set=czech-republic";
+ const response=await fetch(url,{mode:"cors",cache:"force-cache"});if(!response.ok)throw Error("hranice HTTP "+response.status);
+ const geo=await response.json();if(!Array.isArray(geo.features)||geo.features.length!==14)throw Error("Zdroj neobsahuje 14 krajů");drawRegions(geo);
+}
 function render(){
  const weather=$("weatherLayer"),cityLayer=$("cityLayer");weather.replaceChildren();cityLayer.replaceChildren();
  const current=cities.map((c,n)=>({city:c,row:rows[n],p:xy(c.lat,c.lon),temp:value(rows[n],"temperature_2m",hour),wind:value(rows[n],"wind_speed_10m",hour),direction:(value(rows[n],"wind_direction_10m",hour)+180)%360,rain:value(rows[n],"precipitation",hour)}));
