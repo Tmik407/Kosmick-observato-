@@ -101,6 +101,15 @@
 })();
 </script>
 
+
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js"></script>
+<script>
+fetch('data/ne_110m_land.geojson',{cache:'force-cache'})
+ .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
+ .then(geojson=>{window.x5NaturalEarthLand=geojson;})
+ .catch(error=>{const status=document.getElementById('x5AtmosphereStatus');if(status)status.textContent='Geografická data nejsou dostupná · '+error.message;});
+</script>
+
 <script>
 (function(){
  const canvas=document.getElementById('x5AtmosphereCanvas');if(!canvas)return;
