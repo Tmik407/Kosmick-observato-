@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#edf5fb">
 <title>Předpověď počasí ČR – 3D mapa</title>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//api.open-meteo.com">
+<link rel="dns-prefetch" href="//api.met.no">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
 <style>
 :root{color-scheme:light;--ink:#17344a;--muted:#60798b;--line:#d5e2eb;--blue:#087da9;--panel:#fff}
@@ -104,7 +108,7 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
   <div><div class="kicker">PŘEDPOVĚĎ POČASÍ ČR · X-5</div><h2 style="margin:3px 0">🗺️ Meteorologická mapa České republiky · 14 krajů</h2><p class="small" style="margin:3px 0">Předpověď, města a přímá měření ČHMÚ v jedné vektorové mapě bez externích mapových dlaždic.</p></div>
   <a href="./mapa-cr-vlastni-x5-test.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none">Otevřít samostatně ↗</a>
  </div>
- <iframe id="x5WeatherMapFrame" title="Hlavní vlastní meteorologická mapa X-5 se 14 kraji" src="./mapa-cr-vlastni-x5-test.html?embed=main" loading="eager" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1240px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"></iframe>
+ <iframe id="x5WeatherMapFrame" title="Hlavní vlastní meteorologická mapa X-5 se 14 kraji" src="./mapa-cr-vlastni-x5-test.html?embed=main" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1240px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"></iframe>
 </section>
 <div class="below">
  <section class="panel">
