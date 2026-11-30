@@ -1,0 +1,55 @@
+name: Test globální atmosféry X-5 · NOAA GFS
+
+on:
+  pull_request:
+    paths:
+      - 'polar-vortex-3d.html'
+      - '.github/workflows/gfs-global-atmosphere-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gfs-panel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Načíst repozitář
+        uses: actions/checkout@v5
+      - name: Nastavit Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Ověřit syntaxi JavaScriptu v HTML
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("polar-vortex-3d.html").read_text(encoding="utf-8")
+          count = 0
+          for i, match in enumerate(re.finditer(r"""<script\b([^>]*)>(.*?)</script>""", source, re.I | re.S), 1):
+              attrs, body = match.groups()
+              if re.search(r"""type=["']text/plain["']""", attrs, re.I) or not body.strip():
+                  continue
+              Path(f"/tmp/x5-gfs-inline-{i}.js").write_text(body, encoding="utf-8")
+              count += 1
+          print(f"Kontroluji {count} vložených skriptů.")
+          PY
+          for file in /tmp/x5-gfs-inline-*.js; do node --check "$file"; done
+      - name: Ověřit živý NOAA GFS profil
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
+            'https://api.open-meteo.com/v1/gfs?latitude=80&longitude=0&hourly=temperature_850hPa,relative_humidity_850hPa,wind_speed_850hPa,wind_direction_850hPa,geopotential_height_850hPa,temperature_500hPa,relative_humidity_500hPa,wind_speed_500hPa,wind_direction_500hPa,geopotential_height_500hPa,temperature_200hPa,relative_humidity_200hPa,wind_speed_200hPa,wind_direction_200hPa,geopotential_height_200hPa,temperature_50hPa,relative_humidity_50hPa,wind_speed_50hPa,wind_direction_50hPa,geopotential_height_50hPa,temperature_10hPa,relative_humidity_10hPa,wind_speed_10hPa,wind_direction_10hPa,geopotential_height_10hPa&forecast_days=2&timezone=UTC&wind_speed_unit=ms' \
+            -o /tmp/x5-gfs.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/x5-gfs.json", encoding="utf-8"))
+          h = d.get("hourly", {})
+          assert h.get("time"), "GFS nevrátil časovou osu"
+          for p in (850, 500, 200, 50, 10):
+              for v in ("temperature", "relative_humidity", "wind_speed", "wind_direction", "geopotential_height"):
+                  key = f"{v}_{p}hPa"
+                  assert key in h and h[key] and h[key][0] is not None, f"Chybí {key}"
+          print("GFS OK:", h["time"][0], "UTC; 5 hladin × 5 veličin.")
+          PY
