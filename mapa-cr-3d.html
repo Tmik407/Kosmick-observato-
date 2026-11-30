@@ -297,6 +297,36 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
  </div>
 </section>
 
+<section class="panel" id="forecastTimelinePanel" aria-label="Časová osa meteorologické předpovědi">
+ <h2 style="margin:0 0 8px">⏱️ Časová osa předpovědi</h2>
+ <div class="timeline-controls">
+  <label for="forecastHour"><b>Vybraný čas</b></label>
+  <select id="forecastHour"><option value="0">Načítám…</option></select>
+  <strong id="forecastTimelineLabel" class="small">Čekám na data…</strong>
+ </div>
+ <input id="forecastTimeline" type="range" min="0" max="0" value="0" step="1" aria-label="Posun času předpovědi">
+ <div class="timeline-actions"><button id="refresh">↻ Aktualizovat data</button><button id="findPrecip">☔ Najít déšť / sníh</button><button id="forecastPlay" type="button" aria-pressed="false">▶ Automaticky přehrávat</button></div>
+ <p class="small" id="validTime">Čas platnosti bude uveden po načtení dat.</p>
+ <p class="small" id="precipTest" aria-live="polite">Posuň časovou osu a sleduj změny počasí na mapě a v navazujícím 3D modelu.</p>
+</section>
+<section class="panel" id="x5FlowControlPanel" aria-label="Ovládání proudění atmosféry" style="margin-top:10px">
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <b style="font-size:14px;color:#244e64">🌬️ Proudění atmosféry X-5</b>
+  <button type="button" data-x5-flow-action="toggle" aria-pressed="false">Ⅱ Pauza</button>
+  <span class="small">Rychlost:</span>
+  <button type="button" data-x5-flow-speed="0.65">Pomalu</button>
+  <button type="button" data-x5-flow-speed="1" aria-pressed="true">Normálně</button>
+  <button type="button" data-x5-flow-speed="1.6">Rychle</button>
+ </div>
+ <p class="small" style="margin:7px 0 0">Ovládání animace ve vertikálním řezu níže. Změna času předpovědi aktualizuje meteorologické proudění.</p>
+</section>
+<section id="weatherVortexVerticalSection" aria-label="Vertikální řez atmosférou nad Českou republikou" style="margin-top:12px;padding:13px;border:1px solid #b8d5e3;border-radius:13px;background:linear-gradient(145deg,#f8fcff,#eaf4fa);color:#17394d">
+ <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
+ <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
+ <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Přízemní teplota je hodnota ve 2 m, vítr v 10 m; výška přízemního bodu vychází z nadmořské výšky modelového bodu. Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
+</section>
+
 <div class="map-engine" aria-hidden="true"><div id="map"></div><canvas id="flowCanvas"></canvas></div>
 <section class="panel" id="x5MainVectorMap" style="margin:0 0 12px">
  <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -364,35 +394,7 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
  <p class="chart-note" id="analyticsTime">Grafy se aktualizují podle dostupné hodinové předpovědi a zvoleného času.</p>
 </section>
 
-<section class="panel" id="forecastTimelinePanel" aria-label="Časová osa meteorologické předpovědi">
- <h2 style="margin:0 0 8px">⏱️ Časová osa předpovědi</h2>
- <div class="timeline-controls">
-  <label for="forecastHour"><b>Vybraný čas</b></label>
-  <select id="forecastHour"><option value="0">Načítám…</option></select>
-  <strong id="forecastTimelineLabel" class="small">Čekám na data…</strong>
- </div>
- <input id="forecastTimeline" type="range" min="0" max="0" value="0" step="1" aria-label="Posun času předpovědi">
- <div class="timeline-actions"><button id="refresh">↻ Aktualizovat data</button><button id="findPrecip">☔ Najít déšť / sníh</button><button id="forecastPlay" type="button" aria-pressed="false">▶ Automaticky přehrávat</button></div>
- <p class="small" id="validTime">Čas platnosti bude uveden po načtení dat.</p>
- <p class="small" id="precipTest" aria-live="polite">Posuň časovou osu a sleduj změny počasí na mapě a v navazujícím 3D modelu.</p>
-</section>
-<section class="panel" id="x5FlowControlPanel" aria-label="Ovládání proudění atmosféry" style="margin-top:10px">
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-  <b style="font-size:14px;color:#244e64">🌬️ Proudění atmosféry X-5</b>
-  <button type="button" data-x5-flow-action="toggle" aria-pressed="false">Ⅱ Pauza</button>
-  <span class="small">Rychlost:</span>
-  <button type="button" data-x5-flow-speed="0.65">Pomalu</button>
-  <button type="button" data-x5-flow-speed="1" aria-pressed="true">Normálně</button>
-  <button type="button" data-x5-flow-speed="1.6">Rychle</button>
- </div>
- <p class="small" style="margin:7px 0 0">Ovládání animace ve vertikálním řezu níže. Změna času předpovědi aktualizuje meteorologické proudění.</p>
-</section>
-<section id="weatherVortexVerticalSection" aria-label="Vertikální řez atmosférou nad Českou republikou" style="margin-top:12px;padding:13px;border:1px solid #b8d5e3;border-radius:13px;background:linear-gradient(145deg,#f8fcff,#eaf4fa);color:#17394d">
- <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
- <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
- <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
- <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Přízemní teplota je hodnota ve 2 m, vítr v 10 m; výška přízemního bodu vychází z nadmořské výšky modelového bodu. Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
-</section>
+
 <div id="weatherVortexCityForecast" aria-live="polite" style="display:none;margin-top:10px;padding:12px 14px;border:1px solid #b8d5e3;border-radius:12px;background:linear-gradient(135deg,#f5fbff,#eaf5fa);color:#17394d;white-space:pre-line;line-height:1.55;font-size:13px;overflow-wrap:anywhere"></div>
 <p class="small" style="margin:8px 0 0">Ovládání modelu: dvěma prsty otáčej a přibližuj, tažením myší otáčej. Jedním prstem můžeš stránku normálně posouvat.</p>
  <p class="small" style="margin:8px 0 0">Proudění je schematicky vizualizováno podle aktuálně načtených meteorologických dat. Tvar víru a reliéfní plocha nejsou samostatným měřením ani výstražným modelem.</p>
