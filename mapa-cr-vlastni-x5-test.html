@@ -66,6 +66,16 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  .legend{font-size:10px}
 }
 
+
+/* X-5 mobilní etapa 4: větší náhled mapy bez deformace */
+@media(max-width:600px){
+ .map-shell{padding:4px;border-radius:13px}
+ #weatherMap{width:100%;height:auto;max-height:none;display:block}
+}
+@media(max-width:390px){
+ .map-shell{padding:3px}
+}
+
 </style>
 </head>
 <body><main>
@@ -175,6 +185,16 @@ const cities=[
 {name:"Zlín",lat:49.224,lon:17.662}
 ];
 const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
+const mobileMapQuery=window.matchMedia("(max-width: 600px)");
+function fitMobileMapView(){
+ const mapSvg=$("weatherMap");if(!mapSvg)return;
+ // Užší výřez využije výšku telefonu; celý obrys ČR zůstává uvnitř.
+ mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"40 0 720 560":"0 0 800 560");
+}
+fitMobileMapView();
+if(mobileMapQuery.addEventListener)mobileMapQuery.addEventListener("change",fitMobileMapView);
+else mobileMapQuery.addListener(fitMobileMapView);
+
 const layers={temperature:true,wind:true,flow:true,precipitation:false,cities:true,stations:true};
 let rows=[],times=[],hour=0,timer=0,regionsLoaded=false,stations=[],selectedModel="openmeteo",pendingTime=null,flowParticles=[],flowFrame=0,flowLastFrame=0,flowGrid=[],flowCountryPolygons=[],flowRegionFeatures=[],flowEnabled=true;
 function xy(lat,lon){return {x:80+(lon-12.0)/(18.9-12.0)*640,y:48+(51.15-lat)/(51.15-48.5)*430}}
