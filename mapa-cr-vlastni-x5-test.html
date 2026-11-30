@@ -406,41 +406,38 @@ function applyForecastData(data){
  hour=Math.max(0,Math.min(hour,times.length-1));
  render();
 }
-async function load(){
- const cache=readForecastCache(),now=Date.now(),requestKey=FORECAST_REQUEST_PREFIX+selectedModel;
- const lastAttempt=Number(localStorage.getItem(requestKey)||0);
- // Po nedávném úspěšném načtení nepřetěžujeme API při opakovaném otevření stránky.
- if(cache&&now-cache.savedAt<3*60*1000){
-  applyForecastData(cache);
-  $("status").textContent="Uložená předpověď · "+(selectedModel==="ecmwf"?"ECMWF IFS":"Open-Meteo")+" · "+new Date(cache.savedAt).toLocaleTimeString("cs-CZ");
-  return;
- }
- if(cache&&now-lastAttempt<90*1000){
-  applyForecastData(cache);
-  $("status").textContent="Uložená předpověď · poskytovatel má krátkou ochrannou pauzu";
-  return;
- }
+const FORECAST_CACHE_KEY="x5-weather-snapshot-v1";
+function readForecastCache(){
+ try{const item=JSON.parse(localStorage.getItem(FORECAST_CACHE_KEY)||"null");if(item&&Array.isArray(item.rows)&&item.rows.length===85&&Array.isArray(item.times)&&item.times.length)return item;}catch(e){}
+ return null;
+}
+function applyForecastData(data){
+ rows=data.rows;times=data.times;
+ $("hour").max=String(times.length-1);
+ hour=Math.max(0,Math.min(hour,times.length-1));
+ render();
+}
+async function load(force=false){
+ const cache=readForecastCache();
  try{
-  $("status").textContent="Načítám data "+(selectedModel==="ecmwf"?"ECMWF IFS":"Open-Meteo")+"…";
-  localStorage.setItem(requestKey,String(now));
-  const allPoints=[...cities,...gridPoints],lat=allPoints.map(c=>c.lat).join(","),lon=allPoints.map(c=>c.lon).join(",");
-  const endpoint=selectedModel==="ecmwf"?"https://api.open-meteo.com/v1/ecmwf?":"https://api.open-meteo.com/v1/forecast?";
-  const url=endpoint+"latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=Europe%2FPrague";
-  const response=await fetch(url);
-  if(!response.ok)throw Error("HTTP "+response.status);
-  const data=await response.json(),nextRows=Array.isArray(data)?data:[data],nextTimes=nextRows[0]?.hourly?.time||[];
-  if(!nextTimes.length)throw Error("Poskytovatel nevrátil hodinovou předpověď.");
-  const saved={rows:nextRows,times:nextTimes,savedAt:Date.now()};
-  localStorage.setItem(forecastCacheKey(),JSON.stringify(saved));
+  $("status").textContent=cache?"Používám uložená data · ověřuji centrální snapshot…":"Načítám centrální předpověď X-5…";
+  const response=await fetch("./data/weather-forecast-x5.json"+(force?"?refresh="+Date.now():""),{cache:"no-store"});
+  if(!response.ok)throw Error("datový snapshot HTTP "+response.status);
+  const doc=await response.json();
+  if(doc.schema!=="x5-weather-forecast-v1"||!Array.isArray(doc.rows)||doc.rows.length!==85||!Array.isArray(doc.times)||!doc.times.length)throw Error("neplatný formát snapshotu");
+  const saved={rows:doc.rows,times:doc.times,savedAt:Date.parse(doc.generated_utc)||Date.now(),generatedUtc:doc.generated_utc};
+  localStorage.setItem(FORECAST_CACHE_KEY,JSON.stringify(saved));
   applyForecastData(saved);
-  $("status").textContent="Data načtena · "+(selectedModel==="ecmwf"?"ECMWF IFS":"Open-Meteo")+" · "+new Date().toLocaleTimeString("cs-CZ");
+  const stamp=new Date(saved.savedAt).toLocaleString("cs-CZ",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  $("status").textContent="Centrální data X-5 · "+doc.provider+" · aktualizace "+stamp+" · "+doc.point_count+" bodů";
   if(pendingTime){const nearest=times.reduce((best,t,i)=>Math.abs(Date.parse(t)-Date.parse(pendingTime))<Math.abs(Date.parse(times[best])-Date.parse(pendingTime))?i:best,0);setHour(nearest);pendingTime=null;}
  }catch(e){
   if(cache){
    applyForecastData(cache);
-   $("status").textContent="Použita uložená předpověď · nové načtení selhalo ("+e.message+") · stáří "+Math.max(1,Math.round((Date.now()-cache.savedAt)/60000))+" min";
+   const age=Math.max(1,Math.round((Date.now()-cache.savedAt)/60000));
+   $("status").textContent="Záložní uložená data X-5 · snapshot nedostupný ("+e.message+") · stáří "+age+" min";
   }else{
-   $("status").textContent="Data se nepodařilo načíst: "+e.message+" · zkuste později obnovit";
+   $("status").textContent="Centrální předpověď zatím není dostupná ("+e.message+"). Vyčkejte na první běh datového servisu X-5.";
   }
  }
 }
@@ -463,7 +460,7 @@ async function loadStations(){
  }catch(e){$("stationStatus").textContent="ČHMÚ stanice nedostupné · "+e.message}
 }
 $("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();notifyParent({model:selectedModel})});
-$("refresh").addEventListener("click",()=>{load();loadStations()});
+$("refresh").addEventListener("click",()=>{load(true);loadStations()});
 window.addEventListener("message",e=>{
  const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
  applyingParentSync=true;
@@ -474,7 +471,7 @@ window.addEventListener("message",e=>{
  }finally{applyingParentSync=false}
 });
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";seedFlowParticles();}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e);seedFlowParticles()});
-requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(load,30*60*1000);setInterval(loadStations,15*60*1000);
+requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(()=>load(true),15*60*1000);setInterval(loadStations,15*60*1000);
 let applyingParentSync=false;
 function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
