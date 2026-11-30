@@ -634,12 +634,21 @@ function applyHour(){
  syncForecastTimeline();$("validTime").textContent="Platnost: "+new Date(time).toLocaleString("cs-CZ")+" · modelová předpověď";
  updateMeteoOverview();
  const features=all.map((p,n)=>weatherFeature(p,state.rows[n],i));
- // Analytické grafy nesmějí čekat na načtení mapových dlaždic MapLibre.
- // Zobrazí se hned po načtení předpovědi, i když mapa ještě připravuje zdroje.
- renderAnalytics();
+ // Vertikální řez vykresli jako první a nezávisle na analytických grafech
+ // i na připravenosti mapových dlaždic. Chyba jiné vizualizace jej nesmí zablokovat.
+ const sectionStatus=$("weatherVortexSectionStatus");
+ try{
+  renderAtmosphericCrossSection(features.slice(0,grid.length));
+ }catch(sectionError){
+  console.error("X-5: vykreslení vertikálního řezu selhalo",sectionError);
+  const sectionBox=$("weatherVortexSectionChart");
+  if(sectionBox)sectionBox.innerHTML='<div style="padding:18px;text-align:center;color:#8a5a20">Vertikální profil se nepodařilo vykreslit. Zkus změnit čas nebo obnovit data.</div>';
+  if(sectionStatus)sectionStatus.textContent="Chyba vykreslení profilu";
+ }
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
  window.__weatherVortexSetData?.(features.slice(0,grid.length));
- renderAtmosphericCrossSection(features.slice(0,grid.length));
+ // Analytické grafy jsou samostatná vrstva; jejich chyba nesmí ovlivnit řez atmosféry.
+ try{renderAnalytics()}catch(analyticsError){console.error("X-5: vykreslení analytických grafů selhalo",analyticsError)}
  // Mapová vrstva může čekat na styl; časová osa a 3D model ale mohou běžet dál.
  if(!map||!map.getSource("weather-grid")||!map.getSource("cities")){status("Předpověď načtena · čekám na zdroje mapy…");map?.once("idle",()=>{if(state.rows.length)applyHour()});return;}
  map.getSource("weather-grid").setData({type:"FeatureCollection",features:features.slice(0,grid.length)});
@@ -910,6 +919,10 @@ function loadWeather(force=false,retry=false){
  if(!force&&state.lastWeatherLoad&&now-state.lastWeatherLoad<10*60*1000){status("Používám aktuální předpověď · poslední načtení před méně než 10 minutami");return;}
  state.lastWeatherAttempt=now;
  state.weatherLoading=true;
+ const sectionStatus=$("weatherVortexSectionStatus");
+ if(sectionStatus)sectionStatus.textContent="Načítám meteorologická data…";
+ const sectionChart=$("weatherVortexSectionChart");
+ if(sectionChart&&!state.rows.length)sectionChart.innerHTML='<div style="padding:22px;text-align:center;color:#60798b">Načítám předpověď pro vykreslení vertikálního profilu…</div>';
  const primaryModel=state.selectedModel==="ecmwf"?"ecmwf":"openmeteo";
  const modelName=model=>model==="ecmwf"?"ECMWF IFS":"Open-Meteo";
  window.__weatherVortexSetSourceStatus?.(primaryModel,"loading","načítám");
@@ -998,6 +1011,8 @@ function loadWeather(force=false,retry=false){
      window.__weatherVortexSetSourceStatus?.("openmeteo","bad","nedostupné");window.__weatherVortexSetSourceStatus?.("ecmwf","bad","nedostupné");window.__weatherVortexSetSourceStatus?.("metnorway","bad","nedostupné");
      status("Předpověď je dočasně nedostupná");$("forecastTimelineLabel").textContent="Předpověď dočasně nedostupná";$("forecastTimeline").disabled=true;$("forecastHour").disabled=true;$("validTime").textContent="Časová osa čeká na obnovení meteorologického zdroje.";
      $("weatherSummary").textContent="Předpověď je dočasně nedostupná. "+error.message+" · Mapa a stanice ČHMÚ zůstávají dostupné.";
+     if(sectionStatus)sectionStatus.textContent="Předpověď nedostupná";
+     if(sectionChart)sectionChart.innerHTML='<div style="padding:18px;text-align:center;color:#8a5a20">Vertikální profil čeká na obnovení meteorologických dat. Zkus později aktualizovat předpověď.</div>';
     }
     if(/429|ochrannou pauzu|aktivní ochrannou pauzu/i.test(String(error.message))&&state.weatherRetryCount<1&&!state.weatherRetryTimer){
      const delay=Math.max(65000,weatherApiCooldownUntil-Date.now()+2500);
