@@ -1675,13 +1675,15 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   document.querySelectorAll("[data-wind-level]").forEach(btn=>btn.addEventListener("click",()=>{requestedWindLevel=btn.dataset.windLevel||"10m";if(windFeatures.length)readWeather(windFeatures);else updateWindLevelUI()}));
   function windValues(p){const key=requestedWindLevel==="850hPa"?"850":requestedWindLevel==="700hPa"?"700":null;const speed=key?p["speed"+key]:p.speed,direction=key?p["direction"+key]:p.direction;return speed!==null&&speed!==undefined&&direction!==null&&direction!==undefined&&Number.isFinite(Number(speed))&&Number.isFinite(Number(direction))?{speed:Number(speed),direction:Number(direction)}:null}
   function localWindAt(x,z){
-   if(!windFeatures.length)return {dx:Math.sin(windDir*Math.PI/180),dz:-Math.cos(windDir*Math.PI/180),speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};
+   // Meteorologický směr větru udává, ODKUD vítr vane; vektor proudění proto míří opačně.
+   if(!windFeatures.length){const a=(windDir+180)*Math.PI/180;return {dx:Math.sin(a),dz:-Math.cos(a),speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};}
    let sx=0,sz=0,sw=0,ss=0;
    for(const f of windFeatures){const p=f.properties||{},coord=f.geometry?.coordinates;if(!coord)continue;
     const px=((coord[0]-12.15)/(18.55-12.15))*7.2-3.6,pz=((50.95-coord[1])/(50.95-48.65))*7.2-3.6;
     const selected=activeWindLevel==="10m"?{speed:+p.speed||0,direction:+p.direction||0}:windValues(p)||{speed:+p.speed||0,direction:+p.direction||0};
     const d2=(px-x)*(px-x)+(pz-z)*(pz-z),w=1/Math.max(.035,d2);
-    const a=selected.direction*Math.PI/180,v=Math.max(0,selected.speed);
+    // Data udávají směr, ODKUD vítr přichází; proudnice musí pokračovat opačným směrem.
+    const a=(selected.direction+180)*Math.PI/180,v=Math.max(0,selected.speed);
     sx+=Math.sin(a)*v*w;sz+=-Math.cos(a)*v*w;ss+=v*w;sw+=w;
    }
    if(!sw)return {dx:0,dz:-1,speed:windSpeed,height:windLevelOffsets[activeWindLevel]||0};
