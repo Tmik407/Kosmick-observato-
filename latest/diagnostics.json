@@ -1,33 +1,33 @@
 {
-  "checked_at_utc": "2026-11-29T20:44:08+00:00",
+  "checked_at_utc": "2026-11-30T08:44:42+00:00",
   "checks": [
     {
       "name": "GitHub Pages / HTML",
       "state": "OK",
-      "detail": "stránka dostupná (192868 B); Last-Modified: Sun, 29 Nov 2026 20:38:25 GMT"
+      "detail": "stránka dostupná (192868 B); Last-Modified: Mon, 30 Nov 2026 08:33:35 GMT"
     },
     {
       "name": "Open-Meteo",
       "state": "OK",
-      "detail": "časová osa dostupná (48 termínů); první termín 2026-11-29T00:00"
+      "detail": "časová osa dostupná (48 termínů); první termín 2026-11-30T00:00"
     },
     {
       "name": "ECMWF IFS přes Open-Meteo",
       "state": "OK",
-      "detail": "časová osa dostupná (48 termínů); první termín 2026-11-29T00:00"
+      "detail": "časová osa dostupná (48 termínů); první termín 2026-11-30T00:00"
     },
     {
       "name": "MET Norway",
       "state": "OK",
-      "detail": "časová řada dostupná (91 bodů; první 2026-11-29T20:00:00Z)"
+      "detail": "časová řada dostupná (91 bodů; první 2026-11-30T08:00:00Z)"
     },
     {
       "name": "ČHMÚ archiv",
       "state": "OK",
-      "detail": "473 stanic; nejnovější měření 2026-11-29T15:50+00:00; stáří 4.9 h; archiv Last-Modified Sun, 29 Nov 2026 20:38:25 GMT",
+      "detail": "472 stanic; nejnovější měření 2026-11-30T02:50+00:00; stáří 5.9 h; archiv Last-Modified Mon, 30 Nov 2026 08:33:35 GMT",
       "freshness": {
         "status": "fresh",
-        "age_hours": 4.9,
+        "age_hours": 5.91,
         "fresh_threshold_hours": 6,
         "stale_threshold_hours": 12
       }
@@ -35,50 +35,50 @@
     {
       "name": "GIRO – ionosférická měření",
       "state": "WARN",
-      "detail": "101 stanic; poslední měření 2026-11-29T16:25+00:00; stáří měření 259 min; staženo před 255 min; upozornění: snapshot nebyl obnoven během posledních 90 minut, nejnovější ionosférické měření je starší než 90 minut nebo chybí",
+      "detail": "101 stanic; poslední měření 2026-11-30T04:05+00:00; stáří měření 280 min; staženo před 275 min; upozornění: snapshot nebyl obnoven během posledních 90 minut, nejnovější ionosférické měření je starší než 90 minut nebo chybí",
       "freshness": {
         "status": "stale",
-        "published_age_minutes": 254.6,
-        "measurement_age_minutes": 259.1,
+        "published_age_minutes": 274.9,
+        "measurement_age_minutes": 279.7,
         "stations": 101
       }
     },
     {
       "name": "NASA ACE MAG archiv",
-      "state": "WARN",
-      "detail": "2361 záznamů; poslední měření 2026-11-29T16:59+00:00; stáří měření 225 min; poslední stažení před 175 min; upozornění: archiv nebyl stažen během posledních 120 minut",
+      "state": "OK",
+      "detail": "1816 záznamů; poslední měření 2026-11-30T07:58+00:00; stáří měření 47 min; poslední stažení před 27 min",
       "freshness": {
-        "status": "stale",
-        "published_age_minutes": 175.2,
-        "measurement_age_minutes": 225.1,
-        "records": 2361
+        "status": "fresh",
+        "published_age_minutes": 27.3,
+        "measurement_age_minutes": 46.7,
+        "records": 1816
       }
     },
     {
       "name": "NOAA SWPC – sluneční vítr / IMF / Kp",
       "state": "WARN",
-      "detail": "stavový soubor 452 min starý; wind: stale_or_unavailable (458.1 min); mag: stale_or_unavailable (457.1 min); kp: stale_or_unavailable (524.1 min); upozornění: stavový soubor je starší než 15 minut nebo nemá čas, wind: měření staré 458 min (limit 10), mag: měření staré 457 min (limit 10), kp: měření staré 524 min (limit 240)",
+      "detail": "stavový soubor 358 min starý; wind: stale_or_unavailable (362.7 min); mag: stale_or_unavailable (361.7 min); kp: stale_or_unavailable (524.7 min); upozornění: stavový soubor je starší než 15 minut nebo nemá čas, wind: měření staré 363 min (limit 10), mag: měření staré 362 min (limit 10), kp: měření staré 525 min (limit 240)",
       "freshness": {
         "status": "stale",
-        "published_age_minutes": 452.4,
+        "published_age_minutes": 357.7,
         "sources": {
           "wind": {
             "status": "stale_or_unavailable",
-            "age_minutes": 458.1,
+            "age_minutes": 362.7,
             "limit_minutes": 10,
             "request_status": "success",
             "error": null
           },
           "mag": {
             "status": "stale_or_unavailable",
-            "age_minutes": 457.1,
+            "age_minutes": 361.7,
             "limit_minutes": 10,
             "request_status": "success",
             "error": null
           },
           "kp": {
             "status": "stale_or_unavailable",
-            "age_minutes": 524.1,
+            "age_minutes": 524.7,
             "limit_minutes": 240,
             "request_status": "success",
             "error": null
@@ -89,10 +89,10 @@
     {
       "name": "IRTAM – model elektronové hustoty",
       "state": "OK",
-      "detail": "publikováno 2026-11-29T20:29:42Z; stáří publikace 14 min",
+      "detail": "publikováno 2026-11-30T08:19:23Z; stáří publikace 25 min",
       "freshness": {
         "status": "fresh",
-        "published_age_minutes": 14.4,
+        "published_age_minutes": 25.3,
         "published_limit_minutes": 1440,
         "measurement_age_minutes": null,
         "measurement_limit_minutes": null
@@ -102,7 +102,7 @@
   "analysis": {
     "engine": "X-5 Guardian Expert Rules 2.0",
     "mode": "explainable_rules_not_llm",
-    "generated_at_utc": "2026-11-29T20:44:08+00:00",
+    "generated_at_utc": "2026-11-30T08:44:42+00:00",
     "summary": "Zjištěno 0 upozornění; analýza je návrhová a nic automaticky neopravuje.",
     "findings": [
       {
@@ -125,11 +125,6 @@
         "warning_or_fail_count": 1,
         "recent": [
           {
-            "checked_at_utc": "2026-11-28T15:42:59+00:00",
-            "state": "OK",
-            "freshness": null
-          },
-          {
             "checked_at_utc": "2026-11-28T23:48:26+00:00",
             "state": "OK",
             "freshness": null
@@ -141,6 +136,11 @@
           },
           {
             "checked_at_utc": "2026-11-29T20:44:08+00:00",
+            "state": "OK",
+            "freshness": null
+          },
+          {
+            "checked_at_utc": "2026-11-30T08:44:42+00:00",
             "state": "OK",
             "freshness": null
           }
@@ -154,11 +154,6 @@
         "warning_or_fail_count": 1,
         "recent": [
           {
-            "checked_at_utc": "2026-11-28T15:42:59+00:00",
-            "state": "OK",
-            "freshness": null
-          },
-          {
             "checked_at_utc": "2026-11-28T23:48:26+00:00",
             "state": "OK",
             "freshness": null
@@ -170,6 +165,11 @@
           },
           {
             "checked_at_utc": "2026-11-29T20:44:08+00:00",
+            "state": "OK",
+            "freshness": null
+          },
+          {
+            "checked_at_utc": "2026-11-30T08:44:42+00:00",
             "state": "OK",
             "freshness": null
           }
@@ -183,11 +183,6 @@
         "warning_or_fail_count": 0,
         "recent": [
           {
-            "checked_at_utc": "2026-11-28T15:42:59+00:00",
-            "state": "OK",
-            "freshness": null
-          },
-          {
             "checked_at_utc": "2026-11-28T23:48:26+00:00",
             "state": "OK",
             "freshness": null
@@ -199,6 +194,11 @@
           },
           {
             "checked_at_utc": "2026-11-29T20:44:08+00:00",
+            "state": "OK",
+            "freshness": null
+          },
+          {
+            "checked_at_utc": "2026-11-30T08:44:42+00:00",
             "state": "OK",
             "freshness": null
           }
@@ -212,11 +212,6 @@
         "warning_or_fail_count": 1,
         "recent": [
           {
-            "checked_at_utc": "2026-11-28T15:42:59+00:00",
-            "state": "WARN",
-            "freshness": null
-          },
-          {
             "checked_at_utc": "2026-11-28T23:48:26+00:00",
             "state": "OK",
             "freshness": null
@@ -228,6 +223,11 @@
           },
           {
             "checked_at_utc": "2026-11-29T20:44:08+00:00",
+            "state": "OK",
+            "freshness": null
+          },
+          {
+            "checked_at_utc": "2026-11-30T08:44:42+00:00",
             "state": "OK",
             "freshness": null
           }
@@ -241,11 +241,6 @@
         "warning_or_fail_count": 0,
         "recent": [
           {
-            "checked_at_utc": "2026-11-28T15:42:59+00:00",
-            "state": "OK",
-            "freshness": null
-          },
-          {
             "checked_at_utc": "2026-11-28T23:48:26+00:00",
             "state": "OK",
             "freshness": null
@@ -257,6 +252,11 @@
           },
           {
             "checked_at_utc": "2026-11-29T20:44:08+00:00",
+            "state": "OK",
+            "freshness": null
+          },
+          {
+            "checked_at_utc": "2026-11-30T08:44:42+00:00",
             "state": "OK",
             "freshness": null
           }
