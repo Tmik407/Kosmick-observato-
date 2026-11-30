@@ -165,6 +165,7 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
 @media(min-width:760px){body.x5-vortex-only #weatherVortexStage{height:min(62dvh,650px)!important;min-height:440px}}
 
 </style>
+<script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(!p)return;const h=Math.ceil(Math.max(p.scrollHeight,p.getBoundingClientRect().height)+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(p)ro.observe(p)});}})();</script>
 </head>
 <body>\n<script>if(new URLSearchParams(location.search).get("vortex")==="only")document.body.classList.add("x5-vortex-only");</script>
 <main>
