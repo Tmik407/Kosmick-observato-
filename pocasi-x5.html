@@ -168,9 +168,9 @@ main{max-width:1120px;padding:10px 12px calc(18px + var(--app-safe-bottom))}
  .appbar{padding-top:calc(9px + var(--app-safe-top))}
 }
 
-</style>
+@media(max-width:760px){.appbar{padding:9px 10px}.appbrand small{font-size:11px}}\nhtml.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-embedded .app-footer{display:none!important}html.x5-embedded main{max-width:none;padding:0}body.embedded{background:transparent}body.embedded .appbar,body.embedded .app-footer{display:none!important}body.embedded main{max-width:none;padding:0}\n</style>
 </head>
-<body>
+<body>\n<script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("x5-embedded");</script>
 <div class="appbar"><div class="appbrand"><strong>🌦️ POČASÍ X-5</strong><small>Meteorologická aplikace České republiky</small></div><div class="app-actions"><button id="installApp" class="app-install" type="button">＋ Instalovat</button><button id="appRefresh" type="button" aria-label="Obnovit data">↻ Data</button></div></div>
 <main>
 <header style="justify-content:flex-end;min-height:0;padding:0;margin:0;border:0;background:transparent"><div id="status" class="status app-status">Načítám předpověď…</div></header>
@@ -536,4 +536,4 @@ window.addEventListener("appinstalled",()=>{installButton.style.display="none";}
 document.getElementById("appRefresh")?.addEventListener("click",()=>{load(true);loadStations()});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Offline režim X-5:",e)))}
 </script>
-</body></html>
+<script>\n(()=>{if(!new URLSearchParams(location.search).has("embed")||window.parent===window)return;const send=()=>window.parent.postMessage({type:"X5_WEATHER_APP_HEIGHT",height:Math.ceil(document.documentElement.scrollHeight)},location.origin);new ResizeObserver(send).observe(document.body);window.addEventListener("load",send);window.addEventListener("resize",send);setTimeout(send,300);setTimeout(send,1200);})();\n</script>\n</body></html>
