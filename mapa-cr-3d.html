@@ -1666,7 +1666,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     mesh.visible=amount>(kind==='rain'?.01:.001);
    });
   }
-  const streamGroup=new THREE.Group();scene.add(streamGroup);const particles=[],windLines=[],cols=[0x39d9ff,0x77cfff,0xb4f4ff,0xffd16a];
+  const streamGroup=new THREE.Group();streamGroup.renderOrder=25;scene.add(streamGroup);const particles=[],windLines=[],cols=[0x39d9ff,0x77cfff,0xb4f4ff,0xffd16a];
   let windFeatures=[];
   let requestedWindLevel="10m",activeWindLevel="10m";
   const windLevelNames={"10m":"10 m nad povrchem","850hPa":"850 hPa · přibližně 1,5 km n. m.","700hPa":"700 hPa · přibližně 3 km n. m."};
@@ -1718,15 +1718,15 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     for(let k=1;k<pts.length;k++)curve.add(new THREE.LineCurve3(pts[k-1],pts[k]));
     const lineGeo=new THREE.BufferGeometry().setFromPoints(pts);
     const meanWind=speedSamples?speedTotal/speedSamples:0,flowColor=windSpeedColor(meanWind);
-    const line=new THREE.Line(lineGeo,new THREE.LineDashedMaterial({color:flowColor,transparent:true,opacity:1,dashSize:.22,gapSize:.10,depthTest:false,depthWrite:false}));
-    line.computeLineDistances();line.userData.meanWind=meanWind;line.renderOrder=24;streamGroup.add(line);windLines.push(line);
+    const line=new THREE.Line(lineGeo,new THREE.LineDashedMaterial({color:flowColor,transparent:true,opacity:1,dashSize:.30,gapSize:.075,depthTest:false,depthWrite:false}));
+    line.computeLineDistances();line.userData.meanWind=meanWind;line.renderOrder=26;streamGroup.add(line);windLines.push(line);
     // Proudnicové značky se vykreslí nad schematickou oblačností; krátká světelná stopa zvýrazní směr.
     for(let bead=0;bead<(lowPower?2:3);bead++){
      const dot=new THREE.Mesh(windArrowGeo,new THREE.MeshBasicMaterial({color:flowColor,transparent:true,opacity:1,toneMapped:false,depthTest:false,depthWrite:false}));
      dot.renderOrder=30;
      const trailGeo=new THREE.BufferGeometry();
      trailGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
-     const trailLine=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:flowColor,transparent:true,opacity:.72,depthTest:false,depthWrite:false,toneMapped:false}));
+     const trailLine=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:flowColor,transparent:true,opacity:.98,depthTest:false,depthWrite:false,toneMapped:false}));
      trailLine.renderOrder=29;
      scene.add(trailLine,dot);particles.push({mesh:dot,trailLine,curve,phase:(n/windLineCount+bead/(lowPower?2:3))%1,meanWind});
     }
@@ -1744,7 +1744,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
    snowGroup.visible=vortexLayers.precipitation&&snowGroup.children.some(x=>x.visible);
    rainBandGroup.visible=vortexLayers.precipitation&&rainBands.some(x=>x.visible);
    snowBandGroup.visible=vortexLayers.precipitation&&snowBands.some(x=>x.visible);
-   streamGroup.visible=vortexLayers.wind;particles.forEach(p=>p.mesh.visible=vortexLayers.wind);core.visible=vortexLayers.wind;ring.visible=vortexLayers.wind;
+   streamGroup.visible=vortexLayers.wind;particles.forEach(p=>{p.mesh.visible=vortexLayers.wind;if(p.trailLine)p.trailLine.visible=vortexLayers.wind});core.visible=vortexLayers.wind;ring.visible=vortexLayers.wind;
   }
   window.__weatherVortexSetPrecipitationVisible=visible=>{vortexLayers.precipitation=!!visible;const b=layerControls?.querySelector('[data-vortex-layer="precipitation"]');if(b)b.setAttribute('aria-pressed',String(vortexLayers.precipitation));applyVortexLayers()};
   const schematicCloudButton=document.getElementById('weatherVortexSchematicClouds');
