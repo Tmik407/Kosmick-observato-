@@ -47,6 +47,25 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  #meteoOverview .meteo-overview-grid{grid-template-columns:1fr}
 }
 
+
+/* X-5 mobilní etapa 3: kompaktní ovládání pouze pro telefon */
+@media(max-width:600px){
+ #layerControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #layerControls button{width:100%;min-width:0;min-height:44px;padding:7px 6px;font-size:13px;line-height:1.2;white-space:normal}
+ .stats{gap:6px}
+ .stat{padding:8px;min-width:0}
+ .stat .note{font-size:10px;line-height:1.25}
+ .stat b{font-size:17px;overflow-wrap:anywhere}
+ .legend{gap:6px 10px;margin-top:7px;font-size:11px;line-height:1.35}
+ #windFlowStatus{font-size:10px}
+ .controls{gap:7px}
+}
+@media(max-width:390px){
+ #layerControls button{font-size:12px;padding:7px 4px}
+ .stat b{font-size:16px}
+ .legend{font-size:10px}
+}
+
 </style>
 </head>
 <body><main>
