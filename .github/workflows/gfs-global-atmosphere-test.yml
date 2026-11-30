@@ -27,7 +27,7 @@ jobs:
           from pathlib import Path
           source = Path("polar-vortex-3d.html").read_text(encoding="utf-8")
           count = 0
-          for i, match in enumerate(re.finditer(r"""<script\\b([^>]*)>(.*?)</script>""", source, re.I | re.S), 1):
+          for i, match in enumerate(re.finditer(r"""<script\b([^>]*)>(.*?)</script>""", source, re.I | re.S), 1):
               attrs, body = match.groups()
               if re.search(r"""type=["']text/plain["']""", attrs, re.I) or not body.strip():
                   continue
