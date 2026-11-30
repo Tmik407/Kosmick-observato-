@@ -115,6 +115,14 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  }
 }
 
+
+/* X-5 oprava proudění: ponechat souřadnice animace a zvýšit čitelnost proudnic */
+#windFlowLayer path{opacity:1;stroke-width:4.2}
+#windFlowLayer circle{opacity:1}
+@media(max-width:600px){
+ #windFlowLayer path{stroke-width:4.6}
+}
+
 </style>
 </head>
 <body><main>
@@ -227,8 +235,8 @@ const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const mobileMapQuery=window.matchMedia("(max-width: 600px)");
 function fitMobileMapView(){
  const mapSvg=$("weatherMap");if(!mapSvg)return;
- // Mírně přiblížený mobilní výřez lépe vyplní displej; obrys ČR zůstává celý uvnitř.
- mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"45 0 710 560":"0 0 800 560");
+ // Zachováme původní souřadnicový prostor SVG, který používá i výpočet animovaného proudění.
+ mapSvg.setAttribute("viewBox","0 0 800 560");
 }
 fitMobileMapView();
 if(mobileMapQuery.addEventListener)mobileMapQuery.addEventListener("change",fitMobileMapView);
