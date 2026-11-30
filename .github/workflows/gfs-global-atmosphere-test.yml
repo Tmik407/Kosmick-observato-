@@ -3,7 +3,7 @@ name: Test globální atmosféry X-5 · NOAA GFS
 on:
   pull_request:
     paths:
-      - 'polar-vortex-3d.html'
+      - 'global-atmosphere-x5.html'
       - '.github/workflows/gfs-global-atmosphere-test.yml'
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
           python - <<'PY'
           import re
           from pathlib import Path
-          source = Path("polar-vortex-3d.html").read_text(encoding="utf-8")
+          source = Path("global-atmosphere-x5.html").read_text(encoding="utf-8")
           count = 0
           for i, match in enumerate(re.finditer(r"""<script\b([^>]*)>(.*?)</script>""", source, re.I | re.S), 1):
               attrs, body = match.groups()
