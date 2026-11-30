@@ -636,6 +636,25 @@ function renderAtmosphericCrossSection(features){
  box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Šipka = směr proudění</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
  if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+availableLevels+"/3 hladiny s teplotou · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
 }
+function renderAtmosphericCrossSectionFallback(features){
+ const box=$("weatherVortexSectionChart"),statusEl=$("weatherVortexSectionStatus");
+ if(!box)return;
+ const valid=(features||[]).filter(f=>f&&f.geometry&&Array.isArray(f.geometry.coordinates)&&f.properties);
+ const byLon=new Map();
+ valid.forEach(f=>{const lon=Number(f.geometry.coordinates[0]),lat=Number(f.geometry.coordinates[1]),p=f.properties;if(!Number.isFinite(lon)||!Number.isFinite(lat))return;const old=byLon.get(lon);if(!old||Math.abs(lat-49.85)<old.distance)byLon.set(lon,{lon,lat,p,distance:Math.abs(lat-49.85)})});
+ const pts=[...byLon.values()].sort((a,b)=>a.lon-b.lon);
+ if(pts.length<2){box.textContent="Nedostatek meteorologických bodů pro vykreslení profilu.";if(statusEl)statusEl.textContent="Data profilu nedostupná";return}
+ const W=900,H=270,L=58,R=18,T=24,B=42,ph=H-T-B,pw=W-L-R;
+ const x=i=>L+i*pw/Math.max(1,pts.length-1),y=h=>T+ph*(1-Math.max(0,Math.min(3200,h))/3200);
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Záložní profil teploty při povrchu" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
+ [0,500,1000,1500,2000,2500,3000].forEach(h=>{svg+='<line x1="'+L+'" y1="'+y(h)+'" x2="'+(W-R)+'" y2="'+y(h)+'" stroke="#cbdce5" stroke-dasharray="4 4"/><text x="'+(L-8)+'" y="'+(y(h)+4)+'" text-anchor="end" font-size="11" fill="#496679">'+h+' m</text>'});
+ let path="",count=0,temps=[];
+ pts.forEach((q,i)=>{const t=Number(q.p.temp),g=Number(q.p.groundElevation),h=Number.isFinite(g)?Math.max(0,g+10):10;if(!Number.isFinite(t))return;temps.push(t);path+=(path?" L":"M")+x(i)+","+y(h);count++;svg+='<circle cx="'+x(i)+'" cy="'+y(h)+'" r="5" fill="#1684b6" stroke="#fff" stroke-width="1.5"><title>'+q.lon.toFixed(2)+'°E · '+t.toFixed(1)+' °C</title></circle>'});
+ if(count>1)svg+='<path d="'+path+'" fill="none" stroke="#1684b6" stroke-width="2.5"/>';
+ svg+='<text x="'+L+'" y="14" font-size="11" fill="#496679">Výška terénu + 10 m</text><text x="'+(W-R)+'" y="'+(H-10)+'" text-anchor="end" font-size="11" fill="#496679">Západ → východ</text></svg>';
+ box.innerHTML=svg+'<div style="margin-top:8px;padding:8px;background:#fff;border:1px solid #d6e4eb;border-radius:8px;font-size:12px">Záložní profil přízemní vrstvy · '+(temps.length?("teplota "+Math.min(...temps).toFixed(1)+" až "+Math.max(...temps).toFixed(1)+" °C"):"teplota není dostupná")+'. Tlakové hladiny se v tomto zobrazení nezobrazují.</div>';
+ if(statusEl)statusEl.textContent="Záložní zobrazení · přízemní profil";
+}
 function applyHour(){
  const i=state.hour;if(!state.rows.length)return;
  // Časová osa a 3D model se aktualizují nezávisle na načtení dlaždic MapLibre.
@@ -650,10 +669,9 @@ function applyHour(){
  try{
   renderAtmosphericCrossSection(features.slice(0,grid.length));
  }catch(sectionError){
-  console.error("X-5: vykreslení vertikálního řezu selhalo",sectionError);
-  const sectionBox=$("weatherVortexSectionChart");
-  if(sectionBox)sectionBox.innerHTML='<div style="padding:18px;text-align:center;color:#8a5a20">Vertikální profil se nepodařilo vykreslit. Zkus změnit čas nebo obnovit data.</div>';
-  if(sectionStatus)sectionStatus.textContent="Chyba vykreslení profilu";
+  console.error("X-5: vykreslení rozšířeného vertikálního řezu selhalo; spouštím záložní profil",sectionError);
+  try{renderAtmosphericCrossSectionFallback(features.slice(0,grid.length))}
+  catch(fallbackError){console.error("X-5: selhalo i záložní vykreslení profilu",fallbackError);const sectionBox=$("weatherVortexSectionChart");if(sectionBox)sectionBox.textContent="Profil se nepodařilo vykreslit. Obnov meteorologická data.";if(sectionStatus)sectionStatus.textContent="Chyba vykreslení";}
  }
  // 3D model dostane předpověď nezávisle na načtení dlaždic a stylu MapLibre.
  window.__weatherVortexSetData?.(features.slice(0,grid.length));
