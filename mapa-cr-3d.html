@@ -600,8 +600,8 @@ function renderAtmosphericCrossSection(features){
  const tempValues=levels.flatMap(l=>points.map(q=>l.temp(q.p)).filter(num).map(Number));
  const minT=Math.min(-10,...tempValues),maxT=Math.max(10,...tempValues);
  const tempColor=t=>{const u=Math.max(0,Math.min(1,(t-minT)/Math.max(1,maxT-minT)));return u<.5?"hsl("+(205-u*170)+",72%,46%)":"hsl("+(35-(u-.5)*35)+",82%,48%)"};
- let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vertikální profil teploty a větru: povrch, 850 a 700 hPa" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
- svg+='<style>@keyframes x5WindFlow{to{stroke-dashoffset:-18}}.x5-wind-flow{stroke-dasharray:3 6;animation:x5WindFlow var(--x5-flow-duration,1.8s) linear infinite}@media(prefers-reduced-motion:reduce){.x5-wind-flow{animation:none;stroke-dasharray:2 4}}</style>';
+ let svg='<svg class="x5-profile-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vertikální profil teploty a větru: povrch, 850 a 700 hPa" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
+ svg+='<style>@keyframes x5WindFlow{to{stroke-dashoffset:-18}}.x5-wind-flow{stroke-dasharray:3 6;animation:x5WindFlow calc(var(--x5-flow-duration,1.8s) / var(--x5-speed,1)) linear infinite}.x5-profile-svg.x5-paused .x5-wind-flow{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.x5-wind-flow{animation:none;stroke-dasharray:2 4}}</style>';
  // Jemné výškové pásmo a síť pomáhají číst spodní část troposféry.
  svg+='<rect x="'+L+'" y="'+T+'" width="'+plotW+'" height="'+plotH+'" rx="7" fill="#f7fbfe" stroke="#d6e5ed"/>';
  [0,500,1000,1500,2000,2500,3000].forEach(h=>{svg+='<line x1="'+L+'" y1="'+y(h)+'" x2="'+(W-R)+'" y2="'+y(h)+'" stroke="#c8d9e3" stroke-dasharray="4 4"/><text x="'+(L-11)+'" y="'+(y(h)+4)+'" text-anchor="end" font-size="11" fill="#496679">'+h.toLocaleString("cs-CZ")+' m</text>'});
@@ -635,7 +635,37 @@ function renderAtmosphericCrossSection(features){
   return '<div style="flex:1 1 150px;padding:8px 9px;background:#fff;border:1px solid #d6e4eb;border-radius:8px"><b style="color:'+l.color+'">'+l.name+'</b><div style="margin-top:4px">Teplota: <b>'+(ts.length?fmt(ts,ts,1)+" °C":"nedostupná")+'</b></div><div>Výška: '+(hs.length?Math.round(Math.min(...hs)).toLocaleString("cs-CZ")+"–"+Math.round(Math.max(...hs)).toLocaleString("cs-CZ")+" m":"není v datech")+'</div><div>Vítr: '+(ws.length?fmt(ws,ws,0)+" km/h":"nedostupný")+'</div></div>';
  }).join("");
  const availableLevels=levels.filter(l=>points.some(q=>num(l.temp(q.p)))).length;
- box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Animovaná čárkovaná šipka = směr proudění</span><span>Rychlost proudění určuje tempo animace</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
+ box.innerHTML='<div class="x5-flow-controls" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 9px;padding:8px;background:#fff;border:1px solid #d6e4eb;border-radius:9px"><b style="font-size:12px;color:#31566d;margin-right:3px">Proudění:</b><button type="button" data-x5-flow-action="toggle" aria-pressed="false" style="border:1px solid #9bbdce;border-radius:7px;padding:7px 12px;background:#eaf6fb;color:#174e68;font-weight:700">❚❚ Pauza</button><span style="font-size:11px;color:#526f82">Rychlost:</span><button type="button" data-x5-flow-speed="0.65" style="border:1px solid #b8cbd5;border-radius:7px;padding:7px 10px;background:#f4f8fa;color:#31566d">Pomalu</button><button type="button" data-x5-flow-speed="1" style="border:1px solid #2e86a8;border-radius:7px;padding:7px 10px;background:#e4f4fa;color:#174e68;font-weight:700">Normálně</button><button type="button" data-x5-flow-speed="1.6" style="border:1px solid #b8cbd5;border-radius:7px;padding:7px 10px;background:#f4f8fa;color:#31566d">Rychle</button></div>'+svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Animovaná čárkovaná šipka = směr proudění</span><span>Rychlost animace lze nastavit výše</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
+ const profileSvg=box.querySelector(".x5-profile-svg");
+ const controls=box.querySelector(".x5-flow-controls");
+ if(profileSvg&&controls){
+  profileSvg.style.setProperty("--x5-speed","1");
+  if(!box.dataset.x5FlowControlsBound){
+   box.dataset.x5FlowControlsBound="1";
+   box.addEventListener("click",event=>{
+    const toggle=event.target.closest("[data-x5-flow-action='toggle']");
+    const speedButton=event.target.closest("[data-x5-flow-speed]");
+    const svgEl=box.querySelector(".x5-profile-svg");
+    if(!svgEl)return;
+    if(toggle){
+     const paused=svgEl.classList.toggle("x5-paused");
+     toggle.textContent=paused?"▶ Pokračovat":"❚❚ Pauza";
+     toggle.setAttribute("aria-pressed",paused?"true":"false");
+    }
+    if(speedButton){
+     const speed=Number(speedButton.dataset.x5FlowSpeed);
+     if(!Number.isFinite(speed)||speed<=0)return;
+     svgEl.style.setProperty("--x5-speed",String(speed));
+     box.querySelectorAll("[data-x5-flow-speed]").forEach(btn=>{
+      const active=btn===speedButton;
+      btn.style.background=active?"#e4f4fa":"#f4f8fa";
+      btn.style.borderColor=active?"#2e86a8":"#b8cbd5";
+      btn.style.fontWeight=active?"700":"400";
+     });
+    }
+   });
+  }
+ }
  if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+availableLevels+"/3 hladiny s teplotou · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
 }
 function renderAtmosphericCrossSectionFallback(features){
