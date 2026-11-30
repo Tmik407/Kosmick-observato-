@@ -589,42 +589,52 @@ function renderAtmosphericCrossSection(features){
  const points=[...byLon.values()].sort((a,b)=>a.lon-b.lon);
  if(points.length<3){box.innerHTML='<div style="padding:22px;text-align:center;color:#8a5a20">Nedostatek bodů pro západo-východní řez.</div>';if(statusEl)statusEl.textContent="Nedostatek bodů";return}
  const levels=[
-  {key:"10m",name:"Povrch · vítr 10 m / teplota 2 m",fallback:10,temp:p=>p.temp,speed:p=>p.speed,dir:p=>p.direction,height:p=>(p.groundElevation!==null&&Number.isFinite(Number(p.groundElevation))?Number(p.groundElevation):0)+10},
-  {key:"850",name:"850 hPa",fallback:1500,temp:p=>p.temp850,speed:p=>p.speed850,dir:p=>p.direction850,height:p=>p.height850},
-  {key:"700",name:"700 hPa",fallback:3000,temp:p=>p.temp700,speed:p=>p.speed700,dir:p=>p.direction700,height:p=>p.height700}
+  {key:"10m",name:"Povrch · 2 m / vítr 10 m",short:"Povrch",temp:p=>p.temp,speed:p=>p.speed,dir:p=>p.direction,height:p=>p.groundElevation!==null&&Number.isFinite(Number(p.groundElevation))?Number(p.groundElevation)+10:null,color:"#147da8"},
+  {key:"850",name:"850 hPa",short:"850 hPa",temp:p=>p.temp850,speed:p=>p.speed850,dir:p=>p.direction850,height:p=>p.height850,color:"#18865e"},
+  {key:"700",name:"700 hPa",short:"700 hPa",temp:p=>p.temp700,speed:p=>p.speed700,dir:p=>p.direction700,height:p=>p.height700,color:"#8056b3"}
  ];
- const available=levels.filter(l=>points.some(q=>Number.isFinite(Number(l.temp(q.p)))&&l.temp(q.p)!==null));
- const W=900,H=350,L=65,R=20,T=28,B=54,plotW=W-L-R,plotH=H-T-B;
- const x=i=>L+i*plotW/(points.length-1),y=h=>T+plotH*(1-Math.max(0,Math.min(3200,h))/3200);
+ const W=940,H=390,L=72,R=22,T=48,B=76,plotW=W-L-R,plotH=H-T-B,maxHeight=3400;
+ const x=i=>L+i*plotW/(points.length-1),y=h=>T+plotH*(1-Math.max(0,Math.min(maxHeight,h))/maxHeight);
  const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- const minT=Math.min(-10,...available.flatMap(l=>points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number))),maxT=Math.max(10,...available.flatMap(l=>points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number)));
- const tempColor=t=>{const u=Math.max(0,Math.min(1,(t-minT)/Math.max(1,maxT-minT)));return u<.5?"hsl("+ (205-u*170)+",72%,46%)":"hsl("+ (35-(u-.5)*35)+",82%,48%)"};
- let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Západo-východní vertikální řez teploty a větru nad Českou republikou" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
- [0,500,1000,1500,2000,2500,3000].forEach(h=>{svg+='<line x1="'+L+'" y1="'+y(h)+'" x2="'+(W-R)+'" y2="'+y(h)+'" stroke="#c8d9e3" stroke-dasharray="4 4"/><text x="'+(L-10)+'" y="'+(y(h)+4)+'" text-anchor="end" font-size="11" fill="#496679">'+h.toLocaleString("cs-CZ")+' m</text>'});
- points.forEach((q,i)=>{if(i%2===0||i===points.length-1)svg+='<text x="'+x(i)+'" y="'+(H-31)+'" text-anchor="middle" font-size="10" fill="#496679">'+q.lon.toFixed(1)+'°</text>'});
- svg+='<text x="'+L+'" y="14" font-size="11" fill="#496679">Výška nad mořem</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="11" fill="#496679">Zeměpisná délka →</text>';
+ const num=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v));
+ const tempValues=levels.flatMap(l=>points.map(q=>l.temp(q.p)).filter(num).map(Number));
+ const minT=Math.min(-10,...tempValues),maxT=Math.max(10,...tempValues);
+ const tempColor=t=>{const u=Math.max(0,Math.min(1,(t-minT)/Math.max(1,maxT-minT)));return u<.5?"hsl("+(205-u*170)+",72%,46%)":"hsl("+(35-(u-.5)*35)+",82%,48%)"};
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vertikální profil teploty a větru: povrch, 850 a 700 hPa" style="display:block;width:100%;height:auto;font-family:Arial,sans-serif">';
+ // Jemné výškové pásmo a síť pomáhají číst spodní část troposféry.
+ svg+='<rect x="'+L+'" y="'+T+'" width="'+plotW+'" height="'+plotH+'" rx="7" fill="#f7fbfe" stroke="#d6e5ed"/>';
+ [0,500,1000,1500,2000,2500,3000].forEach(h=>{svg+='<line x1="'+L+'" y1="'+y(h)+'" x2="'+(W-R)+'" y2="'+y(h)+'" stroke="#c8d9e3" stroke-dasharray="4 4"/><text x="'+(L-11)+'" y="'+(y(h)+4)+'" text-anchor="end" font-size="11" fill="#496679">'+h.toLocaleString("cs-CZ")+' m</text>'});
+ svg+='<text x="'+L+'" y="19" font-size="12" font-weight="700" fill="#31566d">VÝŠKA NAD MOŘEM</text><text x="'+(W-R)+'" y="19" text-anchor="end" font-size="11" fill="#60798b">Spodní část troposféry · zobrazeno 0–3,4 km</text>';
+ points.forEach((q,i)=>{if(i%2===0||i===points.length-1)svg+='<text x="'+x(i)+'" y="'+(H-48)+'" text-anchor="middle" font-size="10" fill="#496679">'+q.lon.toFixed(1)+'°</text>'});
+ svg+='<text x="'+(W-R)+'" y="'+(H-25)+'" text-anchor="end" font-size="11" fill="#496679">Západ → východ · zeměpisná délka</text>';
+ // Tlakové hladiny jsou zakresleny podle geopotenciální výšky modelu; bez ní se bod neodhaduje.
  levels.forEach((l,li)=>{
   const vals=points.map((q,i)=>({q,i,t:l.temp(q.p),v:l.speed(q.p),d:l.dir(q.p),h:l.height(q.p)}));
-  const color=["#1684b6","#19865b","#8056b3"][li];
-  const linePts=vals.filter(a=>a.t!==null&&Number.isFinite(Number(a.t))).map(a=>x(a.i)+","+y(Number.isFinite(Number(a.h))?Number(a.h):l.fallback));
-  if(linePts.length>1)svg+='<polyline points="'+linePts.join(" ")+'" fill="none" stroke="'+color+'" stroke-width="2.4" opacity=".85"/>';
+  const linePts=vals.filter(a=>num(a.t)&&num(a.h)).map(a=>x(a.i)+","+y(Number(a.h)));
+  if(linePts.length>1)svg+='<polyline points="'+linePts.join(" ")+'" fill="none" stroke="'+l.color+'" stroke-width="2.5" opacity=".88"/>';
   vals.forEach(a=>{
-   const h=a.h!==null&&Number.isFinite(Number(a.h))?Number(a.h):l.fallback,yy=y(h),xx=x(a.i);
-   if(a.t!==null&&Number.isFinite(Number(a.t))){const t=Number(a.t);svg+='<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="'+tempColor(t)+'" stroke="#fff" stroke-width="1.5"><title>'+esc(l.name)+' · '+qLabel(a.q)+' · '+t.toFixed(1)+' °C</title></circle>'}
-   if(a.v!==null&&Number.isFinite(Number(a.v))&&a.d!==null&&Number.isFinite(Number(a.d))){
-    const v=Number(a.v),dir=Number(a.d)*Math.PI/180,dx=Math.sin(dir),len=Math.max(5,Math.min(25,v*.48)),x2=xx+dx*len;
-    svg+='<line x1="'+(xx-len*.5)+'" y1="'+(yy-10-li*2)+'" x2="'+(x2-len*.5)+'" y2="'+(yy-10-li*2)+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/><path d="M'+(x2-len*.5-4)+' '+(yy-13-li*2)+' L'+(x2-len*.5+2)+' '+(yy-10-li*2)+' L'+(x2-len*.5-4)+' '+(yy-7-li*2)+'" fill="none" stroke="'+color+'" stroke-width="1.6"/>';
-    if(i%2===0)svg+='<text x="'+xx+'" y="'+(yy-17-li*2)+'" text-anchor="middle" font-size="9" fill="'+color+'">'+v.toFixed(0)+' km/h</text>';
+   if(!num(a.t)||!num(a.h))return;
+   const xx=x(a.i),yy=y(Number(a.h)),t=Number(a.t);
+   const title=l.name+" · "+a.q.lon.toFixed(2)+"°E · "+t.toFixed(1)+" °C · výška "+Math.round(Number(a.h))+" m";
+   svg+='<circle cx="'+xx+'" cy="'+yy+'" r="5.5" fill="'+tempColor(t)+'" stroke="#fff" stroke-width="1.7"><title>'+esc(title)+'</title></circle>';
+   if(num(a.v)&&num(a.d)){
+    const v=Math.max(0,Number(a.v)),dir=Number(a.d)*Math.PI/180,dx=Math.sin(dir),dy=-Math.cos(dir),len=Math.max(8,Math.min(24,6+v*.35)),x1=xx-dx*len*.5,y1=yy-10-li*3,x2=xx+dx*len*.5,y2=y1+dy*len*.35;
+    svg+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+l.color+'" stroke-width="2.1" stroke-linecap="round"/><path d="M'+(x2-dx*4-dy*3)+' '+(y2-dy*4+dx*3)+' L'+x2+' '+y2+' L'+(x2-dx*4+dy*3)+' '+(y2-dy*4-dx*3)+'" fill="none" stroke="'+l.color+'" stroke-width="1.7"/>';
+    if(a.i%3===0)svg+='<text x="'+xx+'" y="'+(yy-19-li*3)+'" text-anchor="middle" font-size="9" fill="'+l.color+'">'+v.toFixed(0)+' km/h</text>';
    }
   });
  });
- function qLabel(q){return q.lon.toFixed(2)+"°E · "+q.lat.toFixed(2)+"°N"}
- levels.forEach((l,i)=>{svg+='<rect x="'+(L+10+i*145)+'" y="'+(H-48)+'" width="10" height="10" rx="3" fill="'+["#1684b6","#19865b","#8056b3"][i]+'"/><text x="'+(L+25+i*145)+'" y="'+(H-39)+'" font-size="11" fill="#31566d">'+l.name+'</text>'});
+ // Spodní legenda hladin a teplotní škála.
+ levels.forEach((l,i)=>{const xx=L+i*190;svg+='<line x1="'+xx+'" y1="'+(H-12)+'" x2="'+(xx+19)+'" y2="'+(H-12)+'" stroke="'+l.color+'" stroke-width="3"/><text x="'+(xx+25)+'" y="'+(H-8)+'" font-size="11" fill="#31566d">'+l.short+'</text>'});
  svg+='</svg>';
- const rows=levels.map(l=>{const vals=points.map(q=>l.temp(q.p)).filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number);return l.name+": "+(vals.length?Math.min(...vals).toFixed(1)+" až "+Math.max(...vals).toFixed(1)+" °C":"teplota není dostupná")});
- box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:11px;color:#31566d">'+rows.map(esc).map(t=>'<span style="padding:4px 7px;background:#fff;border:1px solid #d6e4eb;border-radius:6px">'+t+'</span>').join("")+'</div>';
- const pressureTemp=points.some(q=>q.p.temp850!==null&&q.p.temp850!==undefined)||points.some(q=>q.p.temp700!==null&&q.p.temp700!==undefined);
- if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+(pressureTemp?"tlakové hladiny dostupné":"tlakové teploty nejsou dostupné")+" · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
+ const cards=levels.map(l=>{
+  const ts=points.map(q=>l.temp(q.p)).filter(num).map(Number),hs=points.map(q=>l.height(q.p)).filter(num).map(Number),ws=points.map(q=>l.speed(q.p)).filter(num).map(Number);
+  const fmt=(a,b,d)=>a.length?(Math.min(...a).toFixed(d)+"–"+Math.max(...a).toFixed(d)):"nedostupné";
+  return '<div style="flex:1 1 150px;padding:8px 9px;background:#fff;border:1px solid #d6e4eb;border-radius:8px"><b style="color:'+l.color+'">'+l.name+'</b><div style="margin-top:4px">Teplota: <b>'+(ts.length?fmt(ts,ts,1)+" °C":"nedostupná")+'</b></div><div>Výška: '+(hs.length?Math.round(Math.min(...hs)).toLocaleString("cs-CZ")+"–"+Math.round(Math.max(...hs)).toLocaleString("cs-CZ")+" m":"není v datech")+'</div><div>Vítr: '+(ws.length?fmt(ws,ws,0)+" km/h":"nedostupný")+'</div></div>';
+ }).join("");
+ const availableLevels=levels.filter(l=>points.some(q=>num(l.temp(q.p)))).length;
+ box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Šipka = směr proudění</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
+ if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+availableLevels+"/3 hladiny s teplotou · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
 }
 function applyHour(){
  const i=state.hour;if(!state.rows.length)return;
