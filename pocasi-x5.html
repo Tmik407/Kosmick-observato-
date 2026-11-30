@@ -168,7 +168,43 @@ main{max-width:1120px;padding:10px 12px calc(18px + var(--app-safe-bottom))}
  .appbar{padding-top:calc(9px + var(--app-safe-top))}
 }
 
-@media(max-width:760px){.appbar{padding:9px 10px}.appbrand small{font-size:11px}}\nhtml.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-embedded .app-footer{display:none!important}html.x5-embedded main{max-width:none;padding:0}body.embedded{background:transparent}body.embedded .appbar,body.embedded .app-footer{display:none!important}body.embedded main{max-width:none;padding:0}\n</style>
+@media(max-width:760px){.appbar{padding:9px 10px}.appbrand small{font-size:11px}}\nhtml.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-embedded .app-footer{display:none!important}html.x5-embedded main{max-width:none;padding:0}body.embedded{background:transparent}body.embedded .appbar,body.embedded .app-footer{display:none!important}body.embedded main{max-width:none;padding:0}\n
+/* SMART ORIENTATION X-5: adaptivní rozložení podle skutečné orientace zařízení */
+@media (orientation:landscape) and (max-height:520px) and (max-width:900px){
+ main{padding:6px 10px 12px}
+ .appbar{position:relative;padding:5px 10px}
+ .appbrand strong{font-size:14px}
+ .appbrand small{font-size:9px}
+ .app-actions button{min-height:34px;padding:5px 8px}
+ .map-card{padding:7px}
+ .map-shell{height:min(68dvh,430px);min-height:210px;padding:4px}
+ #weatherMap{width:100%;height:100%;max-height:none;object-fit:contain}
+ #layerControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #layerControls button{min-height:36px;padding:5px;font-size:11px}
+ .controls{gap:5px;margin-top:6px}
+ .controls button{min-height:36px;padding:5px 8px;font-size:12px}
+ .legend{font-size:10px;margin-top:5px}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .stat{padding:6px}.stat b{font-size:14px}
+ .region-grid,.city-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:760px) and (orientation:landscape) and (min-height:521px){
+ main{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:12px;align-items:start}
+ main>header,main>section:nth-of-type(1),main>section:nth-of-type(2),main>section:nth-of-type(6){grid-column:1/-1}
+ main>section:nth-of-type(3){grid-column:1;grid-row:3 / span 3;min-width:0}
+ main>section:nth-of-type(4){grid-column:2;grid-row:3;min-width:0}
+ main>section:nth-of-type(5){grid-column:2;grid-row:4;min-width:0}
+ .map-shell{height:min(66dvh,700px);min-height:430px;display:flex;align-items:center;justify-content:center;padding:8px}
+ #weatherMap{width:100%;height:100%;max-height:none;object-fit:contain}
+ .region-grid,.city-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #layerControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #layerControls button{min-width:0;padding:8px 6px;font-size:12px}
+}
+@media (min-width:760px) and (orientation:portrait){
+ main{max-width:1120px}
+}
+
+</style>
 </head>
 <body>\n<script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("x5-embedded");</script>
 <div class="appbar"><div class="appbrand"><strong>🌦️ POČASÍ X-5</strong><small>Meteorologická aplikace České republiky</small></div><div class="app-actions"><button id="installApp" class="app-install" type="button">＋ Instalovat</button><button id="appRefresh" type="button" aria-label="Obnovit data">↻ Data</button></div></div>
@@ -287,6 +323,19 @@ function fitMobileMapView(){
  mapSvg.setAttribute("viewBox","0 0 800 560");
 }
 fitMobileMapView();
+/* Při otočení zařízení přepočítáme výšku vloženého rámu; SVG souřadnice zůstávají 800×560. */
+let orientationResizeTimer=0;
+function refreshLayoutAfterOrientation(){
+ clearTimeout(orientationResizeTimer);
+ orientationResizeTimer=setTimeout(()=>{
+  fitMobileMapView();
+  const map=$("weatherMap");
+  if(map){map.style.visibility="hidden";requestAnimationFrame(()=>{map.style.visibility="";});}
+  if(typeof reportFrameHeight==="function")reportFrameHeight();
+ },120);
+}
+window.addEventListener("orientationchange",refreshLayoutAfterOrientation,{passive:true});
+window.addEventListener("resize",refreshLayoutAfterOrientation,{passive:true});
 if(mobileMapQuery.addEventListener)mobileMapQuery.addEventListener("change",fitMobileMapView);
 else mobileMapQuery.addListener(fitMobileMapView);
 
