@@ -137,6 +137,22 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  #weatherVortexTerrainLegend{font-size:9px!important;padding:6px 7px!important}
 }
 
+
+/* X-5 mobilní etapa 5: více prostoru pro hlavní mapu */
+@media(max-width:600px){
+ #x5MainVectorMap{padding:7px!important;margin-bottom:8px!important}
+ #x5MainVectorMap>.row:first-child{display:block!important;margin:0!important}
+ #x5MainVectorMap>.row:first-child>div:first-child .kicker{font-size:9px;letter-spacing:.06em}
+ #x5MainVectorMap>.row:first-child h2{font-size:19px!important;line-height:1.22;margin:3px 0!important}
+ #x5MainVectorMap>.row:first-child p{display:none}
+ #x5MainVectorMap>.row:first-child>a{display:inline-flex!important;margin-top:6px;padding:6px 9px!important;font-size:12px}
+ #x5WeatherMapFrame{margin-top:6px!important;border-radius:9px!important}
+}
+@media(max-width:390px){
+ #x5MainVectorMap>.row:first-child h2{font-size:17px!important}
+ #x5MainVectorMap>.row:first-child>a{font-size:11px}
+}
+
 </style>
 </head>
 <body>
