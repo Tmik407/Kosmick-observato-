@@ -5,6 +5,35 @@
 </style></head><body><main>
 <div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · METEOROLOGIE</div><h1>🌍 Globální atmosféra X-5</h1><p class="sub">Samostatný meteorologický modul. Není součástí stránky POLAR VORTEX 3D.</p>
 
+
+<section class="panel" id="x5Atmosphere3D" style="margin:14px 0;border-top:5px solid #1688bf">
+ <h2>🌐 Atmosféra X-5 · interaktivní 3D globus</h2>
+ <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením, přibližuj posuvníkem a zapínej výškové vrstvy. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru.</p>
+ <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
+  <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:pan-y"></canvas>
+  <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
+  <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · atmosférické vrstvy</div>
+ </div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
+  <button type="button" id="x5AtmoPlay" aria-pressed="true">⏸ Pozastavit animaci</button>
+  <button type="button" id="x5AtmoReset">↺ Výchozí pohled</button>
+  <label for="x5AtmoZoom" style="font-weight:700">Přiblížení</label><input id="x5AtmoZoom" type="range" min="0.75" max="1.6" step="0.05" value="1" style="flex:1;min-width:120px;accent-color:#1688bf">
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" aria-label="Výškové vrstvy atmosféry">
+  <label><input type="checkbox" data-atmo-layer="troposphere" checked> Troposféra</label>
+  <label><input type="checkbox" data-atmo-layer="stratosphere" checked> Stratosféra</label>
+  <label><input type="checkbox" data-atmo-layer="mesosphere" checked> Mezosféra</label>
+  <label><input type="checkbox" data-atmo-layer="thermosphere" checked> Termosféra</label>
+ </div>
+ <div class="metrics">
+  <div class="metric">Zobrazený model<b>Atmosféra Země · X-5</b></div>
+  <div class="metric">Režim<b id="x5AtmoMode">Schematické proudění</b></div>
+  <div class="metric">Aktivní vrstvy<b id="x5AtmoLayerCount">4 / 4</b></div>
+  <div class="metric">Ovládání<b>Tažení · přiblížení · animace</b></div>
+ </div>
+ <p class="small">Výškové rozsahy jsou orientační: troposféra 0–12 km, stratosféra 12–50 km, mezosféra 50–85 km a termosféra přibližně 85–600 km. V modelu jsou vrstvy zobrazeny se zvětšenou tloušťkou, aby byly na glóbu viditelné.</p>
+</section>
+
 <section class="panel wide" id="globalAtmosphereGfs" style="margin-top:14px;border-left:5px solid #1688bf">
 <h2>🌍 Globální atmosféra X-5 · nezávislá data NOAA GFS</h2>
 <p class="small">Samostatný datový panel mimo ECMWF polární vír. GFS poskytuje teplotu, relativní vlhkost, rychlost a směr větru a geopotenciální výšku na tlakových hladinách. Zobrazené body jsou reprezentativní profily, nikoli souvislá globální mapa.</p>
@@ -71,4 +100,90 @@
  load();
 })();
 </script>
+
+<script>
+(function(){
+ const canvas=document.getElementById('x5AtmosphereCanvas');if(!canvas)return;
+ const ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);
+ const layers=[
+  {id:'troposphere',name:'Troposféra',color:[55,190,220],radius:1.035},
+  {id:'stratosphere',name:'Stratosféra',color:[85,135,245],radius:1.075},
+  {id:'mesosphere',name:'Mezosféra',color:[166,115,235],radius:1.12},
+  {id:'thermosphere',name:'Termosféra',color:[235,145,85],radius:1.17}
+ ];
+ let yaw=-0.45,pitch=0.22,zoom=1,playing=true,last=0,frame=0,w=0,h=0,dpr=1,drag=null;
+ const particles=Array.from({length:95},(_,i)=>({lat:-68+(i*37%136),lon:(i*137.5)%360,phase:i*0.71,speed:0.13+(i%7)*0.018,layer:i%4}));
+ const enabled=()=>layers.filter(x=>document.querySelector('[data-atmo-layer="'+x.id+'"]').checked);
+ function resize(){const r=canvas.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+ function project(lat,lon,scale=1){
+  const la=lat*Math.PI/180,lo=lon*Math.PI/180+yaw;
+  const x=Math.cos(la)*Math.sin(lo),y=Math.sin(la)*Math.cos(pitch)-Math.cos(la)*Math.cos(lo)*Math.sin(pitch),z=Math.sin(la)*Math.sin(pitch)+Math.cos(la)*Math.cos(lo)*Math.cos(pitch);
+  const R=Math.min(w*.36,h*.40)*zoom*scale;
+  return {x:w/2+x*R,y:h/2-y*R,z,R};
+ }
+ function spherePath(R){ctx.beginPath();ctx.arc(w/2,h/2,R,0,Math.PI*2);}
+ function draw(){
+  ctx.clearRect(0,0,w,h);
+  const R=Math.min(w*.36,h*.40)*zoom;
+  const bg=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,R*1.65);bg.addColorStop(0,'#1b4c6d');bg.addColorStop(1,'#061729');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const active=enabled();
+  // Atmospheric halos are deliberately separated from the solid globe.
+  active.slice().reverse().forEach(layer=>{
+   const rr=R*layer.radius;ctx.save();ctx.globalAlpha=.12;const c=layer.color;
+   const g=ctx.createRadialGradient(w/2,h/2,R*.92,w/2,h/2,rr*1.06);g.addColorStop(0,'rgba('+c.join(',')+',0)');g.addColorStop(.55,'rgba('+c.join(',')+',.28)');g.addColorStop(1,'rgba('+c.join(',')+',0)');
+   ctx.fillStyle=g;spherePath(rr);ctx.fill();ctx.restore();
+  });
+  // Earth disk.
+  const earth=ctx.createRadialGradient(w/2-R*.32,h/2-R*.42,R*.04,w/2,h/2,R);
+  earth.addColorStop(0,'#5aa8b2');earth.addColorStop(.55,'#1c718e');earth.addColorStop(1,'#0a2945');
+  ctx.fillStyle=earth;spherePath(R);ctx.fill();
+  ctx.save();spherePath(R);ctx.clip();
+  // Latitude/longitude grid.
+  ctx.strokeStyle='rgba(204,235,247,.25)';ctx.lineWidth=1;
+  for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();for(let lon=-180;lon<=180;lon+=3){const p=project(lat,lon);if(lon===-180)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+  for(let lon=-180;lon<180;lon+=30){ctx.beginPath();for(let lat=-89;lat<=89;lat+=3){const p=project(lat,lon);if(lat===-89)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+  // Stylized continents using coarse polygon outlines; this is a visual orientation layer.
+  const continents=[
+   [[70,-165],[60,-140],[55,-125],[42,-123],[30,-112],[15,-98],[8,-82],[22,-80],[30,-90],[48,-90]],
+   [[72,-10],[60,-10],[50,-5],[43,5],[35,15],[25,32],[10,40],[5,30],[20,10],[35,-10]],
+   [[35,35],[55,45],[70,60],[65,100],[50,130],[35,145],[20,120],[5,105],[10,75],[25,55]],
+   [[5,-75],[-10,-80],[-25,-70],[-50,-68],[-55,-45],[-20,-40],[0,-50]],
+   [[-10,115],[-25,115],[-40,145],[-20,155],[-10,135]],
+   [[-70,-180],[-75,-90],[-70,0],[-75,90],[-70,180]]
+  ];
+  ctx.fillStyle='rgba(129,185,143,.55)';ctx.strokeStyle='rgba(194,226,194,.65)';ctx.lineWidth=1;
+  continents.forEach(poly=>{ctx.beginPath();poly.forEach((v,i)=>{const p=project(v[0],v[1]);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fill();ctx.stroke();});
+  // Animated atmospheric flow ribbons, colored by altitude layer.
+  particles.forEach(p=>{
+   const layer=layers[p.layer];if(!active.includes(layer))return;
+   const lon=((p.lon+frame*p.speed*45)%360)-180;
+   const a=project(p.lat,lon,layer.radius),b=project(p.lat+2.2,lon+5,layer.radius);
+   if(a.z<0||b.z<0)return;
+   ctx.strokeStyle='rgba('+layer.color.join(',')+',.85)';ctx.lineWidth=p.layer===0?1.5:1.15;
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2-2,(a.y+b.y)/2-4,b.x,b.y);ctx.stroke();
+   ctx.fillStyle='rgba('+layer.color.join(',')+',.95)';ctx.beginPath();ctx.arc(b.x,b.y,1.8,0,Math.PI*2);ctx.fill();
+  });
+  ctx.restore();
+  // Rim and labels.
+  ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;spherePath(R);ctx.stroke();
+  const labels=[['N',90,0],['S',-90,0],['0°',0,0]];
+  ctx.fillStyle='#e8f6ff';ctx.font='bold 11px Arial';ctx.textAlign='center';
+  labels.forEach(([t,lat,lon])=>{const p=project(lat,lon);if(p.z>0)ctx.fillText(t,p.x,p.y-7);});
+  const legendY=h-16;ctx.textAlign='left';ctx.font='11px Arial';
+  active.forEach((l,i)=>{ctx.fillStyle='rgb('+l.color.join(',')+')';ctx.fillRect(12+i*115,legendY-9,9,9);ctx.fillStyle='#e8f5ff';ctx.fillText(l.name,25+i*115,legendY);});
+  $('x5AtmoLayerCount').textContent=active.length+' / 4';
+  $('x5AtmosphereStatus').textContent='Atmosféra X-5 · '+(playing?'animace aktivní':'animace pozastavena')+' · '+active.length+' vrstev';
+ }
+ function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));});
+ canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ $('x5AtmoPlay').addEventListener('click',()=>{playing=!playing;$('x5AtmoPlay').textContent=playing?'⏸ Pozastavit animaci':'▶ Spustit animaci';$('x5AtmoPlay').setAttribute('aria-pressed',String(playing));});
+ $('x5AtmoReset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;$('x5AtmoZoom').value='1';});
+ $('x5AtmoZoom').addEventListener('input',e=>zoom=Number(e.target.value));
+ document.querySelectorAll('[data-atmo-layer]').forEach(x=>x.addEventListener('change',draw));
+ window.addEventListener('resize',resize);resize();requestAnimationFrame(tick);
+})();
+</script>
+
 </body></html>
