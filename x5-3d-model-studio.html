@@ -2,6 +2,22 @@
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>X-5 3D Model Studio</title>
 <style>
 :root{color-scheme:light;--ink:#183447;--blue:#1686b5;--line:#c7dce7}*{box-sizing:border-box}body{margin:0;background:#edf5f9;color:var(--ink);font:15px system-ui,Arial}header{padding:15px 18px;background:#fff;border-bottom:1px solid var(--line)}h1{font-size:21px;margin:0 0 4px}p{margin:4px 0;color:#5d7481}.wrap{max-width:1200px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:12px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:0 2px 9px #1233}.panel h2{font-size:16px;margin:0 0 10px}.field{margin:10px 0}.field label{display:flex;justify-content:space-between;font-size:13px;font-weight:650}.field input[type=range]{width:100%;accent-color:var(--blue)}button,.filebtn{border:1px solid #8ebdce;border-radius:9px;padding:10px 12px;background:#e7f6fc;color:#17445a;font-weight:700;cursor:pointer;min-height:42px}.actions{display:flex;gap:7px;flex-wrap:wrap}.stage{position:relative;background:#061a2b;border-radius:14px;overflow:hidden;min-height:520px}canvas{display:block;width:100%;height:100%;touch-action:none}.stage canvas{position:absolute;inset:0}.hud{position:absolute;top:10px;left:10px;right:10px;pointer-events:none;color:#e8f8ff;font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.pill{background:#071c2bd9;border:1px solid #6b9ab0;border-radius:8px;padding:7px 9px}.hint{font-size:12px;line-height:1.45;color:#637986}.status{padding:8px;border-radius:8px;background:#eff8fc;font-size:12px;line-height:1.4;margin-top:9px}.upload{display:block;margin:8px 0}.check{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}.check input{accent-color:var(--blue)}@media(max-width:760px){.wrap{grid-template-columns:1fr}.stage{min-height:430px;height:58vh;max-height:620px}header{padding:12px}.panel{padding:11px}}
+
+/* X-5 3D Studio: mobile-first controls and full-width viewport */
+@media(max-width:760px){
+ html,body{max-width:100%;overflow-x:hidden}
+ .wrap{display:flex!important;flex-direction:column;gap:10px;padding:8px}
+ .stage{width:100%;min-width:0;min-height:390px;height:58vh;max-height:540px}
+ .panel,.controls,.toolbar{min-width:0;max-width:100%;box-sizing:border-box}
+ button,select,input{min-height:44px;touch-action:manipulation}
+ .controls button,.toolbar button{flex:1 1 calc(50% - 8px)}
+}
+@media(max-width:390px){
+ .wrap{padding:6px}
+ .stage{height:52vh;min-height:340px}
+ .controls button,.toolbar button{flex-basis:100%}
+}
+
 </style></head><body>
 <header><h1>🧊 X-5 3D MODEL STUDIO</h1><p>Vlastní nástroj pro tvorbu přesných prostorových modelů z geografických dat</p></header>
 <div class="wrap"><aside class="panel">
