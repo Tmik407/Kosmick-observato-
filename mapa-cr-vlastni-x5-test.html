@@ -103,6 +103,18 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  .map-shell{height:420px;min-height:420px;padding:4px}
 }
 
+
+/* X-5 mobilní mapa: SVG vyplní výšku okna při zachování poměru stran */
+@media(max-width:600px){
+ #weatherMap{
+  width:100%;
+  height:100%;
+  max-height:none;
+  object-fit:contain;
+  flex:1 1 auto;
+ }
+}
+
 </style>
 </head>
 <body><main>
@@ -216,7 +228,7 @@ const mobileMapQuery=window.matchMedia("(max-width: 600px)");
 function fitMobileMapView(){
  const mapSvg=$("weatherMap");if(!mapSvg)return;
  // Mírně přiblížený mobilní výřez lépe vyplní displej; obrys ČR zůstává celý uvnitř.
- mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"65 15 670 520":"0 0 800 560");
+ mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"45 0 710 560":"0 0 800 560");
 }
 fitMobileMapView();
 if(mobileMapQuery.addEventListener)mobileMapQuery.addEventListener("change",fitMobileMapView);
