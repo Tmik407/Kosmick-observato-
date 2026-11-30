@@ -188,8 +188,8 @@ const $=id=>document.getElementById(id),svgNS="http://www.w3.org/2000/svg";
 const mobileMapQuery=window.matchMedia("(max-width: 600px)");
 function fitMobileMapView(){
  const mapSvg=$("weatherMap");if(!mapSvg)return;
- // Užší výřez využije výšku telefonu; celý obrys ČR zůstává uvnitř.
- mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"40 0 720 560":"0 0 800 560");
+ // Mírně přiblížený mobilní výřez lépe vyplní displej; obrys ČR zůstává celý uvnitř.
+ mapSvg.setAttribute("viewBox",mobileMapQuery.matches?"65 15 670 520":"0 0 800 560");
 }
 fitMobileMapView();
 if(mobileMapQuery.addEventListener)mobileMapQuery.addEventListener("change",fitMobileMapView);
