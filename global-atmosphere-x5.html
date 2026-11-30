@@ -102,12 +102,19 @@
 </script>
 
 
-<script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js" onerror="document.getElementById('x5AtmosphereStatus').textContent='D3 Geo není dostupné · použiji záložní vykreslení';"></script>
 <script>
-fetch('data/ne_110m_land.geojson',{cache:'force-cache'})
+fetch('data/ne_110m_land.geojson',{cache:'no-cache'})
  .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
- .then(geojson=>{window.x5NaturalEarthLand=geojson;})
- .catch(error=>{const status=document.getElementById('x5AtmosphereStatus');if(status)status.textContent='Geografická data nejsou dostupná · '+error.message;});
+ .then(geojson=>{
+  if(!geojson||!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Neplatná geografická data');
+  window.x5NaturalEarthLand=geojson;
+ })
+ .catch(error=>{
+  const status=document.getElementById('x5AtmosphereStatus');
+  if(status)status.textContent='Chyba načtení Natural Earth · '+error.message;
+  console.error('Atmosféra X-5: GeoJSON',error);
+ });
 </script>
 
 <script>
@@ -159,18 +166,46 @@ fetch('data/ne_110m_land.geojson',{cache:'force-cache'})
   for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();for(let lon=-180;lon<=180;lon+=3){const p=project(lat,lon);if(lon===-180)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
   for(let lon=-180;lon<180;lon+=30){ctx.beginPath();for(let lat=-89;lat<=89;lat+=3){const p=project(lat,lon);if(lat===-89)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
   // Pobřeží z geografických dat Natural Earth 1:110m, vykreslená ortografickou projekcí.
+  let geographyDrawn=false;
   if(window.d3&&window.x5NaturalEarthLand){
-   const projection=d3.geoOrthographic()
-    .translate([w/2,h/2]).scale(R)
-    .rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0])
-    .clipAngle(90);
-   const path=d3.geoPath(projection,ctx);
-   ctx.beginPath();path(window.x5NaturalEarthLand);
-   ctx.fillStyle='rgba(129,185,143,.55)';ctx.fill();
-   ctx.strokeStyle='rgba(210,235,202,.9)';ctx.lineWidth=1.05;ctx.stroke();
-  }else{
-   ctx.fillStyle='rgba(129,185,143,.18)';
-   ctx.font='11px Arial';ctx.fillText('Geografická data se načítají…',w/2-72,h/2);
+   try{
+    const projection=d3.geoOrthographic()
+     .translate([w/2,h/2]).scale(R)
+     .rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0])
+     .clipAngle(90);
+    const path=d3.geoPath(projection,ctx);
+    ctx.beginPath();path(window.x5NaturalEarthLand);
+    ctx.fillStyle='rgba(129,185,143,.58)';ctx.fill();
+    ctx.strokeStyle='rgba(220,242,211,.95)';ctx.lineWidth=1.15;ctx.stroke();
+    geographyDrawn=true;
+    $('x5AtmosphereStatus').textContent='Natural Earth · geografická data načtena';
+   }catch(error){
+    $('x5AtmosphereStatus').textContent='Chyba vykreslení mapy · záložní režim';
+    console.error('Atmosféra X-5: chyba D3 Geo',error);
+   }
+  }
+  // Záložní vykreslení z téhož GeoJSON bez D3, aby při výpadku CDN nezmizely kontinenty.
+  if(!geographyDrawn&&window.x5NaturalEarthLand){
+   const geometry=window.x5NaturalEarthLand.features||[];
+   ctx.save();ctx.strokeStyle='rgba(220,242,211,.92)';ctx.fillStyle='rgba(129,185,143,.58)';ctx.lineWidth=1.05;
+   const drawRing=ring=>{
+    const pts=ring.map(([lon,lat])=>project(lat,lon));
+    const visible=pts.filter(p=>p.z>0);
+    if(visible.length<2)return;
+    ctx.beginPath();let started=false;
+    pts.forEach(p=>{if(p.z>0){if(!started){ctx.moveTo(p.x,p.y);started=true;}else ctx.lineTo(p.x,p.y);}else started=false;});
+    if(pts.every(p=>p.z>0)){ctx.closePath();ctx.fill();}
+    ctx.stroke();
+   };
+   geometry.forEach(feature=>{
+    const g=feature.geometry;if(!g)return;
+    const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+    polygons.forEach(poly=>poly.forEach(drawRing));
+   });
+   ctx.restore();
+   if(!window.d3)$('x5AtmosphereStatus').textContent='Natural Earth · záložní vykreslení';
+  }else if(!window.x5NaturalEarthLand){
+   $('x5AtmosphereStatus').textContent='Čekám na geografická data Natural Earth…';
   }
   // Animated atmospheric flow ribbons, colored by altitude layer.
   particles.forEach(p=>{
