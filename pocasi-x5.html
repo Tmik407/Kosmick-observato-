@@ -204,6 +204,16 @@ main{max-width:1120px;padding:10px 12px calc(18px + var(--app-safe-bottom))}
  main{max-width:1120px}
 }
 
+
+/* Druhá mapa: WEATHER VORTEX 3D pod hlavní vektorovou mapou */
+.x5-vortex-card{padding:10px}
+.x5-vortex-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.x5-vortex-heading a{display:inline-flex;padding:8px 10px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none;font-size:12px}
+#x5VortexFrame{display:block;width:100%;height:650px;border:1px solid #cbdfea;border-radius:12px;background:#071827}
+@media(max-width:760px){.x5-vortex-card{padding:8px}.x5-vortex-heading{align-items:flex-start}#x5VortexFrame{height:540px}}
+@media(max-width:420px){#x5VortexFrame{height:500px}}
+@media(min-width:760px) and (orientation:landscape){#x5VortexFrame{height:700px}}
+
 </style>
 </head>
 <body>\n<script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("x5-embedded");</script>
@@ -296,6 +306,11 @@ main{max-width:1120px;padding:10px 12px calc(18px + var(--app-safe-bottom))}
 <div class="legend" aria-label="Aktuálnost měření ČHMÚ"><span><i class="dot" style="background:#15966b"></i>ČHMÚ čerstvé · do 90 min</span><span><i class="dot" style="background:#e3a32b"></i>opožděné · do 6 h</span><span><i class="dot" style="background:#c94b4b"></i>starší · nad 6 h</span><span><i class="dot" style="background:#64748b"></i>čas neznámý</span></div>
 <div class="controls"><button id="prev">◀ −1 h</button><button id="play">▶ Přehrávat</button><button id="next">+1 h ▶</button><input id="hour" type="range" min="0" max="47" value="0" aria-label="Čas předpovědi"><strong id="hourLabel">—</strong></div>
 <p class="note" id="mapDataNote">Předpověď počasí X-5 v přehledné vektorové mapě. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
+</section>
+
+<section class="card x5-vortex-card" id="x5VortexCard">
+ <div class="x5-vortex-heading"><div><div class="tag">WEATHER VORTEX 3D X-5</div><h2 style="font-size:19px;margin:2px 0">🌪️ 3D model atmosféry ČR</h2><p class="note">Prostorová mapa navazuje na meteorologickou mapu výše.</p></div><a href="./mapa-cr-3d.html?vortex=only" target="_blank" rel="noopener">Otevřít 3D samostatně ↗</a></div>
+ <iframe id="x5VortexFrame" title="WEATHER VORTEX 3D X-5 – prostorový model atmosféry České republiky" src="./mapa-cr-3d.html?vortex=only&v=app3d1" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </section>
 <section class="card"><div class="tag">ANALYTIKA VĚTRU · 10 M</div><h2 style="font-size:18px;margin:2px 0 5px">Vítr podle 14 krajů</h2><p class="note" style="margin-bottom:10px">Průměrná a maximální rychlost a převládající směr z bodů předpovědní mřížky; pokud kraj nemá žádný bod, použije se označený reprezentativní městský bod. Hodnoty se aktualizují s časovou osou.</p><div id="regionWindStats" class="region-grid" aria-live="polite"><div class="note">Čekám na data větru…</div></div><p class="note" style="margin-top:9px">Jde o prostorový přehled předpovědi větru v 10 m, nikoliv o přímé měření v každém místě kraje. Počet bodů se u krajů liší podle rozlišení mřížky; náhradní městský bod je vždy výslovně označen.</p></section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
