@@ -195,6 +195,11 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
  #weatherVortexCloudTuning{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+/* X-5: remove the three large per-cloud tuning panels; keep layer on/off buttons */
+#weatherVortexCloudTuning{display:none!important}
+#weatherVortexCloudAltitudeStatus{margin:2px 0 3px!important;padding:5px 8px!important}
+#weatherVortexStage{margin-top:4px!important}
+
 </style>
 <script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(!p)return;const h=Math.ceil(Math.max(p.scrollHeight,p.getBoundingClientRect().height)+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(p)ro.observe(p)});}})();</script>
 </head>
