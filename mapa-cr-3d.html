@@ -82,6 +82,41 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
 @media(max-width:700px){#weatherVortexStage{height:460px!important;min-height:400px}}
 @media(max-width:420px){#weatherVortexStage{height:420px!important;min-height:380px}}
  .station-freshness-legend{display:flex;gap:9px 13px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#3f5e72}.fresh-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1px solid #fff;box-shadow:0 0 0 1px #9aabb5;vertical-align:-1px}.fresh-dot.fresh{background:#15966b}.fresh-dot.delayed{background:#e3a32b}.fresh-dot.stale{background:#c94b4b}.fresh-dot.unknown{background:#64748b}
+
+/* X-5 MOBILE LAYOUT: compact spacing, touch targets and embedded map sizing */
+@media(max-width:760px){
+ html{scroll-padding-top:8px}
+ body{overflow-x:hidden;-webkit-text-size-adjust:100%}
+ main{width:100%;max-width:100%;padding:8px;box-sizing:border-box}
+ header{gap:8px;align-items:flex-start}
+ header h1{font-size:clamp(20px,5.6vw,27px);line-height:1.18}
+ .panel{min-width:0;padding:10px;margin-left:0;margin-right:0}
+ .row{min-width:0}
+ .row>*{max-width:100%}
+ button,select,input{font:inherit}
+ button,.controls button,.timeline-actions button{min-height:44px;padding:9px 11px;touch-action:manipulation}
+ .controls{gap:7px!important}
+ .controls button{flex:1 1 auto;min-width:calc(50% - 8px)}
+ #x5WeatherMapFrame{height:980px!important;max-width:100%;border-radius:10px}
+ #weatherVortexStage{height:clamp(360px,112vw,440px)!important;min-height:360px}
+ #weatherVortexStage canvas{touch-action:pan-y}
+ #weatherVortexLayerControls button,#weatherVortexWindLevelControls button,#weatherVortexCloudLayerControls button{flex:1 1 calc(50% - 8px);min-width:0}
+ #weatherVortexCloudTuning{grid-template-columns:1fr!important}
+ #forecastTimelinePanel .timeline-controls{align-items:stretch}
+ #forecastTimelinePanel select{flex:1 1 100%;min-height:44px}
+ #forecastTimelinePanel .timeline-actions button{flex:1 1 100%}
+ #liveClock .clock-meta{text-align:left;min-width:0}
+ #liveClock .source-status-row{justify-content:flex-start}
+ #analyticsPanel .chart-grid{grid-template-columns:1fr}
+}
+@media(max-width:390px){
+ main{padding:6px}
+ .panel{padding:8px}
+ #x5WeatherMapFrame{height:920px!important}
+ #weatherVortexStage{height:360px!important;min-height:340px}
+ #weatherVortexLayerControls button,#weatherVortexWindLevelControls button,#weatherVortexCloudLayerControls button{flex-basis:100%}
+}
+
 </style>
 </head>
 <body>
