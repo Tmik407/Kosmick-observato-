@@ -112,30 +112,6 @@
 </div>
 </section>
 <p class="small" id="ecmwfGlobeState">ECMWF vrstva se načítá samostatně. Ovládání: tažením otáčejte glóbem, kolečkem přibližujte. Model zobrazuje fyzikální schéma cirkulace; není to naměřená mapa ani numerická předpověď.</p></section>
-<section class="panel wide" id="globalAtmosphereGfs" style="margin-top:14px;border-left:5px solid #1688bf">
-<h2>🌍 Globální atmosféra X-5 · nezávislá data NOAA GFS</h2>
-<p class="small">Samostatný datový panel mimo ECMWF polární vír. GFS poskytuje teplotu, relativní vlhkost, rychlost a směr větru a geopotenciální výšku na tlakových hladinách. Zobrazené body jsou reprezentativní profily, nikoli souvislá globální mapa.</p>
-<div class="buttons" style="margin:10px 0;align-items:center">
-<label for="x5GfsRegion" style="font-weight:700">Oblast:</label>
-<select id="x5GfsRegion" style="padding:9px;border:1px solid #9dbed3;border-radius:8px;background:#f5f9fc;color:#174b6a;font-weight:700">
-<option value="arctic">Arktida · 80° s. š.</option><option value="europe">Střední Evropa · 50° s. š.</option><option value="tropics">Tropy · rovník</option><option value="antarctic">Antarktida · 70° j. š.</option>
-</select>
-<button type="button" id="x5GfsRefresh">↻ Obnovit GFS data</button>
-</div>
-<div class="metrics">
-<div class="metric">Model<b id="x5GfsModel">NOAA GFS</b></div>
-<div class="metric">Poslední platnost<b id="x5GfsValid">Načítám…</b></div>
-<div class="metric">Stav zdroje<b id="x5GfsStatus">Připojuji…</b></div>
-<div class="metric">Tlakové hladiny<b>850 · 500 · 200 · 50 · 10 hPa</b></div>
-</div>
-<div style="overflow-x:auto;margin-top:12px">
-<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:620px">
-<thead><tr style="text-align:left;background:#edf4fa"><th style="padding:9px">Hladina</th><th style="padding:9px">Výška přibl.</th><th style="padding:9px">Teplota</th><th style="padding:9px">Vlhkost</th><th style="padding:9px">Vítr</th><th style="padding:9px">Geopotenciál</th></tr></thead>
-<tbody id="x5GfsRows"><tr><td colspan="6" style="padding:12px">Načítám profil atmosféry z GFS…</td></tr></tbody>
-</table></div>
-<p class="small" id="x5GfsFoot">Zdroj: NOAA GFS prostřednictvím Open-Meteo GFS API. Čas UTC. Modelová data, nikoli přímé měření.</p>
-<div class="buttons"><a class="btn" href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Dokumentace GFS API</a><a class="btn" href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA · Global Forecast System</a></div>
-</section>
 <section class="panel wide" id="vortexDiagnostics" style="margin-top:14px"><h2>Geopotenciální diagnostika · ECMWF 10 hPa</h2><p class="small">Výpočty z prostorové mřížky severně od 55° N. Posun centra je vzdálenost minima geopotenciálu od severního pólu; nejde o automatickou klasifikaci rozštěpení víru.</p><div class="metrics"><div class="metric">Minimum geopotenciálu<b id="diagZmin">—</b></div><div class="metric">Maximum geopotenciálu<b id="diagZmax">—</b></div><div class="metric">Polární průměr geopotenciálu<b id="diagZmean">—</b></div><div class="metric">Posun centra od pólu<b id="diagDisplacement">—</b></div></div><p class="small" id="diagSummary">Čekám na data ECMWF…</p></section>
 <section class="panel wide" id="vortexForecastDiagnostics" style="margin-top:14px"><h2>Vývoj centra a deformace víru · ECMWF 10 hPa</h2><p class="small">Automatická diagnostika každého dostupného prognostického kroku z jednoho běhu ECMWF. Centrum se určuje z lokálních minim geopotenciálu; posun je vzdálenost od severního pólu. „Možné dvojité minimum“ je screeningový signál, nikoli potvrzené rozštěpení SSW.</p><div class="metrics"><div class="metric">Prognostické kroky<b id="vortexForecastCount">Načítám…</b></div><div class="metric">Největší posun centra<b id="vortexForecastMaxShift">—</b></div><div class="metric">Nejvyšší deformace jádra<b id="vortexForecastMaxElongation">—</b></div><div class="metric">Signál dvojitého minima<b id="vortexForecastSplit">—</b></div></div><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#edf4fa"><th style="padding:8px">Krok / platnost UTC</th><th style="padding:8px">Centrum</th><th style="padding:8px">Posun</th><th style="padding:8px">Deformace</th><th style="padding:8px">Geometrický signál</th></tr></thead><tbody id="vortexForecastBody"><tr><td colspan="5" style="padding:10px">Načítám prognostickou sekvenci ECMWF…</td></tr></tbody></table></div><div class="status" id="sswForecastPanel" style="margin-top:14px"><h3 style="margin:0 0 8px;color:#203b54">Automatické vyhodnocení rizika SSW · ECMWF 10 hPa</h3><div class="metrics" style="margin-top:8px"><div class="metric">Stav obratu větru v kroku<b id="sswForecastSignal">Vyhodnocuji…</b></div><div class="metric">Kroky s obratem větru U60<b id="sswWindReversalCount">—</b></div><div class="metric">Kroky s obráceným teplotním gradientem<b id="sswTempGradientCount">—</b></div><div class="metric">Nejmenší teplotní rozdíl pól − 60° N<b id="sswMinGradient">—</b></div></div><p class="small" id="sswForecastNote" style="margin-bottom:0">Předběžný screening pěti prognostických polí; nejde o potvrzení události SSW.</p><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#edf4fa"><th style="padding:7px">Krok</th><th style="padding:7px">U 60° N</th><th style="padding:7px">T pól − T 60° N</th><th style="padding:7px">Vyhodnocení</th></tr></thead><tbody id="sswForecastBody"><tr><td colspan="4" style="padding:8px">Čekám na data ECMWF…</td></tr></tbody></table></div><div class="status" id="sswTrendPanel" style="margin-top:14px;background:#eef6fb;border-color:#c9dfec;color:#29465d"><h3 style="margin:0 0 6px;color:#203b54">Časový vývoj signálů polárního víru a SSW</h3><p class="small" style="margin:0 0 8px">Tři synchronizované průběhy z jednoho běhu ECMWF: zonální vítr U na 60° N, teplotní rozdíl pól − 60° N a vzdálenost centra od pólu. Každý graf má vlastní jednotky a měřítko.</p><div class="forecastCharts" style="margin-top:8px"><div class="forecastChart"><h3>Zonální vítr U · 60° N (m/s)</h3><canvas id="sswTrendWindChart" aria-label="Časový vývoj zonálního větru pro screening SSW"></canvas></div><div class="forecastChart"><h3>Teplotní rozdíl pól − 60° N (K)</h3><canvas id="sswTrendGradientChart" aria-label="Časový vývoj teplotního gradientu pro screening SSW"></canvas></div><div class="forecastChart"><h3>Posun centra od pólu (km)</h3><canvas id="sswTrendShiftChart" aria-label="Časový vývoj posunu centra polárního víru"></canvas></div></div><p class="small" id="sswTrendSummary" style="margin:8px 0 0">Čekám na data ECMWF… Geometrický posun centra je doplňkový ukazatel, nikoli samostatné kritérium major SSW.</p></div><div class="status" id="vortexRunArchive" style="margin-top:14px;background:#f3f8fc;border-color:#c9dfed;color:#29465d"><h3 style="margin:0 0 6px;color:#203b54">Archiv běhů ECMWF · 10 hPa</h3><p class="small" style="margin:0 0 10px">Porovnání uložených běhů modelu. Každý bod představuje samostatný běh ECMWF, nikoli další prognostický krok z téhož běhu.</p><div class="metrics" style="margin:8px 0"><div class="metric">Denní cykly ECMWF · 00 / 06 / 12 / 18 UTC<b id="vortexCycleCoverage">—</b></div><div class="metric">Trend posledního dne<b id="vortexHistoryTrend">Vyhodnocuji…</b></div></div><div id="vortexCycleCards" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px"></div><p class="small" id="vortexHistoryAlert" style="margin:0 0 10px;padding:9px 11px;border-radius:9px;background:#eaf3f8;color:#29465d">Vyhodnocení změn mezi běhy se načítá. Orientační screening projektu, nikoli oficiální kritérium SSW.</p><div class="metrics" style="margin-top:8px"><div class="metric">Uložené běhy<b id="vortexHistoryCount">Načítám…</b></div><div class="metric">Poslední běh UTC<b id="vortexHistoryLatest">—</b></div><div class="metric">Změna U 60° N proti předchozímu běhu<b id="vortexHistoryWindDelta">—</b></div><div class="metric">Změna teploty polární oblasti<b id="vortexHistoryTempDelta">—</b></div></div><div class="forecastCharts" style="margin-top:10px"><div class="forecastChart"><h3>Zonální vítr U · 60° N (m/s)</h3><canvas id="vortexHistoryWindChart" aria-label="Historie zonálního větru napříč běhy ECMWF"></canvas></div><div class="forecastChart"><h3>Teplota polární oblasti · 10 hPa (K)</h3><canvas id="vortexHistoryTempChart" aria-label="Historie teploty polární oblasti napříč běhy ECMWF"></canvas></div></div><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#eaf2f8"><th style="padding:7px">Běh ECMWF UTC</th><th style="padding:7px">U 60° N</th><th style="padding:7px">T polární oblasti</th><th style="padding:7px">Vygenerováno UTC</th></tr></thead><tbody id="vortexHistoryRows"><tr><td colspan="4" style="padding:8px">Načítám archiv…</td></tr></tbody></table></div><p class="small" id="vortexHistorySource" style="margin:8px 0 0">Zdroj: ECMWF IFS Open Data · archiv lokálně ukládaných běhů projektu X-5.</p></div></div><div class="forecastCharts" aria-label="Grafy vývoje předpovědi ECMWF"><div class="forecastChart"><h3>Zeměpisná šířka centra (° N)</h3><canvas id="forecastLatitudeChart" aria-label="Vývoj zeměpisné šířky centra víru"></canvas></div><div class="forecastChart"><h3>Zeměpisná délka centra (° E)</h3><canvas id="forecastLongitudeChart" aria-label="Vývoj zeměpisné délky centra víru"></canvas></div><div class="forecastChart"><h3>Deformace jádra (%)</h3><canvas id="forecastElongationChart" aria-label="Vývoj deformace jádra v procentech"></canvas></div><div class="forecastChart"><h3>Vzdálenost centra od severního pólu (km)</h3><canvas id="forecastShiftChart" aria-label="Vývoj vzdálenosti centra od severního pólu v kilometrech"></canvas></div><div class="forecastChart"><h3>Zonální vítr kolem 60° N (m/s)</h3><canvas id="forecastWindChart" aria-label="Vývoj zonálního větru kolem 60 stupňů severní šířky"></canvas><p class="small">Průměr složky U přes délky; interpolace na 60° N z dostupných šířek. Kladné hodnoty = západní vítr, záporné = východní.</p></div></div><p class="small" id="vortexForecastStatus">Čekám na data ECMWF…</p></section>
 <section class="panel wide" id="windDiagnostics" style="margin-top:14px"><h2>Větrná diagnostika · ECMWF 10 hPa</h2><p class="small">Výpočty ze složek U (západ–východ) a V (jih–sever) v mřížce severně od 55° N. Kladná U znamená západní proudění; záporná U východní. Jde o prostorové statistiky dostupné hladiny 10 hPa.</p><div class="metrics"><div class="metric">Průměrná rychlost větru<b id="windMean">—</b></div><div class="metric">Nejvyšší rychlost větru<b id="windMax">—</b></div><div class="metric">Průměrná zonální složka U<b id="windU">—</b></div><div class="metric">Průměrná meridionální složka V<b id="windV">—</b></div></div><p class="small" id="windSummary">Čekám na data ECMWF…</p></section>
@@ -1728,44 +1704,5 @@ try{
  if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('PWA worker:',err)));}
 })();
 </script><section class="panel wide" id="magnetotailSubstormModule" style="margin-top:14px;border-left:5px solid #e87922"><h2>🧲 Magnetický ohon · Substorm Watch</h2><p class="small">Samostatná diagnostika magnetického pole GOES-19 a podmínek slunečního větru. Indikátor je orientační a nepotvrzuje vznik substormu.</p><a class="btn" href="./magnetotail-substorm-watch.html">Otevřít modul MAGNETOTAIL ENERGY →</a></section>
-<script>
-(function(){
- const levels=[{p:850,z:'≈ 1,5 km'},{p:500,z:'≈ 5,6 km'},{p:200,z:'≈ 11,8 km'},{p:50,z:'≈ 19,3 km'},{p:10,z:'≈ 26 km'}];
- const regions={arctic:{name:'Arktida',lat:80,lon:0},europe:{name:'Střední Evropa',lat:50,lon:15},tropics:{name:'Tropy',lat:0,lon:0},antarctic:{name:'Antarktida',lat:-70,lon:0}};
- const $=id=>document.getElementById(id);
- const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function fmt(v,d=1){return Number.isFinite(Number(v))?Number(v).toFixed(d).replace('.',','):'—';}
- async function load(){
-  const region=regions[$('x5GfsRegion').value]||regions.arctic;
-  $('x5GfsStatus').textContent='Načítám…';$('x5GfsValid').textContent='—';
-  $('x5GfsRows').innerHTML='<tr><td colspan="6" style="padding:12px">Načítám data NOAA GFS…</td></tr>';
-  const vars=levels.flatMap(({p})=>['temperature','relative_humidity','wind_speed','wind_direction','geopotential_height'].map(v=>v+'_'+p+'hPa'));
-  const url=new URL('https://api.open-meteo.com/v1/gfs');
-  url.search=new URLSearchParams({latitude:String(region.lat),longitude:String(region.lon),hourly:vars.join(','),forecast_days:'2',timezone:'UTC',wind_speed_unit:'ms'}).toString();
-  try{
-   const response=await fetch(url.toString(),{cache:'no-store'});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const data=await response.json();
-   if(!data.hourly||!Array.isArray(data.hourly.time)||!data.hourly.time.length)throw new Error('GFS nevrátil hodinová data');
-   const h=data.hourly,idx=0;
-   const rows=levels.map(({p,z})=>{
-    const get=k=>h[k+'_'+p+'hPa']?.[idx];
-    const t=get('temperature'),rh=get('relative_humidity'),ws=get('wind_speed'),wd=get('wind_direction'),gh=get('geopotential_height');
-    return '<tr style="border-top:1px solid #d7e3ed"><td style="padding:9px"><b>'+p+' hPa</b></td><td style="padding:9px">'+z+'</td><td style="padding:9px">'+fmt(t)+' °C</td><td style="padding:9px">'+fmt(rh,0)+' %</td><td style="padding:9px">'+fmt(ws)+' m/s · '+fmt(wd,0)+'°</td><td style="padding:9px">'+fmt(gh,0)+' m</td></tr>';
-   }).join('');
-   $('x5GfsRows').innerHTML=rows;
-   $('x5GfsValid').textContent=String(h.time[idx]).replace('T',' ')+' UTC';
-   $('x5GfsStatus').textContent='Data přijata ✓';
-   $('x5GfsFoot').textContent='Oblast: '+region.name+' ('+region.lat+'°, '+region.lon+'°) · model GFS · platnost '+h.time[idx]+' UTC. Zdroj: NOAA GFS přes Open-Meteo. Výška hladin je orientační; přesnější hodnotu udává geopotenciální výška. Nejde o přímé měření.';
-  }catch(err){
-   $('x5GfsStatus').textContent='Zdroj nedostupný';
-   $('x5GfsRows').innerHTML='<tr><td colspan="6" style="padding:12px;color:#9b3b32">Data se nepodařilo načíst: '+esc(err.message)+'. Zkus obnovit panel později.</td></tr>';
-   $('x5GfsFoot').textContent='Samostatný zdroj NOAA GFS přes Open-Meteo API. Ostatní části 3D modelu nejsou touto chybou ovlivněny.';
-  }
- }
- $('x5GfsRefresh').addEventListener('click',load);
- $('x5GfsRegion').addEventListener('change',load);
- load();
-})();
-</script>
+
 </body></html>
