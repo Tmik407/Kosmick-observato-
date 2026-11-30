@@ -8,7 +8,7 @@
 
 <section class="panel" id="x5Atmosphere3D" style="margin:14px 0;border-top:5px solid #1688bf">
  <h2>🌐 Atmosféra X-5 · interaktivní 3D globus</h2>
- <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru.</p>
+ <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru. Barevné zóny pevniny jsou orientační a značky označují vybrané geografické výškové extrémy.</p>
  <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
   <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
@@ -109,6 +109,10 @@ fetch('data/ne_110m_land.geojson',{cache:'no-cache'})
  .then(geojson=>{
   if(!geojson||!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Neplatná geografická data');
   window.x5NaturalEarthLand=geojson;
+  fetch('data/ne_110m_elevation_points.geojson',{cache:'force-cache'})
+   .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
+   .then(points=>{window.x5ElevationPoints=points;})
+   .catch(error=>console.warn('Výškové body nejsou dostupné:',error));
  })
  .catch(error=>{
   const status=document.getElementById('x5AtmosphereStatus');
@@ -174,15 +178,32 @@ fetch('data/ne_110m_land.geojson',{cache:'no-cache'})
      .rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0])
      .clipAngle(90);
     const path=d3.geoPath(projection,ctx);
-    ctx.beginPath();path(window.x5NaturalEarthLand);
-    ctx.fillStyle='rgba(129,185,143,.58)';ctx.fill();
-    ctx.strokeStyle='rgba(220,242,211,.95)';ctx.lineWidth=1.15;ctx.stroke();
+    // Barevné výškové/klimatické zóny jsou orientační stylizace, ne skutečná rastrová výška terénu.
+    window.x5NaturalEarthLand.features.forEach(feature=>{
+     const center=d3.geoCentroid(feature),lat=center[1];
+     const fill=lat>62?'#b9cbb0':lat>35?'#8eae83':lat>12?'#739d70':lat>-12?'#669b78':lat>-38?'#88aa7b':'#b4c6a0';
+     ctx.beginPath();path(feature);ctx.fillStyle=fill;ctx.fill();
+    });
+    ctx.strokeStyle='rgba(220,242,211,.96)';ctx.lineWidth=1.05;
+    ctx.beginPath();path(window.x5NaturalEarthLand);ctx.stroke();
     geographyDrawn=true;
     $('x5AtmosphereStatus').textContent='Natural Earth · geografická data načtena';
    }catch(error){
     $('x5AtmosphereStatus').textContent='Chyba vykreslení mapy · záložní režim';
     console.error('Atmosféra X-5: chyba D3 Geo',error);
    }
+  }
+  // Výškové body Natural Earth: symboly hlavních vrcholů a hlubokých depresí.
+  if(window.x5ElevationPoints&&window.d3&&window.x5NaturalEarthLand){
+   window.x5ElevationPoints.features.forEach(feature=>{
+    const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;
+    if(!coords||!['mountain','volcano','depression'].includes(p.featurecla))return;
+    const q=project(coords[1],coords[0]);if(q.z<=0)return;
+    const elev=Number(p.elevation)||0,r=p.featurecla==='depression'?2.1:Math.max(1.7,Math.min(4.2,1.7+Math.max(0,elev)/4000));
+    ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);
+    ctx.fillStyle=p.featurecla==='depression'?'#65c5d8':elev>7000?'#fff0c2':'#e6d6a5';ctx.fill();
+    ctx.strokeStyle='rgba(14,39,51,.7)';ctx.lineWidth=.7;ctx.stroke();
+   });
   }
   // Záložní vykreslení z téhož GeoJSON bez D3, aby při výpadku CDN nezmizely kontinenty.
   if(!geographyDrawn&&window.x5NaturalEarthLand){
