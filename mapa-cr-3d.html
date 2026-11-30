@@ -117,6 +117,26 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  #weatherVortexLayerControls button,#weatherVortexWindLevelControls button,#weatherVortexCloudLayerControls button{flex-basis:100%}
 }
 
+
+/* X-5 MOBILE ETAPA 2: oddělené informační štítky a legendy 3D modelu */
+@media(max-width:760px){
+ #weatherVortexStage{height:480px!important;min-height:460px;overflow:hidden}
+ #weatherVortexStatusBadge{left:7px!important;top:7px!important;width:48%;max-width:48%;font-size:10px!important;line-height:1.35;padding:6px!important}
+ #weatherTerrainBadge{right:7px!important;left:auto!important;top:7px!important;width:46%;max-width:46%;font-size:9px!important;line-height:1.3}
+ #weatherBoundaryBadge{right:7px!important;left:auto!important;top:57px!important;width:46%;max-width:46%!important;font-size:9px!important;line-height:1.3}
+ #weatherAltitudeScale{left:7px!important;top:92px!important;width:45px!important;padding:6px 5px!important}
+ #weatherVortexPhenomenaLegend{left:7px!important;right:7px!important;bottom:64px!important;justify-content:center;gap:5px 9px!important;font-size:10px!important}
+ #weatherVortexTerrainLegend{left:7px!important;right:7px!important;bottom:7px!important;width:auto!important;max-width:none!important}
+ #weatherVortexProbe{max-width:78%;text-align:center}
+}
+@media(max-width:420px){
+ #weatherVortexStage{height:470px!important;min-height:450px}
+ #weatherVortexStatusBadge{width:47%;max-width:47%;font-size:9px!important}
+ #weatherTerrainBadge,#weatherBoundaryBadge{width:45%;max-width:45%!important;font-size:8px!important}
+ #weatherVortexPhenomenaLegend{bottom:67px!important;font-size:9px!important}
+ #weatherVortexTerrainLegend{font-size:9px!important;padding:6px 7px!important}
+}
+
 </style>
 </head>
 <body>
@@ -254,14 +274,14 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  </div>
  <div id="weatherVortexStage" style="position:relative;height:470px;min-height:360px;margin-top:10px;border-radius:13px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#173f61,#071827 72%)">
   <canvas id="weatherVortex3d" style="display:block;width:100%;height:100%;touch-action:pan-y"></canvas>
-  <div style="position:absolute;left:10px;top:10px;padding:7px 9px;border:1px solid #52738d;border-radius:8px;background:#061526d9;color:#e9f6ff;font-size:11px;pointer-events:none">MODEL 3D · ČESKÁ REPUBLIKA<br><span id="weatherVortexStatus">Čekám na data předpovědi…</span></div>
+  <div id="weatherVortexStatusBadge" style="position:absolute;left:10px;top:10px;padding:7px 9px;border:1px solid #52738d;border-radius:8px;background:#061526d9;color:#e9f6ff;font-size:11px;pointer-events:none">MODEL 3D · ČESKÁ REPUBLIKA<br><span id="weatherVortexStatus">Čekám na data předpovědi…</span></div>
   <div id="weatherVortexProbe" role="status" aria-live="polite" style="display:none;position:absolute;z-index:3;left:50%;top:55%;transform:translate(-50%,-50%);padding:8px 11px;border:1px solid #8bdcff;border-radius:9px;background:#061526ed;color:#fff;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 2px 12px #0008">Teplota: — °C</div>
   <div id="weatherTemperatureLegend" hidden aria-hidden="true" aria-label="Teplotní stupnice ve stupních Celsia" style="display:none!important;position:absolute;right:10px;top:110px;bottom:auto;width:clamp(170px,27%,220px);box-sizing:border-box;padding:7px 9px;border:1px solid #52738d;border-radius:8px;background:#061526dc;color:#eaf7ff;font-size:10px;pointer-events:none">
    <div style="font-weight:700;margin-bottom:5px">🌡️ Teplota · °C</div>
    <div style="height:9px;border-radius:6px;background:linear-gradient(90deg,#174dff 0%,#25bde8 25%,#32c879 50%,#ffd447 75%,#f07828 100%)"></div>
    <div style="display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-variant-numeric:tabular-nums"><span id="weatherTempScaleMin">—</span><span id="weatherTempScaleMid">—</span><span id="weatherTempScaleMax">—</span></div>
   </div>
-  <div style="position:absolute;left:10px;bottom:10px;display:flex;gap:7px;flex-wrap:wrap;color:#eaf7ff;font-size:10px;pointer-events:none;background:#061526c9;padding:6px 8px;border-radius:8px"><span>🔵 Chlad</span><span>🟢 Mírno</span><span>🟠 Teplo</span><span>💧 Déšť</span><span>❄️ Sníh</span></div>
+  <div id="weatherVortexPhenomenaLegend" style="position:absolute;left:10px;bottom:10px;display:flex;gap:7px;flex-wrap:wrap;color:#eaf7ff;font-size:10px;pointer-events:none;background:#061526c9;padding:6px 8px;border-radius:8px"><span>🔵 Chlad</span><span>🟢 Mírno</span><span>🟠 Teplo</span><span>💧 Déšť</span><span>❄️ Sníh</span></div>
   <div id="weatherTerrainBadge" style="position:absolute;right:10px;top:58px;padding:5px 8px;border:1px solid #52738d;border-radius:7px;background:#061526d9;color:#dff4ff;font-size:10px;pointer-events:none">Načítám výšková data…</div>
   <div id="weatherBoundaryBadge" role="status" aria-live="polite" style="position:absolute;right:10px;top:88px;max-width:72%;padding:5px 8px;border:1px solid #52738d;border-radius:7px;background:#061526d9;color:#dff4ff;font-size:10px;pointer-events:none">Hranice ČR: ověřuji oficiální geometrii…</div>
   <div id="weatherAltitudeScale" aria-label="Schematická výšková stupnice atmosféry" style="position:absolute;left:10px;top:104px;z-index:2;width:48px;padding:7px 6px;border:1px solid #52738d;border-radius:8px;background:#061526d9;color:#eaf7ff;font-size:9px;line-height:1.2;pointer-events:none">
@@ -271,7 +291,7 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
     <div style="display:flex;flex-direction:column;justify-content:space-between;flex:1"><span>12 km</span><span>9 km</span><span>6 km</span><span>3 km</span><span>0 km</span></div>
    </div>
   </div>
-  <div style="position:absolute;right:10px;bottom:10px;width:180px;max-width:calc(100% - 80px);box-sizing:border-box;padding:7px 9px;border:1px solid #52738d;border-radius:8px;background:#061526df;color:#eaf7ff;font-size:10px;pointer-events:none">
+  <div id="weatherVortexTerrainLegend" style="position:absolute;right:10px;bottom:10px;width:180px;max-width:calc(100% - 80px);box-sizing:border-box;padding:7px 9px;border:1px solid #52738d;border-radius:8px;background:#061526df;color:#eaf7ff;font-size:10px;pointer-events:none">
    <div style="font-weight:700;margin-bottom:5px">Výška terénu · m n. m.</div>
    <div style="height:9px;border-radius:5px;background:linear-gradient(90deg,#296b38,#579440,#9e9e4d,#7b6445,#7b7d7b,#d1d6d1)"></div>
    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>0</span><span>500</span><span>1 000</span><span>1 500+</span></div>
