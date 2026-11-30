@@ -200,6 +200,7 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
 #weatherVortexCloudAltitudeStatus{margin:2px 0 3px!important;padding:5px 8px!important}
 #weatherVortexStage{margin-top:4px!important}
 
+#x5MainVectorMap{display:none!important}
 </style>
 <script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(!p)return;const h=Math.ceil(Math.max(p.scrollHeight,p.getBoundingClientRect().height)+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(p)ro.observe(p)});}})();</script>
 </head>
@@ -221,72 +222,6 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
  <div id="modelCompareResult" class="small" role="status" aria-live="polite" style="margin-top:8px">Porovnání modelů zatím neproběhlo.</div>
 </section>
 
-<div class="map-engine" aria-hidden="true"><div id="map"></div><canvas id="flowCanvas"></canvas></div>
-<section class="panel" id="x5MainVectorMap" style="margin:0 0 12px">
- <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-  <div><div class="kicker">PŘEDPOVĚĎ POČASÍ ČR · X-5</div><h2 style="margin:3px 0">🗺️ Meteorologická mapa České republiky · 14 krajů</h2><p class="small" style="margin:3px 0">Předpověď, města a přímá měření ČHMÚ v jedné vektorové mapě bez externích mapových dlaždic.</p></div>
-  <div class="row" style="gap:7px"><a href="./pocasi-x5.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none">Otevřít aplikaci ↗</a><a href="./pocasi-x5.html?install=1" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #1684b6;border-radius:9px;background:#d8f2ff;color:#124765;font-weight:800;text-decoration:none">＋ Instalovat Počasí X-5</a></div>
- </div>
- <iframe id="x5WeatherMapFrame" title="Aplikace Počasí X-5 – responzivní mapa České republiky" data-src="./pocasi-x5.html?embed=1&v=android3" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1850px;min-height:1100px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"></iframe>\n<script>(function(){const f=document.getElementById("x5WeatherMapFrame");if(!f)return;const vortexOnly=new URLSearchParams(location.search).get("vortex")==="only";if(!vortexOnly){f.src=f.dataset.src;window.addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==f.contentWindow||e.data?.type!=="X5_WEATHER_APP_HEIGHT")return;const h=Number(e.data.height);if(Number.isFinite(h)&&h>500&&h<12000)f.style.height=h+"px";});}})();</script>
-</section>
-<div class="below">
- <section class="panel">
-  <h2>Vrstvy počasí</h2>
-  <div class="controls" id="layerControls">
-   <button data-layer="temperature" aria-pressed="true">🌡️ Teplota</button>
-   <button data-layer="precipitation" aria-pressed="false">🌧️ Déšť / sníh</button>
-   <button data-layer="wind" aria-pressed="true">💨 Proudění</button>
-   <button data-layer="cities" aria-pressed="true">📍 Města</button>
-   <button data-layer="stations" aria-pressed="true">📡 Stanice ČHMÚ</button>
-  </div>
-  <div class="station-freshness-legend" aria-label="Legenda aktuálnosti stanic"><span><i class="fresh-dot fresh"></i>Čerstvé · do 90 min</span><span><i class="fresh-dot delayed"></i>Opožděné · do 6 h</span><span><i class="fresh-dot stale"></i>Zastaralé · nad 6 h</span><span><i class="fresh-dot unknown"></i>Čas neznámý</span></div>
-  <div class="legend" id="legend"><span><i class="key" style="background:#2878c8"></i>mráz</span><span><i class="key" style="background:#42b8bd"></i>chladno</span><span><i class="key" style="background:#f3b44e"></i>teplo</span><span>Šipky ukazují směr proudění</span></div>
-  <section id="meteoOverview" aria-live="polite" style="margin-top:18px;padding-top:14px;border-top:1px solid #dce8ef">
-   <div class="kicker">X-5 · ŽIVÁ ANALÝZA DAT</div>
-   <h2 style="margin:3px 0 5px">🌦️ Meteorologický přehled ČR</h2>
-   <p class="small" id="meteoOverviewTime" style="margin:0 0 10px">Čekám na předpověď a měření ČHMÚ…</p>
-   <div class="meteo-overview-grid" id="meteoOverviewForecast">
-    <div class="meteo-stat"><span>Průměrná teplota</span><b>—</b></div>
-    <div class="meteo-stat"><span>Rozsah teplot</span><b>—</b></div>
-    <div class="meteo-stat"><span>Průměrný vítr</span><b>—</b></div>
-    <div class="meteo-stat"><span>Nejsilnější náraz</span><b>—</b></div>
-    <div class="meteo-stat"><span>Déšť očekáván</span><b>—</b></div>
-    <div class="meteo-stat"><span>Sněžení očekáváno</span><b>—</b></div>
-   </div>
-   <div class="meteo-station-summary">
-    <b>📡 Aktuálnost měření ČHMÚ</b>
-    <div class="meteo-overview-grid" id="meteoOverviewStations">
-     <div class="meteo-stat"><span>Čerstvá · do 90 min</span><b>—</b></div>
-     <div class="meteo-stat"><span>Opožděná · do 6 h</span><b>—</b></div>
-     <div class="meteo-stat"><span>Starší · nad 6 h</span><b>—</b></div>
-     <div class="meteo-stat"><span>Bez času</span><b>—</b></div>
-    </div>
-   </div>
-   <p class="small" id="meteoOverviewSource" style="margin:9px 0 0">Předpověď: čekám na data · Měření: čekám na archiv ČHMÚ.</p>
-  </section>
-  <style>
-   #meteoOverview .meteo-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
-   #meteoOverview .meteo-stat{min-width:0;padding:9px 10px;border:1px solid #dce8ef;border-radius:10px;background:#f5f9fc}
-   #meteoOverview .meteo-stat span{display:block;font-size:11px;color:#647d8e;line-height:1.3}
-   #meteoOverview .meteo-stat b{display:block;margin-top:4px;font-size:18px;color:#1c4058;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-   #meteoOverview .meteo-station-summary{margin-top:12px;padding-top:10px;border-top:1px solid #e1eaf0;font-size:12px;color:#35576e}
-   #meteoOverview .meteo-station-summary .meteo-stat b{font-size:16px}
-   @media(max-width:760px){#meteoOverview .meteo-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  </style>
- </section>
- <section class="panel">
-  <h2>Počasí ve vybraných městech</h2>
-  <div id="weatherSummary">Čekám na meteorologická data…</div>
-  <div id="stationSummary" class="small" style="margin-top:10px">Načítám měřicí stanice ČHMÚ…</div>
-  <div id="stationList" class="city-list"></div>
-  <div class="city-list" id="cityList"></div>
- </section>
-</div>
-<section class="panel" id="analyticsPanel">
- <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0">📈 Meteorologická analytika · 72 hodin</h2><p class="small" style="margin:4px 0 0">Hodinová předpověď pro vybrané město</p></div><div class="row small" style="gap:6px;flex-wrap:wrap"><label class="row small" for="analyticsPlace"><b>Město nebo obec v ČR</b><input id="analyticsPlace" type="search" placeholder="Zadej název, např. Teplice nebo Kadaň…" autocomplete="off" style="max-width:280px"></label><button type="button" id="analyticsSearch">🔎 Zobrazit grafy</button><label class="row small" for="analyticsComparePlace"><b>Porovnat s</b><input id="analyticsComparePlace" type="search" placeholder="Druhé město…" autocomplete="off" style="max-width:190px"></label><button type="button" id="analyticsCompareSearch">⚖️ Porovnat</button><button type="button" id="analyticsCompareClear" hidden>✕ Zrušit porovnání</button></div></div>
- <div class="chart-grid"><div class="chart-card"><h3>🌡️ Teplota · °C</h3><div id="temperatureChart" role="img" aria-label="Graf teploty na 72 hodin">Čekám na data…</div></div><div class="chart-card"><h3>🌧️ Srážky · mm/h a cm/h</h3><div id="precipitationChart" role="img" aria-label="Graf deště a sněžení na 72 hodin">Čekám na data…</div></div><div class="chart-card"><h3>💨 Vítr · km/h</h3><div id="windChart" role="img" aria-label="Graf rychlosti větru na 72 hodin">Čekám na data…</div></div></div>
- <p class="chart-note" id="analyticsTime">Grafy se aktualizují podle dostupné hodinové předpovědi a zvoleného času.</p>
-</section>
 <section class="panel" id="weatherVortexOnlyPanel" style="margin-top:12px">
  <div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">🌪️ WEATHER VORTEX 3D X-5</h2><p class="small" style="margin:4px 0 0">Prostorová vizualizace atmosférického proudění nad Českou republikou</p><a href="./x5-3d-model-studio.html" target="_blank" rel="noopener" style="display:inline-flex;margin-top:7px;padding:8px 11px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445a;font-weight:750;text-decoration:none">🧊 Otevřít X-5 3D Model Studio</a></div><div class="row" style="gap:6px"><button id="weatherVortexReset" type="button">↺ Výchozí pohled</button><button id="weatherVortexToggle" aria-pressed="true">⏸ Pozastavit animaci</button></div></div>
  <div style="margin-top:10px;font-size:13px;font-weight:700;color:#31566d">Ovládání 3D vrstev – zapni nebo vypni jednotlivé jevy:</div>
@@ -362,6 +297,74 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
   </div>
  </div>
 </section>
+
+<div class="map-engine" aria-hidden="true"><div id="map"></div><canvas id="flowCanvas"></canvas></div>
+<section class="panel" id="x5MainVectorMap" style="margin:0 0 12px">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+  <div><div class="kicker">PŘEDPOVĚĎ POČASÍ ČR · X-5</div><h2 style="margin:3px 0">🗺️ Meteorologická mapa České republiky · 14 krajů</h2><p class="small" style="margin:3px 0">Předpověď, města a přímá měření ČHMÚ v jedné vektorové mapě bez externích mapových dlaždic.</p></div>
+  <div class="row" style="gap:7px"><a href="./pocasi-x5.html" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none">Otevřít aplikaci ↗</a><a href="./pocasi-x5.html?install=1" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border:1px solid #1684b6;border-radius:9px;background:#d8f2ff;color:#124765;font-weight:800;text-decoration:none">＋ Instalovat Počasí X-5</a></div>
+ </div>
+ <iframe id="x5WeatherMapFrame" title="Aplikace Počasí X-5 – responzivní mapa České republiky" data-src="./pocasi-x5.html?embed=1&v=android3" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1850px;min-height:1100px;border:1px solid #cbdfea;border-radius:12px;background:#eef5fa;margin-top:10px"></iframe>\n<script>(function(){const f=document.getElementById("x5WeatherMapFrame");if(!f)return;const vortexOnly=new URLSearchParams(location.search).get("vortex")==="only";if(!vortexOnly){f.src=f.dataset.src;window.addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==f.contentWindow||e.data?.type!=="X5_WEATHER_APP_HEIGHT")return;const h=Number(e.data.height);if(Number.isFinite(h)&&h>500&&h<12000)f.style.height=h+"px";});}})();</script>
+</section>
+<div class="below">
+ <section class="panel">
+  <h2>Vrstvy počasí</h2>
+  <div class="controls" id="layerControls">
+   <button data-layer="temperature" aria-pressed="true">🌡️ Teplota</button>
+   <button data-layer="precipitation" aria-pressed="false">🌧️ Déšť / sníh</button>
+   <button data-layer="wind" aria-pressed="true">💨 Proudění</button>
+   <button data-layer="cities" aria-pressed="true">📍 Města</button>
+   <button data-layer="stations" aria-pressed="true">📡 Stanice ČHMÚ</button>
+  </div>
+  <div class="station-freshness-legend" aria-label="Legenda aktuálnosti stanic"><span><i class="fresh-dot fresh"></i>Čerstvé · do 90 min</span><span><i class="fresh-dot delayed"></i>Opožděné · do 6 h</span><span><i class="fresh-dot stale"></i>Zastaralé · nad 6 h</span><span><i class="fresh-dot unknown"></i>Čas neznámý</span></div>
+  <div class="legend" id="legend"><span><i class="key" style="background:#2878c8"></i>mráz</span><span><i class="key" style="background:#42b8bd"></i>chladno</span><span><i class="key" style="background:#f3b44e"></i>teplo</span><span>Šipky ukazují směr proudění</span></div>
+  <section id="meteoOverview" aria-live="polite" style="margin-top:18px;padding-top:14px;border-top:1px solid #dce8ef">
+   <div class="kicker">X-5 · ŽIVÁ ANALÝZA DAT</div>
+   <h2 style="margin:3px 0 5px">🌦️ Meteorologický přehled ČR</h2>
+   <p class="small" id="meteoOverviewTime" style="margin:0 0 10px">Čekám na předpověď a měření ČHMÚ…</p>
+   <div class="meteo-overview-grid" id="meteoOverviewForecast">
+    <div class="meteo-stat"><span>Průměrná teplota</span><b>—</b></div>
+    <div class="meteo-stat"><span>Rozsah teplot</span><b>—</b></div>
+    <div class="meteo-stat"><span>Průměrný vítr</span><b>—</b></div>
+    <div class="meteo-stat"><span>Nejsilnější náraz</span><b>—</b></div>
+    <div class="meteo-stat"><span>Déšť očekáván</span><b>—</b></div>
+    <div class="meteo-stat"><span>Sněžení očekáváno</span><b>—</b></div>
+   </div>
+   <div class="meteo-station-summary">
+    <b>📡 Aktuálnost měření ČHMÚ</b>
+    <div class="meteo-overview-grid" id="meteoOverviewStations">
+     <div class="meteo-stat"><span>Čerstvá · do 90 min</span><b>—</b></div>
+     <div class="meteo-stat"><span>Opožděná · do 6 h</span><b>—</b></div>
+     <div class="meteo-stat"><span>Starší · nad 6 h</span><b>—</b></div>
+     <div class="meteo-stat"><span>Bez času</span><b>—</b></div>
+    </div>
+   </div>
+   <p class="small" id="meteoOverviewSource" style="margin:9px 0 0">Předpověď: čekám na data · Měření: čekám na archiv ČHMÚ.</p>
+  </section>
+  <style>
+   #meteoOverview .meteo-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+   #meteoOverview .meteo-stat{min-width:0;padding:9px 10px;border:1px solid #dce8ef;border-radius:10px;background:#f5f9fc}
+   #meteoOverview .meteo-stat span{display:block;font-size:11px;color:#647d8e;line-height:1.3}
+   #meteoOverview .meteo-stat b{display:block;margin-top:4px;font-size:18px;color:#1c4058;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+   #meteoOverview .meteo-station-summary{margin-top:12px;padding-top:10px;border-top:1px solid #e1eaf0;font-size:12px;color:#35576e}
+   #meteoOverview .meteo-station-summary .meteo-stat b{font-size:16px}
+   @media(max-width:760px){#meteoOverview .meteo-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+ </section>
+ <section class="panel">
+  <h2>Počasí ve vybraných městech</h2>
+  <div id="weatherSummary">Čekám na meteorologická data…</div>
+  <div id="stationSummary" class="small" style="margin-top:10px">Načítám měřicí stanice ČHMÚ…</div>
+  <div id="stationList" class="city-list"></div>
+  <div class="city-list" id="cityList"></div>
+ </section>
+</div>
+<section class="panel" id="analyticsPanel">
+ <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0">📈 Meteorologická analytika · 72 hodin</h2><p class="small" style="margin:4px 0 0">Hodinová předpověď pro vybrané město</p></div><div class="row small" style="gap:6px;flex-wrap:wrap"><label class="row small" for="analyticsPlace"><b>Město nebo obec v ČR</b><input id="analyticsPlace" type="search" placeholder="Zadej název, např. Teplice nebo Kadaň…" autocomplete="off" style="max-width:280px"></label><button type="button" id="analyticsSearch">🔎 Zobrazit grafy</button><label class="row small" for="analyticsComparePlace"><b>Porovnat s</b><input id="analyticsComparePlace" type="search" placeholder="Druhé město…" autocomplete="off" style="max-width:190px"></label><button type="button" id="analyticsCompareSearch">⚖️ Porovnat</button><button type="button" id="analyticsCompareClear" hidden>✕ Zrušit porovnání</button></div></div>
+ <div class="chart-grid"><div class="chart-card"><h3>🌡️ Teplota · °C</h3><div id="temperatureChart" role="img" aria-label="Graf teploty na 72 hodin">Čekám na data…</div></div><div class="chart-card"><h3>🌧️ Srážky · mm/h a cm/h</h3><div id="precipitationChart" role="img" aria-label="Graf deště a sněžení na 72 hodin">Čekám na data…</div></div><div class="chart-card"><h3>💨 Vítr · km/h</h3><div id="windChart" role="img" aria-label="Graf rychlosti větru na 72 hodin">Čekám na data…</div></div></div>
+ <p class="chart-note" id="analyticsTime">Grafy se aktualizují podle dostupné hodinové předpovědi a zvoleného času.</p>
+</section>
+
 <section class="panel" id="forecastTimelinePanel" aria-label="Časová osa meteorologické předpovědi">
  <h2 style="margin:0 0 8px">⏱️ Časová osa předpovědi</h2>
  <div class="timeline-controls">
