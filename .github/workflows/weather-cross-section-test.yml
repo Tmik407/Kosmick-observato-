@@ -1,0 +1,43 @@
+name: Test vertikálního řezu atmosféry X-5
+
+on:
+  pull_request:
+    paths:
+      - 'mapa-cr-3d.html'
+      - 'tests/weather-cross-section.test.cjs'
+      - '.github/workflows/weather-cross-section-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weather-cross-section:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Načíst repozitář
+        uses: actions/checkout@v5
+      - name: Nastavit Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Ověřit syntaxi vloženého JavaScriptu
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('mapa-cr-3d.html').read_text(encoding='utf-8')
+          count = 0
+          for index, match in enumerate(re.finditer(r"""<script\\b([^>]*)>(.*?)</script>""", source, re.I | re.S), 1):
+              attrs, body = match.groups()
+              if re.search(r"""type=["']text/plain["']""", attrs, re.I) or not body.strip():
+                  continue
+              Path(f'/tmp/weather-inline-{index}.js').write_text(body, encoding='utf-8')
+              count += 1
+          if not count:
+              raise SystemExit('Nebyl nalezen žádný aktivní vložený JavaScript.')
+          print(f'Kontroluji {count} bloků JavaScriptu.')
+          PY
+          for file in /tmp/weather-inline-*.js; do node --check "$file"; done
+      - name: Spustit testy vertikálního řezu
+        run: node --test tests/weather-cross-section.test.cjs
