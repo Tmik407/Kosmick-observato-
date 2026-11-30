@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081426"><meta name="description" content="Samostatný meteorologický profil globální atmosféry X-5 z modelu NOAA GFS."><title>Globální atmosféra X-5 · Kosmická observatoř</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fb;color:#172b40;font:15px Arial,sans-serif}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:clamp(24px,4vw,36px);margin:8px 0;color:#142b43}.sub,.small{color:#526b82;line-height:1.5}.tag{display:inline-block;border:1px solid #b7ccdf;border-radius:30px;padding:6px 10px;color:#17658c;font-size:12px}.panel{background:#fff;border:1px solid #d6e1eb;border-radius:15px;padding:16px;box-shadow:0 3px 12px #18344d0a}.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,a.btn{background:#e5f2fa;border:1px solid #9dbed3;color:#174b6a;padding:9px 12px;border-radius:8px;text-decoration:none;cursor:pointer;font-weight:bold}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.metric{background:#f5f9fc;border:1px solid #d7e3ed;border-radius:10px;padding:10px;color:#203b54}.metric b{display:block;color:#087eaf;font-size:20px;margin-top:5px}table th,table td{text-align:left}@media(max-width:560px){main{padding:10px}.panel{padding:12px}.metrics{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · METEOROLOGIE</div><h1>🌍 Globální atmosféra X-5</h1><p class="sub">Samostatný meteorologický modul. Není součástí stránky POLAR VORTEX 3D.</p>
+<div class="buttons" style="margin:12px 0"><a class="btn" href="./index.html">← Zpět do Kosmické observatoře</a><a class="btn" href="./polar-vortex-3d.html">POLAR VORTEX 3D →</a></div>
+<section class="panel wide" id="globalAtmosphereGfs" style="margin-top:14px;border-left:5px solid #1688bf">
+<h2>🌍 Globální atmosféra X-5 · nezávislá data NOAA GFS</h2>
+<p class="small">Samostatný datový panel mimo ECMWF polární vír. GFS poskytuje teplotu, relativní vlhkost, rychlost a směr větru a geopotenciální výšku na tlakových hladinách. Zobrazené body jsou reprezentativní profily, nikoli souvislá globální mapa.</p>
+<div class="buttons" style="margin:10px 0;align-items:center">
+<label for="x5GfsRegion" style="font-weight:700">Oblast:</label>
+<select id="x5GfsRegion" style="padding:9px;border:1px solid #9dbed3;border-radius:8px;background:#f5f9fc;color:#174b6a;font-weight:700">
+<option value="arctic">Arktida · 80° s. š.</option><option value="europe">Střední Evropa · 50° s. š.</option><option value="tropics">Tropy · rovník</option><option value="antarctic">Antarktida · 70° j. š.</option>
+</select>
+<button type="button" id="x5GfsRefresh">↻ Obnovit GFS data</button>
+</div>
+<div class="metrics">
+<div class="metric">Model<b id="x5GfsModel">NOAA GFS</b></div>
+<div class="metric">Poslední platnost<b id="x5GfsValid">Načítám…</b></div>
+<div class="metric">Stav zdroje<b id="x5GfsStatus">Připojuji…</b></div>
+<div class="metric">Tlakové hladiny<b>850 · 500 · 200 · 50 · 10 hPa</b></div>
+</div>
+<div style="overflow-x:auto;margin-top:12px">
+<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:620px">
+<thead><tr style="text-align:left;background:#edf4fa"><th style="padding:9px">Hladina</th><th style="padding:9px">Výška přibl.</th><th style="padding:9px">Teplota</th><th style="padding:9px">Vlhkost</th><th style="padding:9px">Vítr</th><th style="padding:9px">Geopotenciál</th></tr></thead>
+<tbody id="x5GfsRows"><tr><td colspan="6" style="padding:12px">Načítám profil atmosféry z GFS…</td></tr></tbody>
+</table></div>
+<p class="small" id="x5GfsFoot">Zdroj: NOAA GFS prostřednictvím Open-Meteo GFS API. Čas UTC. Modelová data, nikoli přímé měření.</p>
+<div class="buttons"><a class="btn" href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Dokumentace GFS API</a><a class="btn" href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA · Global Forecast System</a></div>
+</section>
+
+<p class="small">Tento modul používá nezávislý modelový zdroj GFS. Data ECMWF polárního víru zůstávají na samostatné stránce POLAR VORTEX 3D.</p>
+</main><script>
+(function(){
+ const levels=[{p:850,z:'≈ 1,5 km'},{p:500,z:'≈ 5,6 km'},{p:200,z:'≈ 11,8 km'},{p:50,z:'≈ 19,3 km'},{p:10,z:'≈ 26 km'}];
+ const regions={arctic:{name:'Arktida',lat:80,lon:0},europe:{name:'Střední Evropa',lat:50,lon:15},tropics:{name:'Tropy',lat:0,lon:0},antarctic:{name:'Antarktida',lat:-70,lon:0}};
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function fmt(v,d=1){return Number.isFinite(Number(v))?Number(v).toFixed(d).replace('.',','):'—';}
+ async function load(){
+  const region=regions[$('x5GfsRegion').value]||regions.arctic;
+  $('x5GfsStatus').textContent='Načítám…';$('x5GfsValid').textContent='—';
+  $('x5GfsRows').innerHTML='<tr><td colspan="6" style="padding:12px">Načítám data NOAA GFS…</td></tr>';
+  const vars=levels.flatMap(({p})=>['temperature','relative_humidity','wind_speed','wind_direction','geopotential_height'].map(v=>v+'_'+p+'hPa'));
+  const url=new URL('https://api.open-meteo.com/v1/gfs');
+  url.search=new URLSearchParams({latitude:String(region.lat),longitude:String(region.lon),hourly:vars.join(','),forecast_days:'2',timezone:'UTC',wind_speed_unit:'ms'}).toString();
+  try{
+   const response=await fetch(url.toString(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const data=await response.json();
+   if(!data.hourly||!Array.isArray(data.hourly.time)||!data.hourly.time.length)throw new Error('GFS nevrátil hodinová data');
+   const h=data.hourly,idx=0;
+   const rows=levels.map(({p,z})=>{
+    const get=k=>h[k+'_'+p+'hPa']?.[idx];
+    const t=get('temperature'),rh=get('relative_humidity'),ws=get('wind_speed'),wd=get('wind_direction'),gh=get('geopotential_height');
+    return '<tr style="border-top:1px solid #d7e3ed"><td style="padding:9px"><b>'+p+' hPa</b></td><td style="padding:9px">'+z+'</td><td style="padding:9px">'+fmt(t)+' °C</td><td style="padding:9px">'+fmt(rh,0)+' %</td><td style="padding:9px">'+fmt(ws)+' m/s · '+fmt(wd,0)+'°</td><td style="padding:9px">'+fmt(gh,0)+' m</td></tr>';
+   }).join('');
+   $('x5GfsRows').innerHTML=rows;
+   $('x5GfsValid').textContent=String(h.time[idx]).replace('T',' ')+' UTC';
+   $('x5GfsStatus').textContent='Data přijata ✓';
+   $('x5GfsFoot').textContent='Oblast: '+region.name+' ('+region.lat+'°, '+region.lon+'°) · model GFS · platnost '+h.time[idx]+' UTC. Zdroj: NOAA GFS přes Open-Meteo. Výška hladin je orientační; přesnější hodnotu udává geopotenciální výška. Nejde o přímé měření.';
+  }catch(err){
+   $('x5GfsStatus').textContent='Zdroj nedostupný';
+   $('x5GfsRows').innerHTML='<tr><td colspan="6" style="padding:12px;color:#9b3b32">Data se nepodařilo načíst: '+esc(err.message)+'. Zkus obnovit panel později.</td></tr>';
+   $('x5GfsFoot').textContent='Samostatný zdroj NOAA GFS přes Open-Meteo API. Ostatní části 3D modelu nejsou touto chybou ovlivněny.';
+  }
+ }
+ $('x5GfsRefresh').addEventListener('click',load);
+ $('x5GfsRegion').addEventListener('change',load);
+ load();
+})();
+</script>
+</body></html>
