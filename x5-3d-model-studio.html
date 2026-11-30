@@ -33,26 +33,19 @@ function cameraUpdate(){camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,M
 cameraUpdate();
 function clearRoot(){for(const o of [...root.children]){root.remove(o);o.traverse?.(n=>{n.geometry?.dispose?.();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.dispose?.())})}}
 function extractGeometry(data){const features=data.type==='FeatureCollection'?data.features:[data.type==='Feature' ? data : {type:'Feature',properties:{name:'Vlastní polygon'},geometry:data}];const f=features.find(x=>/czech|čes|czechia|czech republic/i.test(JSON.stringify(x.properties||{})))||features[0];if(!f?.geometry)throw Error('V GeoJSON nebyl nalezen polygon.');const g=f.geometry;let polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:null;if(!polys)throw Error('Podporován je Polygon nebo MultiPolygon.');return {polys,name:f.properties?.name||f.properties?.ADMIN||'Vlastní území'};}
-function simplifyGeoRing(ring,project,epsilon=0.018,maxPoints=700){
+function simplifyGeoRing(ring,project,epsilon=0.035,maxPoints=120){
   if(!Array.isArray(ring)||ring.length<4)return ring||[];
   const closed=ring[0][0]===ring[ring.length-1][0]&&ring[0][1]===ring[ring.length-1][1];
   const src=closed?ring.slice(0,-1):ring.slice();
   if(src.length<=maxPoints)return closed?[...src,src[0]]:src;
-  const pts=src.map(c=>project(c));const keep=new Uint8Array(src.length);keep[0]=1;keep[src.length-1]=1;
-  const stack=[[0,src.length-1]],eps2=epsilon*epsilon;
-  while(stack.length){const pair=stack.pop(),a=pair[0],b=pair[1];let best=eps2,index=-1;
-    const ax=pts[a].x,ay=pts[a].y,bx=pts[b].x,by=pts[b].y,dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
-    for(let i=a+1;i<b;i++){let t=len?((pts[i].x-ax)*dx+(pts[i].y-ay)*dy)/len:0;t=Math.max(0,Math.min(1,t));const ex=pts[i].x-(ax+t*dx),ey=pts[i].y-(ay+t*dy),d=ex*ex+ey*ey;if(d>best){best=d;index=i}}
-    if(index>=0){keep[index]=1;stack.push([a,index],[index,b])}
-  }
-  let out=src.filter((p,i)=>keep[i]);
-  if(out.length>maxPoints){const reduced=[];const step=out.length/maxPoints;for(let i=0;i<maxPoints;i++)reduced.push(out[Math.floor(i*step)]);out=reduced}
-  if(out.length<3)out=src.filter((p,i)=>i%Math.max(1,Math.floor(src.length/maxPoints))===0);
+  // Hard cap: Three.js polygon triangulation can overflow on very dense country border rings.
+  const out=[];const step=src.length/maxPoints;
+  for(let i=0;i<maxPoints;i++)out.push(src[Math.floor(i*step)]);
   return closed?[...out,out[0]]:out;
 }
 function addGeoJSON(data){lastGeoData=data;clearRoot();const {polys,name}=extractGeometry(data);const all=polys.flatMap(p=>p[0]);const lons=all.map(p=>p[0]),lats=all.map(p=>p[1]);const minLon=Math.min(...lons),maxLon=Math.max(...lons),minLat=Math.min(...lats),maxLat=Math.max(...lats);const cx=(minLon+maxLon)/2,cy=(minLat+maxLat)/2;const sx=8.7/(maxLon-minLon),sz=6.2/(maxLat-minLat);
 const project=([lon,lat])=>new THREE.Vector2((lon-cx)*sx,-(lat-cy)*sz);
-let shapes=[];let simplifiedVertices=0;for(const poly of polys){const outer=simplifyGeoRing(poly[0],project);if(outer.length<4)continue;const shape=new THREE.Shape();outer.forEach((p,i)=>{const v=project(p);if(!i)shape.moveTo(v.x,v.y);else shape.lineTo(v.x,v.y)});shape.closePath();simplifiedVertices+=outer.length;for(const hole of poly.slice(1)){const cleanHole=simplifyGeoRing(hole,project,.018,300);if(cleanHole.length<4)continue;const path=new THREE.Path();cleanHole.forEach((p,i)=>{const v=project(p);if(!i)path.moveTo(v.x,v.y);else path.lineTo(v.x,v.y)});path.closePath();shape.holes.push(path);simplifiedVertices+=cleanHole.length}shapes.push(shape)}
+let shapes=[];let simplifiedVertices=0;for(const poly of polys){const outer=simplifyGeoRing(poly[0],project,.035,120);if(outer.length<4)continue;const shape=new THREE.Shape();outer.forEach((p,i)=>{const v=project(p);if(!i)shape.moveTo(v.x,v.y);else shape.lineTo(v.x,v.y)});shape.closePath();simplifiedVertices+=outer.length;for(const hole of poly.slice(1)){const cleanHole=simplifyGeoRing(hole,project,.05,60);if(cleanHole.length<4)continue;const path=new THREE.Path();cleanHole.forEach((p,i)=>{const v=project(p);if(!i)path.moveTo(v.x,v.y);else path.lineTo(v.x,v.y)});path.closePath();shape.holes.push(path);simplifiedVertices+=cleanHole.length}shapes.push(shape)}
 if(!shapes.length)throw Error('Polygon nemá platný obrys.');
 const depth=Number(document.getElementById('height').value);geoDepth=depth;geoProject=project;
 const extruded=new THREE.ExtrudeGeometry(shapes,{depth,bevelEnabled:false,steps:1,curveSegments:1});
