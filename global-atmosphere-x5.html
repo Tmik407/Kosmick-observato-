@@ -8,9 +8,9 @@
 
 <section class="panel" id="x5Atmosphere3D" style="margin:14px 0;border-top:5px solid #1688bf">
  <h2>🌐 Atmosféra X-5 · interaktivní 3D globus</h2>
- <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením, přibližuj posuvníkem a zapínej výškové vrstvy. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru.</p>
+ <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru.</p>
  <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
-  <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:pan-y"></canvas>
+  <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
   <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · atmosférické vrstvy</div>
  </div>
@@ -137,6 +137,13 @@
   const earth=ctx.createRadialGradient(w/2-R*.32,h/2-R*.42,R*.04,w/2,h/2,R);
   earth.addColorStop(0,'#5aa8b2');earth.addColorStop(.55,'#1c718e');earth.addColorStop(1,'#0a2945');
   ctx.fillStyle=earth;spherePath(R);ctx.fill();
+  // Jemné osvětlení denní a noční polokoule pro prostorový dojem.
+  ctx.save();spherePath(R);ctx.clip();
+  const terminator=ctx.createLinearGradient(w/2-R,h/2,w/2+R,h/2);
+  terminator.addColorStop(0,'rgba(2,12,28,.48)');terminator.addColorStop(.42,'rgba(2,12,28,.08)');
+  terminator.addColorStop(.62,'rgba(255,244,205,.035)');terminator.addColorStop(1,'rgba(255,255,255,.12)');
+  ctx.fillStyle=terminator;ctx.fillRect(w/2-R,h/2-R,2*R,2*R);
+  ctx.restore();
   ctx.save();spherePath(R);ctx.clip();
   // Latitude/longitude grid.
   ctx.strokeStyle='rgba(204,235,247,.25)';ctx.lineWidth=1;
@@ -178,11 +185,13 @@
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));});
  canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ canvas.addEventListener('keydown',e=>{const step=.12;if(e.key==='ArrowLeft')yaw-=step;else if(e.key==='ArrowRight')yaw+=step;else if(e.key==='ArrowUp')pitch=Math.max(-1.15,pitch-step);else if(e.key==='ArrowDown')pitch=Math.min(1.15,pitch+step);else return;e.preventDefault();});
+ if('ResizeObserver' in window){new ResizeObserver(resize).observe(canvas);}else{window.addEventListener('resize',resize);}
  $('x5AtmoPlay').addEventListener('click',()=>{playing=!playing;$('x5AtmoPlay').textContent=playing?'⏸ Pozastavit animaci':'▶ Spustit animaci';$('x5AtmoPlay').setAttribute('aria-pressed',String(playing));});
  $('x5AtmoReset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;$('x5AtmoZoom').value='1';});
  $('x5AtmoZoom').addEventListener('input',e=>zoom=Number(e.target.value));
  document.querySelectorAll('[data-atmo-layer]').forEach(x=>x.addEventListener('change',draw));
- window.addEventListener('resize',resize);resize();requestAnimationFrame(tick);
+ resize();requestAnimationFrame(tick);
 })();
 </script>
 
