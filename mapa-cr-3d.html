@@ -242,17 +242,6 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>0</span><span>500</span><span>1 000</span><span>1 500+</span></div>
   </div>
  </div>
-<section id="weatherVortexVerticalSection" aria-label="Vertikální řez atmosférou nad Českou republikou" style="margin-top:12px;padding:13px;border:1px solid #b8d5e3;border-radius:13px;background:linear-gradient(145deg,#f8fcff,#eaf4fa);color:#17394d">
- <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
- <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
- <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
- <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Přízemní teplota je hodnota ve 2 m, vítr v 10 m; výška přízemního bodu vychází z nadmořské výšky modelového bodu. Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
-</section>
-<div id="weatherVortexCityForecast" aria-live="polite" style="display:none;margin-top:10px;padding:12px 14px;border:1px solid #b8d5e3;border-radius:12px;background:linear-gradient(135deg,#f5fbff,#eaf5fa);color:#17394d;white-space:pre-line;line-height:1.55;font-size:13px;overflow-wrap:anywhere"></div>
-<p class="small" style="margin:8px 0 0">Ovládání modelu: dvěma prsty otáčej a přibližuj, tažením myší otáčej. Jedním prstem můžeš stránku normálně posouvat.</p>
- <p class="small" style="margin:8px 0 0">Proudění je schematicky vizualizováno podle aktuálně načtených meteorologických dat. Tvar víru a reliéfní plocha nejsou samostatným měřením ani výstražným modelem.</p>
- <p class="small" style="margin:6px 0 0">Schematická oblačnost je pouze ilustrační vrstva pro zobrazení 3D mraků; nepředstavuje předpověď ani naměřenou oblačnost. Mraky jsou rozděleny do nízké, střední a vysoké výškové hladiny s odlišnou průhledností a rychlostí pohybu.</p>
-</section>
 <section class="panel" id="forecastTimelinePanel" aria-label="Časová osa meteorologické předpovědi">
  <h2 style="margin:0 0 8px">⏱️ Časová osa předpovědi</h2>
  <div class="timeline-controls">
@@ -265,6 +254,29 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
  <p class="small" id="validTime">Čas platnosti bude uveden po načtení dat.</p>
  <p class="small" id="precipTest" aria-live="polite">Posuň časovou osu a sleduj změny počasí na mapě a v navazujícím 3D modelu.</p>
 </section>
+<section class="panel" id="x5FlowControlPanel" aria-label="Ovládání proudění atmosféry" style="margin-top:10px">
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <b style="font-size:14px;color:#244e64">🌬️ Proudění atmosféry X-5</b>
+  <button type="button" data-x5-flow-action="toggle" aria-pressed="false">Ⅱ Pauza</button>
+  <span class="small">Rychlost:</span>
+  <button type="button" data-x5-flow-speed="0.65">Pomalu</button>
+  <button type="button" data-x5-flow-speed="1" aria-pressed="true">Normálně</button>
+  <button type="button" data-x5-flow-speed="1.6">Rychle</button>
+ </div>
+ <p class="small" style="margin:7px 0 0">Ovládání animace ve vertikálním řezu níže. Změna času předpovědi aktualizuje meteorologické proudění.</p>
+</section>
+<section id="weatherVortexVerticalSection" aria-label="Vertikální řez atmosférou nad Českou republikou" style="margin-top:12px;padding:13px;border:1px solid #b8d5e3;border-radius:13px;background:linear-gradient(145deg,#f8fcff,#eaf4fa);color:#17394d">
+ <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0;font-size:17px">🌬️ Vertikální řez atmosférou X-5</h3><p style="margin:4px 0 0;font-size:12px;color:#526f82">Západ → východ · vybraný čas synchronizovaný s časovou osou předpovědi</p></div><span id="weatherVortexSectionStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:700;color:#31566d">Čekám na data…</span></div>
+ <div id="weatherVortexSectionChart" style="width:100%;margin-top:8px;overflow:hidden"><div style="padding:24px 8px;text-align:center;color:#60798b;font-size:13px">Vertikální profil se zobrazí po načtení meteorologických dat.</div></div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d"><span>● Teplota v °C</span><span>➜ Vodorovná složka větru</span><span>↗ Směr větru ve stupních</span></div>
+ <p style="margin:8px 0 0;font-size:11px;line-height:1.45;color:#60798b">Přízemní teplota je hodnota ve 2 m, vítr v 10 m; výška přízemního bodu vychází z nadmořské výšky modelového bodu. Hladiny 850 a 700 hPa jsou tlakové plochy; jejich výška se mění podle počasí. Pokud model neposkytne teplotu, vítr nebo geopotenciální výšku, příslušná hodnota zůstane označena jako nedostupná. Řez je interpolovaný z předpovědních bodů, nikoli přímé radiosondážní měření.</p>
+</section>
+<div id="weatherVortexCityForecast" aria-live="polite" style="display:none;margin-top:10px;padding:12px 14px;border:1px solid #b8d5e3;border-radius:12px;background:linear-gradient(135deg,#f5fbff,#eaf5fa);color:#17394d;white-space:pre-line;line-height:1.55;font-size:13px;overflow-wrap:anywhere"></div>
+<p class="small" style="margin:8px 0 0">Ovládání modelu: dvěma prsty otáčej a přibližuj, tažením myší otáčej. Jedním prstem můžeš stránku normálně posouvat.</p>
+ <p class="small" style="margin:8px 0 0">Proudění je schematicky vizualizováno podle aktuálně načtených meteorologických dat. Tvar víru a reliéfní plocha nejsou samostatným měřením ani výstražným modelem.</p>
+ <p class="small" style="margin:6px 0 0">Schematická oblačnost je pouze ilustrační vrstva pro zobrazení 3D mraků; nepředstavuje předpověď ani naměřenou oblačnost. Mraky jsou rozděleny do nízké, střední a vysoké výškové hladiny s odlišnou průhledností a rychlostí pohybu.</p>
+</section>
+
 </main>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script>
@@ -648,36 +660,11 @@ function renderAtmosphericCrossSection(features){
   return '<div style="flex:1 1 190px;padding:8px 10px;border:1px solid #d6e4eb;border-radius:8px;background:#fff"><b style="font-size:12px;color:#31566d">'+pair.name+'</b><div style="margin-top:4px;font-size:12px">Průměrný pokles: <b>'+(avg===null?"nedostupný":avg.toFixed(1)+" °C/km")+'</b></div><div style="font-size:11px;color:#60798b">Rozsah bodů: '+(rates.length?Math.min(...rates).toFixed(1)+" až "+Math.max(...rates).toFixed(1)+" °C/km":"nedostupný")+' · '+rates.length+'/'+points.length+' bodů</div></div>';
  }).join("");
  const thermalAnalysis='<section style="margin-top:10px;padding:10px;background:#f8fbfd;border:1px solid #d6e4eb;border-radius:9px"><b style="font-size:13px;color:#244e64">Teplotní analýza atmosféry X-5</b><div style="margin:5px 0 8px;font-size:11px;color:#60798b">Barevné pásy ukazují teplotu v jednotlivých profilových bodech. Šrafování označuje chybějící hodnoty.</div>'+heatRows+'<div style="display:flex;justify-content:space-between;font-size:10px;color:#60798b;margin:2px 0 8px"><span>Chladnější</span><span>Teplejší</span></div><div style="display:flex;gap:7px;flex-wrap:wrap">'+gradients+'</div><div style="font-size:10px;color:#60798b;margin-top:7px">Teplotní gradient je vypočten z rozdílu teplot a geopotenciálních výšek mezi sousedními hladinami; nejde o přímé měření.</div></section>';
- box.innerHTML='<div class="x5-flow-controls" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 9px;padding:8px;background:#fff;border:1px solid #d6e4eb;border-radius:9px"><b style="font-size:12px;color:#31566d;margin-right:3px">Proudění:</b><button type="button" data-x5-flow-action="toggle" aria-pressed="false" style="border:1px solid #9bbdce;border-radius:7px;padding:7px 12px;background:#eaf6fb;color:#174e68;font-weight:700">❚❚ Pauza</button><span style="font-size:11px;color:#526f82">Rychlost:</span><button type="button" data-x5-flow-speed="0.65" style="border:1px solid #b8cbd5;border-radius:7px;padding:7px 10px;background:#f4f8fa;color:#31566d">Pomalu</button><button type="button" data-x5-flow-speed="1" style="border:1px solid #2e86a8;border-radius:7px;padding:7px 10px;background:#e4f4fa;color:#174e68;font-weight:700">Normálně</button><button type="button" data-x5-flow-speed="1.6" style="border:1px solid #b8cbd5;border-radius:7px;padding:7px 10px;background:#f4f8fa;color:#31566d">Rychle</button></div>'+svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div>'+thermalAnalysis+'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Animovaná čárkovaná šipka = směr proudění</span><span>Rychlost animace lze nastavit výše</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
+ box.innerHTML=svg+'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#31566d">'+cards+'</div>'+thermalAnalysis+'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#526f82"><span>● Barva bodu = teplota</span><span>➜ Animovaná čárkovaná šipka = směr proudění</span><span>Rychlost animace se nastavuje ovládáním nad profilem</span><span>Číslo u šipky = rychlost větru</span><span>Výška tlakových hladin vychází z geopotenciálu</span></div>';
  const profileSvg=box.querySelector(".x5-profile-svg");
- const controls=box.querySelector(".x5-flow-controls");
- if(profileSvg&&controls){
-  profileSvg.style.setProperty("--x5-speed","1");
-  if(!box.dataset.x5FlowControlsBound){
-   box.dataset.x5FlowControlsBound="1";
-   box.addEventListener("click",event=>{
-    const toggle=event.target.closest("[data-x5-flow-action='toggle']");
-    const speedButton=event.target.closest("[data-x5-flow-speed]");
-    const svgEl=box.querySelector(".x5-profile-svg");
-    if(!svgEl)return;
-    if(toggle){
-     const paused=svgEl.classList.toggle("x5-paused");
-     toggle.textContent=paused?"▶ Pokračovat":"❚❚ Pauza";
-     toggle.setAttribute("aria-pressed",paused?"true":"false");
-    }
-    if(speedButton){
-     const speed=Number(speedButton.dataset.x5FlowSpeed);
-     if(!Number.isFinite(speed)||speed<=0)return;
-     svgEl.style.setProperty("--x5-speed",String(speed));
-     box.querySelectorAll("[data-x5-flow-speed]").forEach(btn=>{
-      const active=btn===speedButton;
-      btn.style.background=active?"#e4f4fa":"#f4f8fa";
-      btn.style.borderColor=active?"#2e86a8":"#b8cbd5";
-      btn.style.fontWeight=active?"700":"400";
-     });
-    }
-   });
-  }
+ if(profileSvg){
+  profileSvg.style.setProperty("--x5-speed",String(window.__x5WindSpeed||1));
+  profileSvg.classList.toggle("x5-paused",!!window.__x5WindPaused);
  }
  if(statusEl)statusEl.textContent=points.length+" profilových bodů · "+availableLevels+"/3 hladiny s teplotou · řez "+Math.min(...points.map(q=>q.lat)).toFixed(2)+"–"+Math.max(...points.map(q=>q.lat)).toFixed(2)+"° N";
 }
@@ -1099,6 +1086,30 @@ function loadWeather(force=false,retry=false){
 $("forecastHour").addEventListener("change",e=>{stopForecastPlayback();state.hour=+e.target.value;applyHour()});
 $("forecastTimeline").addEventListener("input",e=>{stopForecastPlayback();state.hour=+e.target.value;$("forecastHour").value=String(state.hour);applyHour()});
 $("forecastPlay").addEventListener("click",()=>{if(forecastPlaybackTimer)stopForecastPlayback();else startForecastPlayback();});
+const x5FlowPanel=$("x5FlowControlPanel");
+if(x5FlowPanel&&!x5FlowPanel.dataset.bound){
+ x5FlowPanel.dataset.bound="1";
+ x5FlowPanel.addEventListener("click",event=>{
+  const toggle=event.target.closest("[data-x5-flow-action='toggle']");
+  const speedButton=event.target.closest("[data-x5-flow-speed]");
+  if(toggle){
+   window.__x5WindPaused=!window.__x5WindPaused;
+   toggle.textContent=window.__x5WindPaused?"▶ Pokračovat":"Ⅱ Pauza";
+   toggle.setAttribute("aria-pressed",String(!!window.__x5WindPaused));
+   document.querySelectorAll(".x5-profile-svg").forEach(svg=>svg.classList.toggle("x5-paused",!!window.__x5WindPaused));
+  }
+  if(speedButton){
+   const speed=Number(speedButton.dataset.x5FlowSpeed);
+   if(!Number.isFinite(speed)||speed<=0)return;
+   window.__x5WindSpeed=speed;
+   document.querySelectorAll(".x5-profile-svg").forEach(svg=>svg.style.setProperty("--x5-speed",String(speed)));
+   x5FlowPanel.querySelectorAll("[data-x5-flow-speed]").forEach(button=>button.setAttribute("aria-pressed",String(button===speedButton)));
+  }
+ });
+}
+window.__x5WindSpeed=window.__x5WindSpeed||1;
+window.__x5WindPaused=!!window.__x5WindPaused;
+
 $("refresh").addEventListener("click",()=>loadWeather(true));
 function syncVectorMap(extra={}){
  const frame=document.getElementById("x5WeatherMapFrame");if(!frame?.contentWindow)return;
