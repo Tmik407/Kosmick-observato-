@@ -1695,7 +1695,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
    windLines.length=0;
    particles.forEach(p=>{scene.remove(p.mesh);p.mesh.geometry?.dispose();if(Array.isArray(p.mesh.material))p.mesh.material.forEach(m=>m.dispose());else p.mesh.material?.dispose();if(p.trailLine){scene.remove(p.trailLine);p.trailLine.geometry?.dispose();p.trailLine.material?.dispose()}});
    particles.length=0;
-   const windLineCount=lowPower?18:32,windArrowGeo=new THREE.ConeGeometry(.09,.34,8);
+   const windLineCount=lowPower?18:32,windArrowGeo=new THREE.ConeGeometry(.12,.42,8);
    const windSpeedColor=value=>value<10?0x3b9cff:value<25?0x25d5d0:value<40?0xffd34e:0xff873d;
    for(let n=0;n<windLineCount;n++){
     let x=-3.15+(n%6)*1.26,z=-3.05+Math.floor(n/6)*1.02,pts=[];
@@ -1706,7 +1706,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
      if(!insideCzech(x,z))break;
      const v=localWindAt(x,z),bend=Math.sin((x+z+n)*.8)*.018;
      speedTotal+=Math.max(0,v.speed||0);speedSamples++;
-     pts.push(new THREE.Vector3(x,.18+(v.height||0)+Math.min(1.35,v.speed/65),z));
+     pts.push(new THREE.Vector3(x,terrainHeightAt(x,z)+.42+(v.height||0)+Math.min(.85,v.speed/90),z));
      const nx=x+v.dx*.075+bend,nz=z+v.dz*.075-bend;
      if(!insideCzech(nx,nz))break;
      x=nx;z=nz;
@@ -1718,16 +1718,16 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     for(let k=1;k<pts.length;k++)curve.add(new THREE.LineCurve3(pts[k-1],pts[k]));
     const lineGeo=new THREE.BufferGeometry().setFromPoints(pts);
     const meanWind=speedSamples?speedTotal/speedSamples:0,flowColor=windSpeedColor(meanWind);
-    const line=new THREE.Line(lineGeo,new THREE.LineDashedMaterial({color:flowColor,transparent:true,opacity:1,dashSize:.30,gapSize:.075,depthTest:false,depthWrite:false}));
-    line.computeLineDistances();line.userData.meanWind=meanWind;line.renderOrder=26;streamGroup.add(line);windLines.push(line);
+    const line=new THREE.Line(lineGeo,new THREE.LineDashedMaterial({color:flowColor,transparent:true,opacity:1,dashSize:.38,gapSize:.055,depthTest:false,depthWrite:false,toneMapped:false}));
+    line.computeLineDistances();line.userData.meanWind=meanWind;line.renderOrder=80;streamGroup.add(line);windLines.push(line);
     // Proudnicové značky se vykreslí nad schematickou oblačností; krátká světelná stopa zvýrazní směr.
     for(let bead=0;bead<(lowPower?2:3);bead++){
      const dot=new THREE.Mesh(windArrowGeo,new THREE.MeshBasicMaterial({color:flowColor,transparent:true,opacity:1,toneMapped:false,depthTest:false,depthWrite:false}));
-     dot.renderOrder=30;
+     dot.renderOrder=82;
      const trailGeo=new THREE.BufferGeometry();
      trailGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
      const trailLine=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:flowColor,transparent:true,opacity:.98,depthTest:false,depthWrite:false,toneMapped:false}));
-     trailLine.renderOrder=29;
+     trailLine.renderOrder=81;
      scene.add(trailLine,dot);particles.push({mesh:dot,trailLine,curve,phase:(n/windLineCount+bead/(lowPower?2:3))%1,meanWind});
     }
    }
