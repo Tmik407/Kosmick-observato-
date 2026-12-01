@@ -12,6 +12,7 @@
  <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
   <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
+  <div id="x5AtmoGeoStatus" style="position:absolute;left:10px;top:42px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px">Geografie: načítám data…</div>
   <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · atmosférické vrstvy</div>
  </div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
@@ -104,21 +105,35 @@
 
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js" onerror="document.getElementById('x5AtmosphereStatus').textContent='D3 Geo není dostupné · použiji záložní vykreslení';"></script>
 <script>
-fetch('data/ne_110m_land.geojson',{cache:'no-cache'})
- .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
- .then(geojson=>{
-  if(!geojson||!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Neplatná geografická data');
+(async function(){
+ const status=document.getElementById('x5AtmoGeoStatus');
+ const localFallback='data/ne_110m_land.geojson';
+ try{
+  let response,geojson,resolution='50m';
+  try{
+   response=await fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',{cache:'force-cache'});
+   if(!response.ok)throw new Error('Natural Earth 50m HTTP '+response.status);
+   geojson=await response.json();
+   if(!geojson||!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Neplatná data 50m');
+  }catch(primaryError){
+   console.warn('Natural Earth 50m není dostupné, použiji lokální 110m data:',primaryError);
+   response=await fetch(localFallback,{cache:'force-cache'});
+   if(!response.ok)throw new Error('Záložní Natural Earth 110m HTTP '+response.status);
+   geojson=await response.json();resolution='110m · záložní';
+   if(!geojson||!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Neplatná záložní geografická data');
+  }
   window.x5NaturalEarthLand=geojson;
+  window.x5NaturalEarthResolution=resolution;
+  if(status)status.textContent='Pobřeží: Natural Earth 1:'+resolution+' · '+geojson.features.length+' prvků';
   fetch('data/ne_110m_elevation_points.geojson',{cache:'force-cache'})
-   .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
+   .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
    .then(points=>{window.x5ElevationPoints=points;})
    .catch(error=>console.warn('Výškové body nejsou dostupné:',error));
- })
- .catch(error=>{
-  const status=document.getElementById('x5AtmosphereStatus');
-  if(status)status.textContent='Chyba načtení Natural Earth · '+error.message;
+ }catch(error){
+  if(status)status.textContent='Geografická data nejsou dostupná · '+error.message;
   console.error('Atmosféra X-5: GeoJSON',error);
- });
+ }
+})();
 </script>
 
 <script>
@@ -169,7 +184,7 @@ fetch('data/ne_110m_land.geojson',{cache:'no-cache'})
   ctx.strokeStyle='rgba(204,235,247,.25)';ctx.lineWidth=1;
   for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();for(let lon=-180;lon<=180;lon+=3){const p=project(lat,lon);if(lon===-180)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
   for(let lon=-180;lon<180;lon+=30){ctx.beginPath();for(let lat=-89;lat<=89;lat+=3){const p=project(lat,lon);if(lat===-89)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
-  // Pobřeží z geografických dat Natural Earth 1:110m, vykreslená ortografickou projekcí.
+  // Pobřeží z geografických dat Natural Earth 1:50m (záložně lokální 1:110m), vykreslená ortografickou projekcí.
   let geographyDrawn=false;
   if(window.d3&&window.x5NaturalEarthLand){
    try{
