@@ -199,6 +199,26 @@
      const fill=lat>62?'#b9cbb0':lat>35?'#8eae83':lat>12?'#739d70':lat>-12?'#669b78':lat>-38?'#88aa7b':'#b4c6a0';
      ctx.beginPath();path(feature);ctx.fillStyle=fill;ctx.fill();
     });
+    // Orientační topografické stínování kolem skutečných výškových bodů Natural Earth.
+    // Nejde o rastrový digitální model terénu; rozsah stínování je pouze ilustrativní.
+    if(window.x5ElevationPoints&&Array.isArray(window.x5ElevationPoints.features)){
+     window.x5ElevationPoints.features.forEach(feature=>{
+      const props=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;
+      if(!coords||!['mountain','volcano','depression'].includes(props.featurecla))return;
+      const p=project(coords[1],coords[0]);if(p.z<=0)return;
+      const elevation=Number(props.elevation)||0;
+      const strength=Math.max(0,Math.min(1,elevation/9000));
+      const radius=Math.max(5,Math.min(22,R*(.018+strength*.025)));
+      const shade=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,radius);
+      if(props.featurecla==='depression'){
+       shade.addColorStop(0,'rgba(40,105,145,.48)');shade.addColorStop(1,'rgba(40,105,145,0)');
+      }else{
+       shade.addColorStop(0,'rgba(246,229,176,'+(0.22+strength*.24)+')');
+       shade.addColorStop(.42,'rgba(177,160,119,.20)');shade.addColorStop(1,'rgba(177,160,119,0)');
+      }
+      ctx.fillStyle=shade;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();
+     });
+    }
     ctx.strokeStyle='rgba(220,242,211,.96)';ctx.lineWidth=1.05;
     ctx.beginPath();path(window.x5NaturalEarthLand);ctx.stroke();
     geographyDrawn=true;
