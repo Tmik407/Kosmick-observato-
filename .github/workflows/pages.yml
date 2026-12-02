@@ -78,6 +78,8 @@ jobs:
         with:
           path: _site
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Počkat na zpřístupnění artefaktu
+        run: sleep 15
       - name: Publikovat web
         id: deployment
         uses: actions/deploy-pages@v5
