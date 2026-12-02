@@ -68,6 +68,7 @@ const seriesCount=new Set(visible.map(x=>x.source+' · '+x.key)).size;
 $('chartInfo').textContent=visible.length+' vzorků · '+seriesCount+' samostatných řad · zobrazeno nejvýše 500 řádků v tabulce';$('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();
 }
 function draw(){const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';if(!visible.length){ctx.fillStyle='#a9b9ce';ctx.fillText('Pro zvolený výběr nejsou dostupné číselné hodnoty.',12,25);return}
+const parameterKeys=[...new Set(visible.map(x=>x.key))];if(parameterKeys.length>1){ctx.fillStyle='#a9b9ce';ctx.fillText('Vyber jednu veličinu pro graf. Tabulka a export mohou obsahovat všechny parametry.',12,28);return}
 const groups=new Map();for(const p of visible){const name=p.source+' · '+p.key;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
 const all=visible.map(x=>x.value),min=Math.min(...all),max=Math.max(...all),lo=min===max?min-1:min,hi=min===max?max+1:max,pad={l:52,r:14,t:18,b:32},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
 ctx.strokeStyle='#34465e';ctx.fillStyle='#a9b9ce';for(let i=0;i<5;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/4).toPrecision(4),3,y+4)}
