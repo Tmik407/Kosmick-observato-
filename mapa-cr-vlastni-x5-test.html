@@ -124,7 +124,96 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
 }
 
 
-/* X-5 FIX: sjednocené rozměry mapy jako v aplikaci POČASÍ X-5 */
+/* Samostatná aplikace Počasí X-5 – rozvržení pro Android */
+:root{--app-safe-top:env(safe-area-inset-top,0px);--app-safe-bottom:env(safe-area-inset-bottom,0px)}
+body{min-height:100vh;min-height:100dvh;background:#eaf2f8}
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + var(--app-safe-top)) 14px 9px;background:#f8fbfd;border-bottom:1px solid #d5e2eb;box-shadow:0 2px 10px #17344a0b}
+.appbrand{min-width:0}.appbrand strong{display:block;font-size:17px;line-height:1.2}.appbrand small{display:block;color:#60798b;font-size:11px}
+.app-actions{display:flex;gap:6px;align-items:center}.app-actions button{min-height:40px;padding:7px 10px}
+main{max-width:1120px;padding:10px 12px calc(18px + var(--app-safe-bottom))}
+.app-install{display:none}
+.app-status{margin:8px 0 10px}
+.map-card{padding:10px}
+.map-shell{min-height:0}
+#weatherMap{width:100%;height:auto;max-height:none;display:block}
+.app-footer{padding:10px 4px calc(14px + var(--app-safe-bottom));text-align:center;color:#60798b;font-size:11px}
+@media(max-width:760px){
+ main{padding:8px 9px calc(14px + var(--app-safe-bottom))}
+ .appbar{padding-left:12px;padding-right:12px}
+ .appbrand strong{font-size:16px}
+ .appbrand small{font-size:10px}
+ .app-actions button{font-size:12px;min-height:42px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .map-card{padding:8px}
+ .map-shell{height:clamp(340px,52svh,490px);min-height:340px;padding:5px;display:flex;align-items:center;justify-content:center}
+ #weatherMap{width:100%;height:100%;max-height:none;object-fit:contain;flex:1 1 auto}
+ #layerControls button{min-height:48px;font-size:13px}
+ .region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .city-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+ main{padding-left:7px;padding-right:7px}
+ .appbar{gap:5px;padding-left:9px;padding-right:9px}
+ .appbrand strong{font-size:14px}
+ .app-actions button{padding:6px 7px;font-size:11px}
+ .map-shell{height:clamp(320px,49svh,430px);min-height:320px}
+ .region-grid{grid-template-columns:1fr}
+ .city-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(display-mode:standalone){
+ .appbar{padding-top:calc(9px + var(--app-safe-top))}
+}
+
+@media(max-width:760px){.appbar{padding:9px 10px}.appbrand small{font-size:11px}}
+html.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-embedded .app-footer{display:none!important}html.x5-embedded main{max-width:none;padding:0}body.embedded{background:transparent}body.embedded .appbar,body.embedded .app-footer{display:none!important}body.embedded main{max-width:none;padding:0}
+
+/* SMART ORIENTATION X-5: adaptivní rozložení podle skutečné orientace zařízení */
+@media (orientation:landscape) and (max-height:520px) and (max-width:900px){
+ main{padding:6px 10px 12px}
+ .appbar{position:relative;padding:5px 10px}
+ .appbrand strong{font-size:14px}
+ .appbrand small{font-size:9px}
+ .app-actions button{min-height:34px;padding:5px 8px}
+ .map-card{padding:7px}
+ .map-shell{height:min(68dvh,430px);min-height:210px;padding:4px}
+ #weatherMap{width:100%;height:100%;max-height:none;object-fit:contain}
+ #layerControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #layerControls button{min-height:36px;padding:5px;font-size:11px}
+ .controls{gap:5px;margin-top:6px}
+ .controls button{min-height:36px;padding:5px 8px;font-size:12px}
+ .legend{font-size:10px;margin-top:5px}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .stat{padding:6px}.stat b{font-size:14px}
+ .region-grid,.city-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:760px) and (orientation:landscape) and (min-height:521px){
+ main{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:12px;align-items:start}
+ main>header,main>section:nth-of-type(1),main>section:nth-of-type(2),main>section:nth-of-type(6){grid-column:1/-1}
+ main>section:nth-of-type(3){grid-column:1;grid-row:3 / span 3;min-width:0}
+ main>section:nth-of-type(4){grid-column:2;grid-row:3;min-width:0}
+ main>section:nth-of-type(5){grid-column:2;grid-row:4;min-width:0}
+ .map-shell{height:min(66dvh,700px);min-height:430px;display:flex;align-items:center;justify-content:center;padding:8px}
+ #weatherMap{width:100%;height:100%;max-height:none;object-fit:contain}
+ .region-grid,.city-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #layerControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #layerControls button{min-width:0;padding:8px 6px;font-size:12px}
+}
+@media (min-width:760px) and (orientation:portrait){
+ main{max-width:1120px}
+}
+
+
+/* Druhá mapa: WEATHER VORTEX 3D pod hlavní vektorovou mapou */
+.x5-vortex-card{padding:10px}
+.x5-vortex-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.x5-vortex-heading a{display:inline-flex;padding:8px 10px;border:1px solid #75b5cc;border-radius:9px;background:#e7f6fc;color:#17445e;font-weight:750;text-decoration:none;font-size:12px}
+#x5VortexFrame{display:block;width:100%;height:650px;border:1px solid #cbdfea;border-radius:12px;background:#071827}
+@media(max-width:760px){.x5-vortex-card{padding:8px}.x5-vortex-heading{align-items:flex-start}#x5VortexFrame{height:540px}}
+@media(max-width:420px){#x5VortexFrame{height:500px}}
+@media(min-width:760px) and (orientation:landscape){#x5VortexFrame{height:700px}}
+
+
+/* X-5 FIX: jednotné rozložení mapy v PWA i v prohlížeči */
 @media(max-width:760px){
  .map-card{min-width:0}
  .map-shell{
@@ -147,6 +236,15 @@ input[type=range]{flex:1;min-width:160px;accent-color:#087da9}
  }
 }
 
+
+
+/* Rozložení vložené mapy: pořadí sekcí se liší od samostatné aplikace. */
+@media (min-width:760px) and (orientation:landscape) and (min-height:521px){
+ main>header,main>section:nth-of-type(1),main>section:nth-of-type(2),main>section:nth-of-type(6){grid-column:1/-1}
+ main>section:nth-of-type(3){grid-column:1;grid-row:3 / span 3;min-width:0}
+ main>section:nth-of-type(4){grid-column:2;grid-row:3;min-width:0}
+ main>section:nth-of-type(5){grid-column:2;grid-row:4;min-width:0}
+}
 </style>
 </head>
 <body><main>
