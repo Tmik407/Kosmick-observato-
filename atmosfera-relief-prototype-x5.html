@@ -163,7 +163,7 @@ try{
   }
   position.needsUpdate=true;geometry.computeVertexNormals();
   markerRefs.forEach(ref=>{
-   const radius=baseRadius+ref.elevation*(exaggeration*0.00000035)+.025;
+   const radius=baseRadius+ref.elevation*(exaggeration*0.00000035)+.006;
    ref.mesh.position.copy(ref.direction).multiplyScalar(radius);
   });
  }
@@ -182,8 +182,9 @@ try{
   const elevation=sampleHeight(u,v);
   const lat=THREE.MathUtils.degToRad(point.lat),phi=2*Math.PI*u;
   const direction=new THREE.Vector3(-Math.cos(phi)*Math.cos(lat),Math.sin(lat),Math.sin(phi)*Math.cos(lat)).normalize();
-  const marker=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),markerMaterial);
-  marker.position.copy(direction).multiplyScalar(baseRadius+elevation*(Number(reliefControl.value)*0.00000035)+.025);
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,12,10),markerMaterial);
+  // Značka sedí těsně nad povrchem; velká koule by na okraji glóbu opticky vyčnívala.
+  marker.position.copy(direction).multiplyScalar(baseRadius+elevation*(Number(reliefControl.value)*0.00000035)+.006);
   marker.userData.pointIndex=index;
   marker.userData.point=point;
   marker.userData.elevation=elevation;
@@ -204,6 +205,17 @@ try{
  }
  document.querySelectorAll('[data-point]').forEach(button=>button.addEventListener('click',()=>selectLandmark(Number(button.dataset.point))));
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ const localCameraPosition=new THREE.Vector3();
+ function updateLandmarkVisibility(){
+  // Kamera se převede do lokálních souřadnic glóbu, takže viditelnost funguje i při rotaci.
+  globe.updateMatrixWorld(true);
+  globe.worldToLocal(localCameraPosition.copy(camera.position));
+  localCameraPosition.normalize();
+  markerRefs.forEach(ref=>{
+   // Zadní polokoule zůstane skrytá; malá tolerance zachová značku až k okraji disku.
+   ref.mesh.visible=ref.direction.dot(localCameraPosition)>.015;
+  });
+ }
  let pointerStart=null;
  renderer.domElement.addEventListener('pointerdown',event=>{pointerStart={x:event.clientX,y:event.clientY};});
  renderer.domElement.addEventListener('pointerup',event=>{
@@ -223,7 +235,7 @@ try{
 }catch(err){status.textContent='3D výšková data NOAA se nepodařilo načíst. Obnov stránku nebo zkontroluj připojení.';console.error('ATMOSFÉRA X-5 DEM:',err);}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
 new ResizeObserver(resize).observe(stage);
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);controls.update();if(typeof updateLandmarkVisibility==='function')updateLandmarkVisibility();renderer.render(scene,camera);}
 animate();
 </script>
 </body></html>
