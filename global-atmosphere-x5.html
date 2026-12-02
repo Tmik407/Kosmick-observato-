@@ -72,6 +72,18 @@
 <thead><tr style="text-align:left;background:#edf4fa"><th style="padding:9px">Hladina</th><th style="padding:9px">Výška přibl.</th><th style="padding:9px">Teplota</th><th style="padding:9px">Vlhkost</th><th style="padding:9px">Vítr</th><th style="padding:9px">Geopotenciál</th></tr></thead>
 <tbody id="x5GfsRows"><tr><td colspan="6" style="padding:12px">Načítám profil atmosféry z GFS…</td></tr></tbody>
 </table></div>
+<section id="x5GfsVerticalAnalysis" style="margin-top:14px;padding:12px;border:1px solid #cbdce8;border-radius:12px;background:#f7fbfe">
+<h3 style="margin:0 0 6px;color:#174b6a">📊 Vertikální profil atmosféry · porovnání hladin</h3>
+<p class="small" style="margin:0 0 10px">Srovnání hodnot NOAA GFS pro vybranou oblast a společný čas platnosti. Jde o modelový profil v pěti tlakových hladinách, nikoli o souvislý globální řez.</p>
+<div id="x5GfsAnalysisStatus" class="small" role="status" aria-live="polite">Grafy se naplní po načtení dat GFS.</div>
+<div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px">
+<div class="metric"><b style="font-size:16px;margin:0 0 4px">Rychlost větru · m/s</b><svg id="x5GfsChartSpeed" viewBox="0 0 320 150" role="img" aria-label="Graf rychlosti větru podle tlakové hladiny" style="width:100%;height:auto;display:block"></svg></div>
+<div class="metric"><b style="font-size:16px;margin:0 0 4px">Směr větru · stupně</b><svg id="x5GfsChartDirection" viewBox="0 0 320 150" role="img" aria-label="Graf směru větru podle tlakové hladiny" style="width:100%;height:auto;display:block"></svg></div>
+<div class="metric"><b style="font-size:16px;margin:0 0 4px">Teplota · °C</b><svg id="x5GfsChartTemperature" viewBox="0 0 320 150" role="img" aria-label="Graf teploty podle tlakové hladiny" style="width:100%;height:auto;display:block"></svg></div>
+<div class="metric"><b style="font-size:16px;margin:0 0 4px">Geopotenciální výška · m</b><svg id="x5GfsChartHeight" viewBox="0 0 320 150" role="img" aria-label="Graf geopotenciální výšky podle tlakové hladiny" style="width:100%;height:auto;display:block"></svg></div>
+</div>
+<p class="small" style="margin:8px 0 0">Osa X: tlakové hladiny 850 → 10 hPa. Směr větru je zobrazen ve stupních (0° = sever, 90° = východ). Výšky jsou odvozeny z geopotenciální výšky poskytované modelem.</p>
+</section>
 <p class="small" id="x5GfsFoot">Zdroj: NOAA GFS prostřednictvím Open-Meteo GFS API. Čas UTC. Modelová data, nikoli přímé měření.</p>
 <div class="buttons"><a class="btn" href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Dokumentace GFS API</a><a class="btn" href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA · Global Forecast System</a></div>
 </section>
