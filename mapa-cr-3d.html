@@ -157,8 +157,13 @@ select{border:1px solid #b9d2e1;background:#fff;border-radius:8px;padding:8px;co
 /* Samostatný režim 3D modelu pro vložení do aplikace Počasí X-5 */
 body.x5-vortex-only{background:#eef5fa}
 body.x5-vortex-only main{max-width:1200px;padding:8px;margin:0 auto}
-body.x5-vortex-only main>:not(#weatherVortexOnlyPanel){display:none!important}
-body.x5-vortex-only #weatherVortexOnlyPanel{display:block!important;margin:0!important;padding:9px!important}
+body.x5-vortex-only main>:not(#weatherVortexOnlyPanel):not(#x5FlowControlPanel):not(#weatherVortexVerticalSection){display:none!important}
+body.x5-vortex-only #weatherVortexOnlyPanel,
+body.x5-vortex-only #x5FlowControlPanel,
+body.x5-vortex-only #weatherVortexVerticalSection{display:block!important}
+body.x5-vortex-only #weatherVortexOnlyPanel{margin:0!important;padding:9px!important}
+body.x5-vortex-only #x5FlowControlPanel{margin:8px 0!important;padding:10px!important}
+body.x5-vortex-only #weatherVortexVerticalSection{margin:8px 0 0!important;padding:10px!important}
 body.x5-vortex-only #weatherVortexOnlyPanel>div:first-child>div:first-child p,
 body.x5-vortex-only #weatherVortexOnlyPanel>div:first-child>div:first-child a{display:none!important}
 body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important;min-height:340px}
@@ -201,7 +206,7 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
 #weatherVortexStage{margin-top:4px!important}
 
 </style>
-<script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(!p)return;const h=Math.ceil(Math.max(p.scrollHeight,p.getBoundingClientRect().height)+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("weatherVortexOnlyPanel");if(p)ro.observe(p)});}})();</script>
+<script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const m=document.querySelector("main");if(!m)return;const h=Math.ceil(m.scrollHeight+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);addEventListener("message",e=>{if(e.origin===location.origin&&e.data?.type==="X5_VORTEX_REQUEST_HEIGHT")send()});if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const m=document.querySelector("main");if(m)ro.observe(m)});}})();</script>
 </head>
 <body>
 <script>if(new URLSearchParams(location.search).get("vortex")==="only")document.body.classList.add("x5-vortex-only");</script>
@@ -841,6 +846,22 @@ function applyHour(){
  const cityFeatures=features.slice(grid.length).map(f=>{const c=cities.find(x=>x.lat===f.geometry.coordinates[1]&&x.lon===f.geometry.coordinates[0]);return {...f,properties:{...f.properties,name:c.name}}});
  map.getSource("cities").setData({type:"FeatureCollection",features:cityFeatures});
  state.features=features.slice(0,grid.length);
+ // V režimu vloženém do aplikace přebíráme vybraný model a čas z hlavní časové osy Počasí X-5.
+ if(new URLSearchParams(location.search).get("vortex")==="only"){
+  window.addEventListener("message",event=>{
+   if(event.origin!==location.origin||event.source!==parent)return;
+   const data=event.data;if(!data||data.type!=="X5_WEATHER_SYNC")return;
+   if(data.hourTime)window.__x5PendingAppTime=data.hourTime;
+   const nextModel=data.model==="ecmwf"?"ecmwf":"openmeteo";
+   if(nextModel!==state.selectedModel){state.selectedModel=nextModel;loadWeather(true,true);return;}
+   if(data.hourTime&&state.times.length){
+    const target=Date.parse(data.hourTime);let best=0,delta=Infinity;
+    state.times.forEach((time,index)=>{const d=Math.abs(Date.parse(time)-target);if(d<delta){delta=d;best=index;}});
+    state.hour=best;const select=$("forecastHour");if(select)select.value=String(best);applyHour();
+   }
+  });
+ }
+
 
  const avg=cityFeatures.reduce((a,f)=>a+f.properties.temp,0)/cityFeatures.length;
  const rainCount=cityFeatures.filter(f=>f.properties.rain>.1).length,snowCount=cityFeatures.filter(f=>f.properties.snow>.1).length;
@@ -1120,7 +1141,9 @@ function loadWeather(force=false,retry=false){
   state.rows=rows;state.times=rows[0].hourly.time;state.forecastSource=source;state.lastWeatherLoad=dataTimestamp;window.__weatherVortexUpdateDataClock?.(dataTimestamp,source,mode);
   try{localStorage.setItem("weatherVortexForecastCache",JSON.stringify({savedAt:dataTimestamp,rows,times:state.times,source}))}catch(_){}
   const select=$("forecastHour");select.innerHTML=state.times.map((t,i)=>'<option value="'+i+'">'+new Date(t).toLocaleString("cs-CZ",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit"})+'</option>').join("");
-  const idx=state.times.findIndex(t=>new Date(t).getTime()>=Date.now()-30*60*1000);state.hour=idx>=0?idx:0;select.value=String(state.hour);applyHour();
+  const pending=Date.parse(window.__x5PendingAppTime||"");
+  const idx=Number.isFinite(pending)?state.times.reduce((best,t,i)=>Math.abs(Date.parse(t)-pending)<Math.abs(Date.parse(state.times[best])-pending)?i:best,0):state.times.findIndex(t=>new Date(t).getTime()>=Date.now()-30*60*1000);
+  state.hour=idx>=0?idx:0;select.value=String(state.hour);applyHour();
  };
  const fetchModelRows=async model=>{
   const response=await fetchWeatherApi(makeUrl(cities,model),{cache:"no-store"});
