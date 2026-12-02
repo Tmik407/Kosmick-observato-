@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071827">
+<title>ATMOSFÉRA X-5 · prototyp reliéfu Země</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#071827;color:#eaf4fb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b2033,#071827);min-height:100vh}
+main{max-width:1000px;margin:auto;padding:18px}
+header{padding:10px 4px 16px}small{color:#8fc8df;letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.35rem 0}p{color:#b9cbd8;line-height:1.55}
+.card{background:#10283b;border:1px solid #24445a;border-radius:18px;padding:14px;box-shadow:0 12px 35px #0005}
+#stage{height:min(68vh,620px);min-height:360px;position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(circle,#17425b,#061321 70%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.badge{position:absolute;z-index:2;top:12px;left:12px;background:#061827dd;border:1px solid #426176;border-radius:9px;padding:8px 10px;font-size:.82rem;max-width:calc(100% - 24px)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{border:1px solid #47728a;background:#173c54;color:#f1f8fc;border-radius:10px;padding:11px 15px;font-weight:650;font-size:.95rem}
+button:active{background:#235a78}
+.note{font-size:.88rem;color:#9eb4c3}
+footer{padding:12px 4px 28px;font-size:.82rem;color:#9eb4c3}
+a{color:#8bd5f0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>Kosmická observatoř X-5 · experimentální modul</small>
+<h1>🌍 3D reliéf Země X-5</h1>
+<p>Samostatný prototyp globusu s barevným topografickým a oceánským stínováním ETOPO 2022. Otáčej glóbem prstem, přibližuj dvěma prsty nebo kolečkem myši.</p>
+</header>
+<section class="card">
+<div id="stage" aria-label="Interaktivní 3D glóbus reliéfu Země">
+<div class="badge" id="status">Načítám globální podklad ETOPO 2022…</div>
+</div>
+<div class="controls">
+<button id="reset" type="button">↺ Výchozí pohled</button>
+<button id="toggle" type="button">⏸ Zastavit otáčení</button>
+</div>
+<p class="note">Prototyp používá barevný hillshade podklad ETOPO 2022. Reliéf a hloubky jsou zatím vykresleny jako textura na kulovém povrchu; nejde ještě o geometricky vyvýšený terén ani o přímé odečítání výšek.</p>
+</section>
+<footer>
+Zdroj geografického podkladu: NOAA National Centers for Environmental Information (NCEI), ETOPO 2022. 
+<a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">Dokumentace ETOPO 2022</a>.
+</footer>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const stage=document.getElementById('stage'),status=document.getElementById('status');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+renderer.setSize(stage.clientWidth,stage.clientHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,stage.clientWidth/stage.clientHeight,.1,100);
+camera.position.set(0,0,6.2);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=3.1;controls.maxDistance=10;controls.autoRotate=true;controls.autoRotateSpeed=.45;
+scene.add(new THREE.AmbientLight(0xffffff,1.05));
+const key=new THREE.DirectionalLight(0xffffff,.45);key.position.set(-3,4,5);scene.add(key);
+const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+const cx=canvas.getContext('2d');
+const base='https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/ETOPO_hillshade_wgs84/MapServer/tile/0/';
+function loadTile(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Nepodařilo se načíst dlaždici ETOPO'));im.src=url;});}
+try{
+ const tiles=await Promise.all([loadTile(base+'0/0'),loadTile(base+'0/1')]);
+ cx.drawImage(tiles[0],0,0,256,256);cx.drawImage(tiles[1],256,0,256,256);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const globe=new THREE.Mesh(new THREE.SphereGeometry(2,160,100),new THREE.MeshBasicMaterial({map:texture}));
+ globe.rotation.y=Math.PI/2;scene.add(globe);
+ status.textContent='ETOPO 2022 · globální reliéf a hloubky načteny · prototyp';
+ document.getElementById('reset').addEventListener('click',()=>{camera.position.set(0,0,6.2);controls.target.set(0,0,0);controls.update();});
+ document.getElementById('toggle').addEventListener('click',e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.textContent=controls.autoRotate?'⏸ Zastavit otáčení':'▶ Spustit otáčení';});
+}catch(err){status.textContent='Podklad ETOPO se nepodařilo načíst. Zkontroluj připojení nebo dostupnost mapové služby.';console.error(err);}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+new ResizeObserver(resize).observe(stage);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+animate();
+</script>
+</body></html>
