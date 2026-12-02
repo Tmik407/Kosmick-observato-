@@ -532,9 +532,15 @@ function applyForecastData(data){
 }
 async function load(force=false){
  const cache=readForecastCache();
+ if(cache){
+  applyForecastData(cache);
+  const age=Math.max(0,Math.round((Date.now()-cache.savedAt)/60000));
+  $("status").textContent="Zobrazuji uloženou předpověď · ověřuji aktualizaci ("+age+" min)";
+ }
  try{
-  $("status").textContent=cache?"Používám uložená data · ověřuji centrální snapshot…":"Načítám centrální předpověď X-5…";
-  const response=await fetch("./data/weather-forecast-x5.json"+(force?"?refresh="+Date.now():""),{cache:"no-store"});
+  if(!cache)$("status").textContent="Načítám centrální předpověď X-5…";
+  // Revalidace dovolí prohlížeči využít HTTP 304, místo opakovaného stahování celého JSON.
+  const response=await fetch("./data/weather-forecast-x5.json",{cache:force?"reload":"no-cache"});
   if(!response.ok)throw Error("datový snapshot HTTP "+response.status);
   const doc=await response.json();
   if(doc.schema!=="x5-weather-forecast-v1"||!Array.isArray(doc.rows)||doc.rows.length!==85||!Array.isArray(doc.times)||!doc.times.length)throw Error("neplatný formát snapshotu");
@@ -559,9 +565,12 @@ $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
 $("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;if(k==="flow"){setFlowEnabled(!flowEnabled);notifyParent({layers:{...layers,flow:flowEnabled}});return;}layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render();notifyParent({layers:{...layers}})});
+let stationsLoaded=false,stationsLoading=false;
 async function loadStations(){
+ if(stationsLoaded||stationsLoading)return;
+ stationsLoading=true;
  try{
-  const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
+  const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);
   const d=await r.json();stations=(d.stations||[]).map(st=>{
    const m=st.measurements||{},temp=m.T?.value;
    const age=st.observed_utc?Math.max(0,(Date.now()-Date.parse(st.observed_utc))/60000):Infinity;
@@ -569,11 +578,18 @@ async function loadStations(){
    return {...st,temperature_c:Number.isFinite(+temp)?+temp:null,freshness_status};
   });
   $("stationStatus").textContent="ČHMÚ stanice: "+stations.length+" · "+(d.fresh_observation_station_count??"—")+" čerstvých měření";
+  stationsLoaded=true;
   render();
  }catch(e){$("stationStatus").textContent="ČHMÚ stanice nedostupné · "+e.message}
+ finally{stationsLoading=false}
+}
+function scheduleStationLoad(){
+ const run=()=>loadStations();
+ if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:3500});
+ else setTimeout(run,1200);
 }
 $("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();notifyParent({model:selectedModel})});
-$("refresh").addEventListener("click",()=>{load(true);loadStations()});
+$("refresh").addEventListener("click",()=>{load(true);stationsLoaded=false;loadStations()});
 window.addEventListener("message",e=>{
  const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
  applyingParentSync=true;
@@ -584,7 +600,11 @@ window.addEventListener("message",e=>{
  }finally{applyingParentSync=false}
 });
 loadRegions().then(()=>{$("status").textContent+=" · hranice 14 krajů načteny";seedFlowParticles();}).catch(e=>{$("status").textContent+=" · schematické hranice (zdroj krajů nedostupný)";console.warn("Načtení hranic krajů:",e);seedFlowParticles()});
-requestAnimationFrame(animateWindFlow);load();loadStations();setInterval(()=>load(true),15*60*1000);setInterval(loadStations,15*60*1000);
+requestAnimationFrame(animateWindFlow);
+load();
+scheduleStationLoad();
+setInterval(()=>load(true),15*60*1000);
+setInterval(()=>{stationsLoaded=false;loadStations()},15*60*1000);
 let applyingParentSync=false;
 function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
@@ -598,7 +618,7 @@ const installButton=document.getElementById("installApp");
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();x5InstallPrompt=event;installButton.style.display="inline-block"});
 installButton?.addEventListener("click",async()=>{if(!x5InstallPrompt)return;x5InstallPrompt.prompt();await x5InstallPrompt.userChoice;x5InstallPrompt=null;installButton.style.display="none"});
 window.addEventListener("appinstalled",()=>{installButton.style.display="none";});
-document.getElementById("appRefresh")?.addEventListener("click",()=>{load(true);loadStations()});
+document.getElementById("appRefresh")?.addEventListener("click",()=>{load(true);stationsLoaded=false;loadStations()});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Offline režim X-5:",e)))}
 </script>
 <script>\n(()=>{if(!new URLSearchParams(location.search).has("embed")||window.parent===window)return;const send=()=>window.parent.postMessage({type:"X5_WEATHER_APP_HEIGHT",height:Math.ceil(document.documentElement.scrollHeight)},location.origin);new ResizeObserver(send).observe(document.body);window.addEventListener("load",send);window.addEventListener("resize",send);setTimeout(send,300);setTimeout(send,1200);})();\n</script>\n</body></html>
