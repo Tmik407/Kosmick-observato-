@@ -31,9 +31,15 @@
   <select id="x5GfsWindLevel" style="padding:8px;border:1px solid #9dbed3;border-radius:8px;background:#fff;color:#174b6a;font-weight:700">
    <option value="850">850 hPa · nižší troposféra</option><option value="500">500 hPa · střední troposféra</option><option value="200">200 hPa · horní troposféra</option><option value="50">50 hPa · stratosféra</option><option value="10">10 hPa · vyšší stratosféra</option>
   </select>
-  <label><input id="x5GfsWindToggle" type="checkbox" checked> Zobrazit vektory větru na glóbu</label>
-  <label style="font-weight:700"><input id="x5GfsCompareToggle" type="checkbox"> Porovnat všech 5 hladin současně</label>
-  <span id="x5GfsWindStatus" class="small" role="status">Načítám globální vzorky větru…</span>
+  <label style="display:flex;align-items:center;gap:7px;min-height:40px"><input id="x5GfsWindToggle" type="checkbox" checked> Zobrazit vektory větru na glóbu</label>
+  <div style="flex:1 0 100%;margin-top:4px;padding:10px 12px;border:1px solid #8bbbd3;border-radius:9px;background:#e8f5fb">
+   <label for="x5GfsCompareToggle" style="display:flex;align-items:center;gap:9px;font-weight:700;color:#174b6a;min-height:34px">
+    <input id="x5GfsCompareToggle" type="checkbox" style="width:20px;height:20px;flex:0 0 auto">
+    <span>Porovnat všech 5 hladin současně (850 · 500 · 200 · 50 · 10 hPa)</span>
+   </label>
+   <span class="small" style="display:block;margin-left:29px">Zobrazí větrné vektory všech tlakových hladin najednou.</span>
+  </div>
+  <span id="x5GfsWindStatus" class="small" role="status" aria-live="polite">Načítám globální vzorky větru…</span>
   <span class="small">Legenda: modrá &lt;10 · zelená 10–25 · žlutá 25–40 · oranžová ≥40 m/s</span>
  </div>
  <div class="metrics">
