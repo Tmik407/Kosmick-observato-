@@ -32,6 +32,7 @@
    <option value="850">850 hPa · nižší troposféra</option><option value="500">500 hPa · střední troposféra</option><option value="200">200 hPa · horní troposféra</option><option value="50">50 hPa · stratosféra</option><option value="10">10 hPa · vyšší stratosféra</option>
   </select>
   <label><input id="x5GfsWindToggle" type="checkbox" checked> Zobrazit vektory větru na glóbu</label>
+  <label style="font-weight:700"><input id="x5GfsCompareToggle" type="checkbox"> Porovnat všech 5 hladin současně</label>
   <span id="x5GfsWindStatus" class="small" role="status">Načítám globální vzorky větru…</span>
   <span class="small">Legenda: modrá &lt;10 · zelená 10–25 · žlutá 25–40 · oranžová ≥40 m/s</span>
  </div>
@@ -282,24 +283,30 @@
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2-2,(a.y+b.y)/2-4,b.x,b.y);ctx.stroke();
    ctx.fillStyle='rgba('+layer.color.join(',')+',.95)';ctx.beginPath();ctx.arc(b.x,b.y,1.8,0,Math.PI*2);ctx.fill();
   });
-  // NOAA GFS: skutečné globální vzorky větru, nikoli schematické částice.
-  if(window.x5GfsWindEnabled&&Array.isArray(window.x5GfsWindSamples)){
-   window.x5GfsWindSamples.forEach(sample=>{
-    const speed=Number(sample.speed),direction=Number(sample.direction);
-    if(!Number.isFinite(speed)||!Number.isFinite(direction))return;
-    const flow=(direction+180)*Math.PI/180;
-    const length=1.5+Math.min(7,speed*.22);
-    const cosLat=Math.max(.25,Math.cos(sample.lat*Math.PI/180));
-    const lat2=Math.max(-86,Math.min(86,sample.lat+Math.cos(flow)*length));
-    const lon2=sample.lon+Math.sin(flow)*length/cosLat;
-    const a=project(sample.lat,sample.lon,window.x5GfsWindAltitude),b=project(lat2,lon2,window.x5GfsWindAltitude);
-    if(a.z<=0||b.z<=0)return;
-    const color=speed<10?'#69d6f5':speed<25?'#72e0a2':speed<40?'#ffd36a':'#ff936e';
-    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.92;
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-2,b.x,b.y);ctx.stroke();
-    const angle=Math.atan2(b.y-a.y,b.x-a.x);
-    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-5*Math.cos(angle-.48),b.y-5*Math.sin(angle-.48));ctx.lineTo(b.x-5*Math.cos(angle+.48),b.y-5*Math.sin(angle+.48));ctx.closePath();ctx.fill();
-    ctx.globalAlpha=1;
+  // NOAA GFS: jednotlivé tlakové hladiny lze zobrazit samostatně nebo porovnat současně.
+  if(window.x5GfsWindEnabled&&window.x5GfsWindLayers){
+   const selected=window.x5GfsCompareAll?['850','500','200','50','10']:[window.x5GfsWindLevel||'850'];
+   const altitudeByLevel={'850':1.075,'500':1.105,'200':1.135,'50':1.165,'10':1.19};
+   selected.forEach((pressure,levelIndex)=>{
+    const samples=window.x5GfsWindLayers[pressure]||[];
+    samples.forEach(sample=>{
+     const speed=Number(sample.speed),direction=Number(sample.direction);
+     if(!Number.isFinite(speed)||!Number.isFinite(direction))return;
+     const flow=(direction+180)*Math.PI/180;
+     const length=1.5+Math.min(7,speed*.22);
+     const cosLat=Math.max(.25,Math.cos(sample.lat*Math.PI/180));
+     const lat2=Math.max(-86,Math.min(86,sample.lat+Math.cos(flow)*length));
+     const lon2=sample.lon+Math.sin(flow)*length/cosLat;
+     const altitude=altitudeByLevel[pressure]||1.08;
+     const a=project(sample.lat,sample.lon,altitude),b=project(lat2,lon2,altitude);
+     if(a.z<=0||b.z<=0)return;
+     const color=speed<10?'#69d6f5':speed<25?'#72e0a2':speed<40?'#ffd36a':'#ff936e';
+     ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=window.x5GfsCompareAll?1.35:1.8;ctx.globalAlpha=window.x5GfsCompareAll?.72:.92;
+     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-2,b.x,b.y);ctx.stroke();
+     const angle=Math.atan2(b.y-a.y,b.x-a.x),head=window.x5GfsCompareAll?4.2:5;
+     ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle-.48),b.y-head*Math.sin(angle-.48));ctx.lineTo(b.x-head*Math.cos(angle+.48),b.y-head*Math.sin(angle+.48));ctx.closePath();ctx.fill();
+     ctx.globalAlpha=1;
+    });
    });
   }
   ctx.restore();
@@ -329,46 +336,68 @@
 
 <script>
 (function(){
- const status=document.getElementById('x5GfsWindStatus'),level=document.getElementById('x5GfsWindLevel'),toggle=document.getElementById('x5GfsWindToggle');
+ const status=document.getElementById('x5GfsWindStatus'),level=document.getElementById('x5GfsWindLevel'),toggle=document.getElementById('x5GfsWindToggle'),compare=document.getElementById('x5GfsCompareToggle');
  const points=[];
  [-60,-30,0,30,60].forEach(lat=>[-150,-90,-30,30,90,150].forEach(lon=>points.push({lat,lon})));
- const levels={'850':1.075,'500':1.105,'200':1.135,'50':1.165,'10':1.19};
+ const pressures=['850','500','200','50','10'];
  let requestId=0;
+ function updateView(){
+  window.x5GfsWindLevel=level.value;
+  window.x5GfsCompareAll=compare.checked;
+  if(window.x5GfsWindLayers){
+   const counts=pressures.map(p=>(window.x5GfsWindLayers[p]||[]).length);
+   status.textContent=compare.checked
+    ?'Porovnání 5 hladin · '+counts.join(' / ')+' bodů (850 / 500 / 200 / 50 / 10 hPa) · společný čas UTC'
+    :'GFS '+level.value+' hPa · '+(window.x5GfsWindLayers[level.value]||[]).length+'/30 bodů · vybraná hladina';
+  }
+  window.dispatchEvent(new Event('x5gfswindupdated'));
+ }
  async function loadWind(){
-  const id=++requestId,p=level.value;
-  status.textContent='Načítám GFS '+p+' hPa · 30 globálních bodů…';
-  window.x5GfsWindSamples=[];
-  window.x5GfsWindAltitude=levels[p]||1.08;
+  const id=++requestId;
+  status.textContent='Načítám všech 5 tlakových hladin GFS · 30 globálních bodů…';
+  window.x5GfsWindLayers=null;
   try{
+   const variables=pressures.flatMap(p=>['wind_speed_'+p+'hPa','wind_direction_'+p+'hPa']);
    const url=new URL('https://api.open-meteo.com/v1/gfs');
    url.search=new URLSearchParams({
     latitude:points.map(x=>x.lat).join(','),
     longitude:points.map(x=>x.lon).join(','),
-    hourly:'wind_speed_'+p+'hPa,wind_direction_'+p+'hPa',
+    hourly:variables.join(','),
     forecast_days:'1',timezone:'UTC',wind_speed_unit:'ms'
    }).toString();
    const response=await fetch(url.toString(),{cache:'no-store'});
    if(!response.ok)throw new Error('HTTP '+response.status);
    const payload=await response.json();
    const locations=Array.isArray(payload)?payload:[payload];
-   const samples=[];
+   if(locations.length!==points.length)throw new Error('GFS vrátil '+locations.length+' místo 30 očekávaných bodů');
+   const layers=Object.fromEntries(pressures.map(p=>[p,[]]));
    locations.forEach((item,index)=>{
-    const h=item.hourly||{},speed=h['wind_speed_'+p+'hPa'],direction=h['wind_direction_'+p+'hPa'];
-    if(!Array.isArray(speed)||!Array.isArray(direction)||!Number.isFinite(Number(speed[0]))||!Number.isFinite(Number(direction[0])))return;
-    samples.push({lat:points[index].lat,lon:points[index].lon,speed:Number(speed[0]),direction:Number(direction[0])});
+    const h=item.hourly||{};
+    pressures.forEach(p=>{
+     const speed=h['wind_speed_'+p+'hPa'],direction=h['wind_direction_'+p+'hPa'];
+     if(!Array.isArray(speed)||!Array.isArray(direction)||!Number.isFinite(Number(speed[0]))||!Number.isFinite(Number(direction[0])))return;
+     layers[p].push({lat:points[index].lat,lon:points[index].lon,speed:Number(speed[0]),direction:Number(direction[0])});
+    });
    });
    if(id!==requestId)return;
-   if(!samples.length)throw new Error('GFS nevrátil platné globální vzorky větru');
-   window.x5GfsWindSamples=samples;
-   status.textContent='GFS '+p+' hPa · '+samples.length+'/30 bodů · platnost '+String(locations[0]?.hourly?.time?.[0]||'—').replace('T',' ')+' UTC';
+   const missing=pressures.filter(p=>layers[p].length!==points.length);
+   if(missing.length)throw new Error('Neúplná data pro hladiny '+missing.join(', ')+' hPa');
+   window.x5GfsWindLayers=layers;
+   window.x5GfsWindValidTime=locations[0]?.hourly?.time?.[0]||'—';
+   updateView();
+   status.textContent='Všech 5 hladin načteno · 150/150 vzorků · platnost '+String(window.x5GfsWindValidTime).replace('T',' ')+' UTC';
   }catch(error){
    if(id!==requestId)return;
-   status.textContent='Globální vektory nedostupné: '+error.message+' · profilová tabulka zůstává samostatně.';
+   window.x5GfsWindLayers=null;
+   status.textContent='Globální GFS hladiny nedostupné: '+error.message+' · profilová tabulka zůstává samostatně.';
   }
  }
- level.addEventListener('change',loadWind);
+ level.addEventListener('change',updateView);
+ compare.addEventListener('change',updateView);
  toggle.addEventListener('change',()=>{window.x5GfsWindEnabled=toggle.checked;});
  window.x5GfsWindEnabled=toggle.checked;
+ window.x5GfsCompareAll=compare.checked;
+ window.x5GfsWindLevel=level.value;
  loadWind();
 })();
 </script>
