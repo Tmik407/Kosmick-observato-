@@ -8,7 +8,7 @@
 
 <section class="panel" id="x5Atmosphere3D" style="margin:14px 0;border-top:5px solid #1688bf">
  <h2>🌐 Atmosféra X-5 · interaktivní 3D globus</h2>
- <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Animované proudnice jsou schematická vizualizace proudění, nikoli přímé měření větru. Barevné zóny pevniny jsou orientační a značky označují vybrané geografické výškové extrémy.</p>
+ <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Základní animované proudnice jsou schematické. Volitelná barevná šipková pole jsou skutečné modelové vektory větru NOAA GFS z 30 globálních vzorkovacích bodů; nejde o přímé měření ani souvislou analýzu každého místa. Barevné zóny pevniny jsou orientační.</p>
  <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
   <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
@@ -26,9 +26,18 @@
   <label><input type="checkbox" data-atmo-layer="mesosphere" checked> Mezosféra</label>
   <label><input type="checkbox" data-atmo-layer="thermosphere" checked> Termosféra</label>
  </div>
+ <div class="buttons" style="margin-top:12px;padding:10px;border:1px solid #b8d0df;border-radius:10px;background:#f4f9fc">
+  <label for="x5GfsWindLevel" style="font-weight:700">Skutečné proudění GFS:</label>
+  <select id="x5GfsWindLevel" style="padding:8px;border:1px solid #9dbed3;border-radius:8px;background:#fff;color:#174b6a;font-weight:700">
+   <option value="850">850 hPa · nižší troposféra</option><option value="500">500 hPa · střední troposféra</option><option value="200">200 hPa · horní troposféra</option><option value="50">50 hPa · stratosféra</option><option value="10">10 hPa · vyšší stratosféra</option>
+  </select>
+  <label><input id="x5GfsWindToggle" type="checkbox" checked> Zobrazit vektory větru na glóbu</label>
+  <span id="x5GfsWindStatus" class="small" role="status">Načítám globální vzorky větru…</span>
+  <span class="small">Legenda: modrá &lt;10 · zelená 10–25 · žlutá 25–40 · oranžová ≥40 m/s</span>
+ </div>
  <div class="metrics">
   <div class="metric">Zobrazený model<b>Atmosféra Země · X-5</b></div>
-  <div class="metric">Režim<b id="x5AtmoMode">Schematické proudění</b></div>
+  <div class="metric">Režim<b id="x5AtmoMode">Schematické + GFS vektory</b></div>
   <div class="metric">Aktivní vrstvy<b id="x5AtmoLayerCount">4 / 4</b></div>
   <div class="metric">Ovládání<b>Tažení · přiblížení · animace</b></div>
  </div>
@@ -273,6 +282,26 @@
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2-2,(a.y+b.y)/2-4,b.x,b.y);ctx.stroke();
    ctx.fillStyle='rgba('+layer.color.join(',')+',.95)';ctx.beginPath();ctx.arc(b.x,b.y,1.8,0,Math.PI*2);ctx.fill();
   });
+  // NOAA GFS: skutečné globální vzorky větru, nikoli schematické částice.
+  if(window.x5GfsWindEnabled&&Array.isArray(window.x5GfsWindSamples)){
+   window.x5GfsWindSamples.forEach(sample=>{
+    const speed=Number(sample.speed),direction=Number(sample.direction);
+    if(!Number.isFinite(speed)||!Number.isFinite(direction))return;
+    const flow=(direction+180)*Math.PI/180;
+    const length=1.5+Math.min(7,speed*.22);
+    const cosLat=Math.max(.25,Math.cos(sample.lat*Math.PI/180));
+    const lat2=Math.max(-86,Math.min(86,sample.lat+Math.cos(flow)*length));
+    const lon2=sample.lon+Math.sin(flow)*length/cosLat;
+    const a=project(sample.lat,sample.lon,window.x5GfsWindAltitude),b=project(lat2,lon2,window.x5GfsWindAltitude);
+    if(a.z<=0||b.z<=0)return;
+    const color=speed<10?'#69d6f5':speed<25?'#72e0a2':speed<40?'#ffd36a':'#ff936e';
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.92;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-2,b.x,b.y);ctx.stroke();
+    const angle=Math.atan2(b.y-a.y,b.x-a.x);
+    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-5*Math.cos(angle-.48),b.y-5*Math.sin(angle-.48));ctx.lineTo(b.x-5*Math.cos(angle+.48),b.y-5*Math.sin(angle+.48));ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;
+   });
+  }
   ctx.restore();
   // Rim and labels.
   ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;spherePath(R);ctx.stroke();
@@ -298,4 +327,49 @@
 })();
 </script>
 
+<script>
+(function(){
+ const status=document.getElementById('x5GfsWindStatus'),level=document.getElementById('x5GfsWindLevel'),toggle=document.getElementById('x5GfsWindToggle');
+ const points=[];
+ [-60,-30,0,30,60].forEach(lat=>[-150,-90,-30,30,90,150].forEach(lon=>points.push({lat,lon})));
+ const levels={'850':1.075,'500':1.105,'200':1.135,'50':1.165,'10':1.19};
+ let requestId=0;
+ async function loadWind(){
+  const id=++requestId,p=level.value;
+  status.textContent='Načítám GFS '+p+' hPa · 30 globálních bodů…';
+  window.x5GfsWindSamples=[];
+  window.x5GfsWindAltitude=levels[p]||1.08;
+  try{
+   const url=new URL('https://api.open-meteo.com/v1/gfs');
+   url.search=new URLSearchParams({
+    latitude:points.map(x=>x.lat).join(','),
+    longitude:points.map(x=>x.lon).join(','),
+    hourly:'wind_speed_'+p+'hPa,wind_direction_'+p+'hPa',
+    forecast_days:'1',timezone:'UTC',wind_speed_unit:'ms'
+   }).toString();
+   const response=await fetch(url.toString(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const payload=await response.json();
+   const locations=Array.isArray(payload)?payload:[payload];
+   const samples=[];
+   locations.forEach((item,index)=>{
+    const h=item.hourly||{},speed=h['wind_speed_'+p+'hPa'],direction=h['wind_direction_'+p+'hPa'];
+    if(!Array.isArray(speed)||!Array.isArray(direction)||!Number.isFinite(Number(speed[0]))||!Number.isFinite(Number(direction[0])))return;
+    samples.push({lat:points[index].lat,lon:points[index].lon,speed:Number(speed[0]),direction:Number(direction[0])});
+   });
+   if(id!==requestId)return;
+   if(!samples.length)throw new Error('GFS nevrátil platné globální vzorky větru');
+   window.x5GfsWindSamples=samples;
+   status.textContent='GFS '+p+' hPa · '+samples.length+'/30 bodů · platnost '+String(locations[0]?.hourly?.time?.[0]||'—').replace('T',' ')+' UTC';
+  }catch(error){
+   if(id!==requestId)return;
+   status.textContent='Globální vektory nedostupné: '+error.message+' · profilová tabulka zůstává samostatně.';
+  }
+ }
+ level.addEventListener('change',loadWind);
+ toggle.addEventListener('change',()=>{window.x5GfsWindEnabled=toggle.checked;});
+ window.x5GfsWindEnabled=toggle.checked;
+ loadWind();
+})();
+</script>
 </body></html>
