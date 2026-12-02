@@ -17,6 +17,7 @@ h1{font-size:clamp(22px,4vw,32px);margin:0}p{margin:4px 0;color:var(--muted)}.ta
 .card{background:white;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 5px 20px #17344a0b}
 .status{font-size:12px;background:#f2f8fb;border:1px solid var(--line);padding:8px 10px;border-radius:9px}
 .map-shell{background:linear-gradient(145deg,#eaf5fb,#f7fbfd);border:1px solid #cbdfea;border-radius:14px;overflow:hidden;padding:8px}
+.x5-flow-map-card{border:1px solid #b8d5e3}.x5-flow-map-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 9px;padding:2px 2px 8px;border-bottom:1px solid #e1edf3}.x5-flow-map-heading h2{font-size:clamp(16px,2.4vw,20px);line-height:1.25;margin:3px 0}.x5-flow-map-heading p{margin:4px 0 0}.x5-flow-live{flex:0 0 auto;padding:6px 9px;border:1px solid #b6dfcf;border-radius:999px;background:#effaf5;color:#18734d;font-size:10px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
 svg{display:block;width:100%;height:auto;max-height:72vh;touch-action:pan-y}
 .controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px}
 button,select,input{font:inherit}button{border:1px solid #b9d2e1;background:#edf7fc;color:#17445e;border-radius:9px;padding:9px 12px;font-weight:700;min-height:40px}
@@ -265,7 +266,8 @@ html.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-em
  <div class="stat"><span class="note">Srážky ve městech</span><b id="rainCount">—</b></div>
  <div class="stat"><span class="note">Platnost předpovědi</span><b id="validTime" style="font-size:15px">—</b></div>
 </div></section>
-<section class="card">
+<section class="card x5-flow-map-card">
+<div class="x5-flow-map-heading"><div><div class="tag">ATMOSPHERIC FLOW X-5</div><h2>🌬️ Mapa animovaného proudění vzduchu nad Českou republikou</h2><p class="note">Pohyblivé proudnice zobrazují směr a rychlost větru podle vybraného času předpovědi. Aktualizují se společně s časovou osou.</p></div><span class="x5-flow-live">● ŽIVÁ ANIMACE</span></div>
 <div class="map-shell">
 <svg id="weatherMap" viewBox="0 0 800 560" role="img" aria-label="Vlastní schematická vektorová mapa České republiky s meteorologickými údaji">
 <defs>
