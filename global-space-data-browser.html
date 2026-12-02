@@ -23,7 +23,7 @@ button{cursor:pointer;background:#17334a;border-color:#2d6079}button:disabled{op
 </style>
 </head>
 <body>
-<header><small>KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ ARCHIV</small><h1>Prohlížeč uložených dat</h1><p>Práce s lokálně archivovanými časovými řadami · UTC · zdrojová data zůstávají beze změny</p></header>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ ARCHIV</small><h1>Prohlížeč uložených dat</h1><p>Práce s lokálně archivovanými časovými řadami · UTC · každá datová řada se vykresluje odděleně</p></header>
 <main>
 <section class="stats">
 <div class="card stat"><span class="muted">Archivované dny</span><b id="days">—</b></div>
@@ -64,12 +64,16 @@ async function loadDay(){if(!$('day').value)return;try{const r=await fetch(base+
 function filter(){const src=$('source').value||'*',field=$('field').value||'*';visible=[];for(const r of records){if(src!=='*'&&r.source!==src)continue;for(const [k,v] of Object.entries(r.values||{})){if(field!=='*'&&k!==field)continue;if(typeof v==='number'||(typeof v==='string'&&v.trim()!==''&&!Number.isNaN(Number(v))))visible.push({time:r.time_utc,source:r.source,key:k,value:Number(v)});}}
 visible.sort((a,b)=>a.time.localeCompare(b.time));$('rows').innerHTML='';for(const x of visible.slice(0,500)){const tr=document.createElement('tr');[x.time,x.source,x.key,valText(x.value)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});$('rows').appendChild(tr)}
 if(!visible.length)$('rows').innerHTML='<tr><td colspan="4" class="muted">Pro tento výběr nejsou číselné vzorky.</td></tr>';
-$('chartInfo').textContent=visible.length+' vzorků · zobrazeno nejvýše 500 řádků v tabulce';$('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();
+const seriesCount=new Set(visible.map(x=>x.source+' · '+x.key)).size;
+$('chartInfo').textContent=visible.length+' vzorků · '+seriesCount+' samostatných řad · zobrazeno nejvýše 500 řádků v tabulce';$('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();
 }
-function draw(){const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#34465e';ctx.fillStyle='#a9b9ce';ctx.font='12px system-ui';if(!visible.length){ctx.fillText('Pro zvolený výběr nejsou dostupné číselné hodnoty.',12,25);return}
-const vals=visible.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals),lo=min===max?min-1:min,hi=min===max?max+1:max,pad={l:42,r:12,t:12,b:30},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
-for(let i=0;i<5;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/4).toPrecision(4),3,y+4)}
-ctx.strokeStyle='#63c7e8';ctx.lineWidth=2;ctx.beginPath();visible.forEach((p,i)=>{const x=pad.l+(visible.length===1?cw/2:cw*i/(visible.length-1)),y=pad.t+ch*(hi-p.value)/(hi-lo);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillText(visible[0].time.slice(11,16),pad.l,h-7);ctx.fillText(visible[visible.length-1].time.slice(11,16),Math.max(pad.l,w-55),h-7)}
+function draw(){const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';if(!visible.length){ctx.fillStyle='#a9b9ce';ctx.fillText('Pro zvolený výběr nejsou dostupné číselné hodnoty.',12,25);return}
+const groups=new Map();for(const p of visible){const name=p.source+' · '+p.key;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
+const all=visible.map(x=>x.value),min=Math.min(...all),max=Math.max(...all),lo=min===max?min-1:min,hi=min===max?max+1:max,pad={l:52,r:14,t:18,b:32},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ctx.strokeStyle='#34465e';ctx.fillStyle='#a9b9ce';for(let i=0;i<5;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/4).toPrecision(4),3,y+4)}
+const palette=['#63c7e8','#f4bd50','#a78bfa','#68d391','#fb7185','#f59e0b','#22d3ee','#c084fc'];
+let gi=0;for(const [name,points] of groups){points.sort((a,b)=>a.time.localeCompare(b.time));ctx.strokeStyle=palette[gi%palette.length];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>{const x=pad.l+(points.length===1?cw/2:cw*i/(points.length-1)),y=pad.t+ch*(hi-p.value)/(hi-lo);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();const lx=pad.l+(gi%2)*Math.max(150,cw/2),ly=pad.t+Math.floor(gi/2)*16;ctx.fillRect(lx,ly-7,10,3);ctx.fillText(name.slice(0,28),lx+15,ly);gi++}
+ctx.fillStyle='#a9b9ce';ctx.fillText(visible[0].time.slice(11,16),pad.l,h-7);ctx.fillText(visible[visible.length-1].time.slice(11,16),Math.max(pad.l,w-55),h-7)}
 $('day').addEventListener('change',loadDay);$('source').addEventListener('change',filter);$('field').addEventListener('change',filter);$('refresh').addEventListener('click',loadIndex);
 $('csv').addEventListener('click',()=>download('x5-timeseries.csv','time_utc,source,parameter,value\n'+visible.map(x=>[x.time,x.source,x.key,x.value].join(',')).join('\n'),'text/csv'));
 $('json').addEventListener('click',()=>download('x5-timeseries.json',JSON.stringify(visible,null,2),'application/json'));
