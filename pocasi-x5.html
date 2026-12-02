@@ -253,6 +253,11 @@ html.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-em
  <button id="refresh" type="button">↻ Obnovit data</button>
  <span id="stationStatus" class="note">ČHMÚ stanice: načítám…</span>
 </section>
+<section class="card x5-vortex-card" id="x5VortexCard">
+ <div class="x5-vortex-heading"><div><div class="tag">WEATHER VORTEX 3D X-5</div><h2 style="font-size:19px;margin:2px 0">🌪️ 3D model atmosféry ČR</h2><p class="note">Prostorová mapa navazuje na meteorologickou mapu výše.</p></div><a href="./mapa-cr-3d.html?vortex=only" target="_blank" rel="noopener">Otevřít 3D samostatně ↗</a></div>
+ <iframe id="x5VortexFrame" title="WEATHER VORTEX 3D X-5 – prostorový model atmosféry České republiky" src="./mapa-cr-3d.html?vortex=only&v=app3d1" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<script>(function(){const f=document.getElementById("x5VortexFrame");if(!f)return;const apply=e=>{if(e.origin!==location.origin||e.source!==f.contentWindow||e.data?.type!=="X5_VORTEX_PANEL_HEIGHT")return;const h=Number(e.data.height);if(Number.isFinite(h)&&h>300&&h<10000)f.style.height=(h+12)+"px"};addEventListener("message",apply);f.addEventListener("load",()=>setTimeout(()=>{try{f.contentWindow.postMessage({type:"X5_VORTEX_REQUEST_HEIGHT"},"*")}catch(e){}},250));})();</script>
+</section>
 <section class="card map-card">
 <div class="stats">
  <div class="stat"><span class="note">Průměrná teplota</span><b id="avgTemp">—</b></div>
@@ -335,11 +340,7 @@ html.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-em
 <p class="note" id="mapDataNote">Předpověď počasí X-5 v přehledné vektorové mapě. Krajské hranice: Natural Earth 1:10m (zjednodušené pro měřítko celé ČR; nejde o katastrální ani právní podklad).</p>
 </section>
 
-<section class="card x5-vortex-card" id="x5VortexCard">
- <div class="x5-vortex-heading"><div><div class="tag">WEATHER VORTEX 3D X-5</div><h2 style="font-size:19px;margin:2px 0">🌪️ 3D model atmosféry ČR</h2><p class="note">Prostorová mapa navazuje na meteorologickou mapu výše.</p></div><a href="./mapa-cr-3d.html?vortex=only" target="_blank" rel="noopener">Otevřít 3D samostatně ↗</a></div>
- <iframe id="x5VortexFrame" title="WEATHER VORTEX 3D X-5 – prostorový model atmosféry České republiky" src="./mapa-cr-3d.html?vortex=only&v=app3d1" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-<script>(function(){const f=document.getElementById("x5VortexFrame");if(!f)return;const apply=e=>{if(e.origin!==location.origin||e.source!==f.contentWindow||e.data?.type!=="X5_VORTEX_PANEL_HEIGHT")return;const h=Number(e.data.height);if(Number.isFinite(h)&&h>300&&h<10000)f.style.height=(h+12)+"px"};addEventListener("message",apply);f.addEventListener("load",()=>setTimeout(()=>{try{f.contentWindow.postMessage({type:"X5_VORTEX_REQUEST_HEIGHT"},"*")}catch(e){}},250));})();</script>
-</section>
+
 <section class="card"><div class="tag">ANALYTIKA VĚTRU · 10 M</div><h2 style="font-size:18px;margin:2px 0 5px">Vítr podle 14 krajů</h2><p class="note" style="margin-bottom:10px">Průměrná a maximální rychlost a převládající směr z bodů předpovědní mřížky; pokud kraj nemá žádný bod, použije se označený reprezentativní městský bod. Hodnoty se aktualizují s časovou osou.</p><div id="regionWindStats" class="region-grid" aria-live="polite"><div class="note">Čekám na data větru…</div></div><p class="note" style="margin-top:9px">Jde o prostorový přehled předpovědi větru v 10 m, nikoliv o přímé měření v každém místě kraje. Počet bodů se u krajů liší podle rozlišení mřížky; náhradní městský bod je vždy výslovně označen.</p></section>
 <section class="card"><h2 style="font-size:17px;margin:0 0 9px">Počasí ve vybraných městech</h2><div id="cityCards" class="city-grid">Čekám na data…</div></section>
 <section class="card"><p class="note">Zdroj předpovědi: Open-Meteo API. Krajské hranice: Natural Earth 1:10m, veřejná doména, přes PiSpace Maps. Data se načítají přímo; mapa nevyžaduje mapové dlaždice ani MapLibre.</p></section>
@@ -531,7 +532,9 @@ function render(){
  $("hourLabel").textContent=dt.toLocaleString("cs-CZ",{weekday:"short",hour:"2-digit",minute:"2-digit"});
  $("cityCards").innerHTML=current.map(q=>'<div class="city"><strong>'+q.city.name+'</strong>'+(q.temp===null?"teplota —":q.temp.toFixed(1)+" °C")+' · '+(q.wind===null?"vítr —": "vítr "+q.wind.toFixed(0)+" km/h")+'<br>srážky '+(q.rain===null?"—":q.rain.toFixed(1)+" mm/h")+(q.temp===null&&q.wind===null&&q.rain===null?'<br><span class="note">Data pro tento čas nejsou dostupná</span>':"")+'</div>').join("");
 }
-function setHour(n){hour=Math.max(0,Math.min(times.length-1,n));$("hour").value=String(hour);render();notifyParent({hourTime:times[hour]||null})}
+function syncVortexFrame(patch={}){const frame=$("x5VortexFrame");if(!frame?.contentWindow)return;frame.contentWindow.postMessage({type:"X5_WEATHER_SYNC",model:selectedModel||"openmeteo",hourTime:times[hour]||null,...patch},location.origin)}
+$("x5VortexFrame")?.addEventListener("load",()=>syncVortexFrame());
+function setHour(n){hour=Math.max(0,Math.min(times.length-1,n));$("hour").value=String(hour);render();syncVortexFrame({hourTime:times[hour]||null});notifyParent({hourTime:times[hour]||null})}
 function stop(){if(timer)clearInterval(timer);timer=0;$("play").textContent="▶ Přehrávat"}
 const FORECAST_CACHE_PREFIX="x5-weather-cache-v2-";
 const FORECAST_REQUEST_PREFIX="x5-weather-request-v2-";
@@ -553,6 +556,7 @@ function applyForecastData(data){
  hour=Math.max(0,Math.min(hour,times.length-1));
  $("hour").value=String(hour);
  render();
+ syncVortexFrame({hourTime:times[hour]||null});
 }
 const FORECAST_CACHE_KEY="x5-weather-snapshot-v1";
 function readForecastCache(){
@@ -652,7 +656,7 @@ function scheduleStationLoad(){
  setTimeout(run,700);
  if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:2500});
 }
-$("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();notifyParent({model:selectedModel})});
+$("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();syncVortexFrame({model:selectedModel});notifyParent({model:selectedModel})});
 $("refresh").addEventListener("click",()=>{load(true);loadStations(true)});
 window.addEventListener("message",e=>{
  const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
