@@ -846,28 +846,28 @@ function applyHour(){
  const cityFeatures=features.slice(grid.length).map(f=>{const c=cities.find(x=>x.lat===f.geometry.coordinates[1]&&x.lon===f.geometry.coordinates[0]);return {...f,properties:{...f.properties,name:c.name}}});
  map.getSource("cities").setData({type:"FeatureCollection",features:cityFeatures});
  state.features=features.slice(0,grid.length);
- // V režimu vloženém do aplikace přebíráme vybraný model a čas z hlavní časové osy Počasí X-5.
- if(new URLSearchParams(location.search).get("vortex")==="only"){
-  window.addEventListener("message",event=>{
-   if(event.origin!==location.origin||event.source!==parent)return;
-   const data=event.data;if(!data||data.type!=="X5_WEATHER_SYNC")return;
-   if(data.hourTime)window.__x5PendingAppTime=data.hourTime;
-   const nextModel=data.model==="ecmwf"?"ecmwf":"openmeteo";
-   if(nextModel!==state.selectedModel){state.selectedModel=nextModel;loadWeather(true,true);return;}
-   if(data.hourTime&&state.times.length){
-    const target=Date.parse(data.hourTime);let best=0,delta=Infinity;
-    state.times.forEach((time,index)=>{const d=Math.abs(Date.parse(time)-target);if(d<delta){delta=d;best=index;}});
-    state.hour=best;const select=$("forecastHour");if(select)select.value=String(best);applyHour();
-   }
-  });
- }
-
 
  const avg=cityFeatures.reduce((a,f)=>a+f.properties.temp,0)/cityFeatures.length;
  const rainCount=cityFeatures.filter(f=>f.properties.rain>.1).length,snowCount=cityFeatures.filter(f=>f.properties.snow>.1).length;
  $("weatherSummary").textContent="Průměrná teplota ve sledovaných městech: "+avg.toFixed(1)+" °C. Déšť očekáván v "+rainCount+" městech, sněžení v "+snowCount+" městech. Klepnutím na bod města zobrazíš podrobnosti.";
  $("cityList").innerHTML=cities.map((c,n)=>{const p=cityFeatures[n].properties;return '<span class="city-chip">'+c.name+': '+p.temp.toFixed(1)+' °C</span>'}).join("");
  updateLayers();seedParticles();
+
+}
+// Synchronizace vybraného modelu a času z hlavní aplikace Počasí X-5.
+if(new URLSearchParams(location.search).get("vortex")==="only"){
+ window.addEventListener("message",event=>{
+  if(event.origin!==location.origin||event.source!==parent)return;
+  const data=event.data;if(!data||data.type!=="X5_WEATHER_SYNC")return;
+  if(data.hourTime)window.__x5PendingAppTime=data.hourTime;
+  const nextModel=data.model==="ecmwf"?"ecmwf":"openmeteo";
+  if(nextModel!==state.selectedModel){state.selectedModel=nextModel;loadWeather(true,true);return;}
+  if(data.hourTime&&state.times.length){
+   const target=Date.parse(data.hourTime);let best=0,delta=Infinity;
+   state.times.forEach((time,index)=>{const d=Math.abs(Date.parse(time)-target);if(d<delta){delta=d;best=index;}});
+   state.hour=best;const select=$("forecastHour");if(select)select.value=String(best);applyHour();
+  }
+ });
 }
 function updateLayers(){
  const v=state.visible;
