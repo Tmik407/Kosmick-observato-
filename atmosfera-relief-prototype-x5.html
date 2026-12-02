@@ -19,6 +19,10 @@ h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.35rem 0}p{color:#b9cbd8;line-heigh
 button{border:1px solid #47728a;background:#173c54;color:#f1f8fc;border-radius:10px;padding:11px 15px;font-weight:650;font-size:.95rem}
 button:active{background:#235a78}
 .note{font-size:.88rem;color:#9eb4c3}
+.scale{margin:10px 0 2px;padding:10px 12px;border:1px solid #31546a;border-radius:12px;background:#0b2031}
+.scale-bar{height:12px;border-radius:8px;background:linear-gradient(90deg,#173e83 0%,#4c9fce 22%,#4e9b65 42%,#c2b16e 62%,#9b7955 80%,#f1eee0 100%);margin:7px 0}
+.scale-labels{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:#b9cbd8}
+.legend{font-size:.8rem;color:#b9cbd8;line-height:1.5;margin-top:7px}
 footer{padding:12px 4px 28px;font-size:.82rem;color:#9eb4c3}
 a{color:#8bd5f0}
 </style>
@@ -81,26 +85,54 @@ async function loadHeights(url,timeoutMs=30000){
 }
 try{
  status.textContent='Načítám barevný povrch a skutečné výškové hodnoty NOAA…';
- const [image,dem]=await Promise.all([loadImage(imageUrl(2048,1024)),loadHeights(heightUrl(360,180))]);
+ const [image,dem]=await Promise.all([loadImage(imageUrl(2048,1024)),loadHeights(heightUrl(720,360))]);
  if(!dem.width||!dem.height||dem.values.length!==dem.width*dem.height)throw new Error('Výšková mřížka NOAA má neočekávaný rozměr.');
  const texture=new THREE.Texture(image);
  texture.colorSpace=THREE.SRGBColorSpace;
  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  texture.needsUpdate=true;
- const segmentsX=360,segmentsY=180,baseRadius=2;
+ const segmentsX=720,segmentsY=360,baseRadius=2;
  const geometry=new THREE.SphereGeometry(baseRadius,segmentsX,segmentsY);
  const position=geometry.attributes.position,uv=geometry.attributes.uv;
  const reliefControl=document.getElementById('relief');
  const originalDirections=new Float32Array(position.array);
+ const sampledHeights=new Float32Array(position.count);
+ let minElevation=Infinity,maxElevation=-Infinity;
+ function sampleHeight(u,v){
+  const x=((u%1)+1)%1*dem.width;
+  const y=Math.max(0,Math.min(dem.height-1,(1-v)*(dem.height-1)));
+  const x0=Math.floor(x)%dem.width,x1=(x0+1)%dem.width,tx=x-Math.floor(x);
+  const y0=Math.floor(y),y1=Math.min(dem.height-1,y0+1),ty=y-y0;
+  const a=Number(dem.values[y0*dem.width+x0]),b=Number(dem.values[y0*dem.width+x1]);
+  const c=Number(dem.values[y1*dem.width+x0]),d=Number(dem.values[y1*dem.width+x1]);
+  const valid=[a,b,c,d].filter(v=>Number.isFinite(v)&&(dem.nodata===null||v!==dem.nodata));
+  if(!valid.length)return 0;
+  const fallback=valid.reduce((sum,v)=>sum+v,0)/valid.length;
+  const aa=Number.isFinite(a)&&a!==dem.nodata?a:fallback;
+  const bb=Number.isFinite(b)&&b!==dem.nodata?b:fallback;
+  const cc=Number.isFinite(c)&&c!==dem.nodata?c:fallback;
+  const dd=Number.isFinite(d)&&d!==dem.nodata?d:fallback;
+  let value=(aa*(1-tx)+bb*tx)*(1-ty)+(cc*(1-tx)+dd*tx)*ty;
+  // U pólů omezíme šum zprůměrováním nejbližšího řádku rastru.
+  if(y<1.5||y>dem.height-2.5){
+   const row=y<1.5?0:dem.height-1;let sum=0,count=0;
+   for(let ix=0;ix<dem.width;ix+=4){const q=Number(dem.values[row*dem.width+ix]);if(Number.isFinite(q)&&q!==dem.nodata){sum+=q;count++;}}
+   if(count)value=value*.35+(sum/count)*.65;
+  }
+  return value;
+ }
+ for(let i=0;i<position.count;i++){
+  const elevation=sampleHeight(uv.getX(i),uv.getY(i));
+  sampledHeights[i]=elevation;
+  if(elevation<minElevation)minElevation=elevation;
+  if(elevation>maxElevation)maxElevation=elevation;
+ }
+ document.getElementById('minElevation').textContent=Math.round(minElevation).toLocaleString('cs-CZ')+' m';
+ document.getElementById('maxElevation').textContent='+'+Math.round(maxElevation).toLocaleString('cs-CZ')+' m';
  function applyRelief(){
   const exaggeration=Number(reliefControl.value);
   for(let i=0;i<position.count;i++){
-   const u=uv.getX(i),v=uv.getY(i);
-   const px=Math.min(dem.width-1,Math.max(0,Math.round(u*(dem.width-1))));
-   const py=Math.min(dem.height-1,Math.max(0,Math.round((1-v)*(dem.height-1))));
-   const raw=Number(dem.values[py*dem.width+px]);
-   const elevation=Number.isFinite(raw)&&raw!==dem.nodata?raw:0;
-   const radius=baseRadius+elevation*(exaggeration*0.00000035);
+   const radius=baseRadius+sampledHeights[i]*(exaggeration*0.00000035);
    const x=originalDirections[i*3],y=originalDirections[i*3+1],z=originalDirections[i*3+2];
    const length=Math.hypot(x,y,z)||1;
    position.setXYZ(i,x/length*radius,y/length*radius,z/length*radius);
@@ -110,8 +142,23 @@ try{
  applyRelief();
  const globe=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({map:texture,roughness:1,metalness:0}));
  globe.rotation.y=Math.PI;scene.add(globe);
+ // Referenční body hlavních pohoří a hlubokomořských příkopů.
+ const landmarks=[
+  {name:'Himálaj',lat:28,lon:86.9},{name:'Alpy',lat:46.8,lon:9.5},
+  {name:'Andy',lat:-32.7,lon:-70},{name:'Skalnaté hory',lat:39.1,lon:-106.4},
+  {name:'Mariánský příkop',lat:11.35,lon:142.2},{name:'Portorický příkop',lat:19.8,lon:-66.5}
+ ];
+ const markerMaterial=new THREE.MeshBasicMaterial({color:0xffd27a});
+ landmarks.forEach(point=>{
+  const u=(point.lon+180)/360,v=(90-point.lat)/180;
+  const h=sampleHeight(u,v),radius=baseRadius+h*(Number(reliefControl.value)*0.00000035)+.012;
+  const phi=2*Math.PI*u,lat=THREE.MathUtils.degToRad(point.lat);
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,8,8),markerMaterial);
+  marker.position.set(-Math.cos(phi)*Math.cos(lat)*radius,Math.sin(lat)*radius,Math.sin(phi)*Math.cos(lat)*radius);
+  globe.add(marker);
+ });
  reliefControl.addEventListener('input',applyRelief);
- status.textContent='NOAA NCEI · skutečná výšková geometrie načtena · '+dem.width+' × '+dem.height+' bodů · textura 2048 × 1024 px';
+ status.textContent='NOAA NCEI · 3D reliéf načten · '+dem.width+' × '+dem.height+' výškových bodů · textura 2048 × 1024 px';
  document.getElementById('reset').addEventListener('click',()=>{camera.position.set(0,0,6.2);controls.target.set(0,0,0);controls.update();});
  document.getElementById('toggle').addEventListener('click',e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.textContent=controls.autoRotate?'⏸ Zastavit otáčení':'▶ Spustit otáčení';});
 }catch(err){status.textContent='3D výšková data NOAA se nepodařilo načíst. Obnov stránku nebo zkontroluj připojení.';console.error('ATMOSFÉRA X-5 DEM:',err);}
