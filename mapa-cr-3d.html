@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#edf5fb">
 <title>Předpověď počasí ČR – 3D mapa</title>
+<link rel="manifest" href="./pocasi-cr.webmanifest">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//api.open-meteo.com">
@@ -205,6 +206,12 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
 #weatherVortexCloudAltitudeStatus{margin:2px 0 3px!important;padding:5px 8px!important}
 #weatherVortexStage{margin-top:4px!important}
 
+
+/* Instalace Počasí ČR X-5 – stejné rozhraní jako webová stránka */
+.weather-page-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#installWeatherApp{min-height:44px;padding:9px 14px;border:1px solid #087da9;border-radius:10px;background:#d8f2ff;color:#124765;font-weight:800;box-shadow:0 2px 8px #087da91a}
+#installWeatherApp[hidden]{display:none!important}
+@media(max-width:600px){.weather-page-actions{width:100%;justify-content:stretch}.weather-page-actions #installWeatherApp,.weather-page-actions #status{flex:1 1 100%;text-align:center}}
 </style>
 <script>(function(){if(new URLSearchParams(location.search).get("vortex")!=="only")return;const send=()=>{const m=document.querySelector("main");if(!m)return;const h=Math.ceil(m.scrollHeight+24);if(h>300&&h<10000)parent.postMessage({type:"X5_VORTEX_PANEL_HEIGHT",height:h},location.origin)};addEventListener("load",()=>{send();setTimeout(send,250);setTimeout(send,900);setTimeout(send,1800)});addEventListener("resize",send);addEventListener("message",e=>{if(e.origin===location.origin&&e.data?.type==="X5_VORTEX_REQUEST_HEIGHT")send()});if("ResizeObserver"in window){const ro=new ResizeObserver(send);addEventListener("DOMContentLoaded",()=>{const m=document.querySelector("main");if(m)ro.observe(m)});}})();</script>
 </head>
@@ -213,7 +220,7 @@ body.x5-vortex-only #weatherVortexStage{height:clamp(360px,68vw,560px)!important
 <main>
 <header>
  <div><div class="kicker">PŘEDPOVĚĎ POČASÍ ČR</div><h1>🌦️ PŘEDPOVĚĎ POČASÍ ČR</h1><p>Reliéf, vítr, déšť, sněžení a teploty v České republice</p></div>
- <div id="status" class="status">Načítám mapové podklady…</div>
+ <div class="weather-page-actions"><button id="installWeatherApp" type="button" hidden>＋ Instalovat aplikaci</button><div id="status" class="status">Načítám mapové podklady…</div></div>
 </header>
 <section id="liveClock" aria-label="Aktuální český čas">
  <div><div class="clock-live"><span class="clock-dot"></span>ŽIVÝ ČAS · ČESKO</div><div id="liveClockTime" class="clock-time" aria-live="off">--:--:--</div><div id="liveClockDate" class="clock-date">Načítám datum…</div></div>
@@ -2089,6 +2096,42 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
  tick();
  setInterval(tick,1000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+})();
+</script>
+
+<script>
+/* X-5 PWA: aplikace používá přímo tuto stránku, její mapu a všechna její data. */
+(()=>{
+ const button=document.getElementById('installWeatherApp');
+ if(!button)return;
+ let installPrompt=null;
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ if(standalone){button.textContent='✓ Aplikace je nainstalována';button.hidden=false;button.disabled=true;}
+ else{
+  button.hidden=false;
+  button.textContent='＋ Instalovat aplikaci';
+  button.addEventListener('click',async()=>{
+   if(installPrompt){
+    installPrompt.prompt();
+    const choice=await installPrompt.userChoice;
+    if(choice?.outcome==='accepted'){button.textContent='✓ Aplikace se instaluje';button.disabled=true;}
+    installPrompt=null;
+   }else{
+    button.textContent='V Chrome: ⋮ → Přidat na plochu';
+    button.setAttribute('aria-label','V nabídce Chrome vyberte Přidat na plochu nebo Instalovat aplikaci');
+   }
+  });
+ }
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();installPrompt=event;button.hidden=false;
+  if(!standalone){button.textContent='＋ Instalovat aplikaci';button.disabled=false;}
+ });
+ window.addEventListener('appinstalled',()=>{
+  button.textContent='✓ Aplikace je nainstalována';button.disabled=true;installPrompt=null;
+ });
+ if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline režim Počasí ČR:',error)));
+ }
 })();
 </script>
 </body>
