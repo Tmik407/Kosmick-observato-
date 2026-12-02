@@ -163,7 +163,7 @@ try{
   }
   position.needsUpdate=true;geometry.computeVertexNormals();
   markerRefs.forEach(ref=>{
-   const radius=baseRadius+ref.elevation*(exaggeration*0.00000035)+.006;
+   const radius=baseRadius+ref.elevation*(exaggeration*0.00000035)+.004;
    ref.mesh.position.copy(ref.direction).multiplyScalar(radius);
   });
  }
@@ -182,9 +182,9 @@ try{
   const elevation=sampleHeight(u,v);
   const lat=THREE.MathUtils.degToRad(point.lat),phi=2*Math.PI*u;
   const direction=new THREE.Vector3(-Math.cos(phi)*Math.cos(lat),Math.sin(lat),Math.sin(phi)*Math.cos(lat)).normalize();
-  const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,12,10),markerMaterial);
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.009,12,10),markerMaterial);
   // Značka sedí těsně nad povrchem; velká koule by na okraji glóbu opticky vyčnívala.
-  marker.position.copy(direction).multiplyScalar(baseRadius+elevation*(Number(reliefControl.value)*0.00000035)+.006);
+  marker.position.copy(direction).multiplyScalar(baseRadius+elevation*(Number(reliefControl.value)*0.00000035)+.004);
   marker.userData.pointIndex=index;
   marker.userData.point=point;
   marker.userData.elevation=elevation;
@@ -213,7 +213,7 @@ try{
   localCameraPosition.normalize();
   markerRefs.forEach(ref=>{
    // Zadní polokoule zůstane skrytá; malá tolerance zachová značku až k okraji disku.
-   ref.mesh.visible=ref.direction.dot(localCameraPosition)>.015;
+   ref.mesh.visible=ref.direction.dot(localCameraPosition)>.12;
   });
  }
  let pointerStart=null;
@@ -225,7 +225,7 @@ try{
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
   raycaster.setFromCamera(pointer,camera);
-  const hits=raycaster.intersectObjects(markerRefs.map(ref=>ref.mesh),false);
+  const hits=raycaster.intersectObjects(markerRefs.filter(ref=>ref.mesh.visible).map(ref=>ref.mesh),false);
   if(hits.length)selectLandmark(hits[0].object.userData.pointIndex);
  });
  reliefControl.addEventListener('input',applyRelief);
