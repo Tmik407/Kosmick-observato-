@@ -23,6 +23,12 @@ button:active{background:#235a78}
 .scale-bar{height:12px;border-radius:8px;background:linear-gradient(90deg,#173e83 0%,#4c9fce 22%,#4e9b65 42%,#c2b16e 62%,#9b7955 80%,#f1eee0 100%);margin:7px 0}
 .scale-labels{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:#b9cbd8}
 .legend{font-size:.8rem;color:#b9cbd8;line-height:1.5;margin-top:7px}
+.point-panel{margin:10px 0 2px;padding:12px;border:1px solid #31546a;border-radius:12px;background:#0b2031}
+.point-panel strong{display:block;color:#eaf4fb;margin-bottom:5px}
+.point-panel p{margin:4px 0;color:#b9cbd8;font-size:.9rem}
+.point-buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.point-buttons button{padding:8px 10px;font-size:.82rem}
+.point-marker-hint{font-size:.82rem;color:#9eb4c3;margin:7px 0 0}
 footer{padding:12px 4px 28px;font-size:.82rem;color:#9eb4c3}
 a{color:#8bd5f0}
 </style>
@@ -41,6 +47,17 @@ a{color:#8bd5f0}
 <div class="controls">
 <button id="reset" type="button">↺ Výchozí pohled</button>
 <button id="toggle" type="button">⏸ Zastavit otáčení</button><label class="note" for="relief">Zvýraznění reliéfu <input id="relief" type="range" min="10" max="60" value="35" step="5"></label>
+</div>
+<div class="point-panel" aria-live="polite">
+ <strong id="pointTitle">Geografické body X-5</strong>
+ <p id="pointInfo">Klepni na zlatý bod na glóbu nebo vyber oblast ze seznamu.</p>
+ <p id="pointCoordinates">Zobrazí se souřadnice a výška či hloubka podle načteného modelu.</p>
+ <div class="point-buttons" id="pointButtons">
+  <button type="button" data-point="0">Himálaj</button><button type="button" data-point="1">Alpy</button>
+  <button type="button" data-point="2">Andy</button><button type="button" data-point="3">Skalnaté hory</button>
+  <button type="button" data-point="4">Mariánský příkop</button><button type="button" data-point="5">Portorický příkop</button>
+ </div>
+ <p class="point-marker-hint">Výška nebo hloubka je odečtena z globální výškové mřížky NOAA; jde o hodnotu modelového bodu, nikoli o místní detailní měření.</p>
 </div>
 <div class="scale" aria-label="Barevná výšková stupnice">
  <strong>Výšková stupnice · metry</strong>
@@ -102,6 +119,7 @@ try{
  const position=geometry.attributes.position,uv=geometry.attributes.uv;
  const reliefControl=document.getElementById('relief');
  const originalDirections=new Float32Array(position.array);
+ const markerRefs=[];
  const sampledHeights=new Float32Array(position.count);
  let minElevation=Infinity,maxElevation=-Infinity;
  function sampleHeight(u,v){
@@ -144,24 +162,59 @@ try{
    position.setXYZ(i,x/length*radius,y/length*radius,z/length*radius);
   }
   position.needsUpdate=true;geometry.computeVertexNormals();
+  markerRefs.forEach(ref=>{
+   const radius=baseRadius+ref.elevation*(exaggeration*0.00000035)+.025;
+   ref.mesh.position.copy(ref.direction).multiplyScalar(radius);
+  });
  }
  applyRelief();
  const globe=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({map:texture,roughness:1,metalness:0}));
  globe.rotation.y=Math.PI;scene.add(globe);
- // Referenční body hlavních pohoří a hlubokomořských příkopů.
+ // Interaktivní referenční body hlavních pohoří a hlubokomořských příkopů.
  const landmarks=[
   {name:'Himálaj',lat:28,lon:86.9},{name:'Alpy',lat:46.8,lon:9.5},
   {name:'Andy',lat:-32.7,lon:-70},{name:'Skalnaté hory',lat:39.1,lon:-106.4},
   {name:'Mariánský příkop',lat:11.35,lon:142.2},{name:'Portorický příkop',lat:19.8,lon:-66.5}
  ];
  const markerMaterial=new THREE.MeshBasicMaterial({color:0xffd27a});
- landmarks.forEach(point=>{
+ landmarks.forEach((point,index)=>{
   const u=(point.lon+180)/360,v=(90-point.lat)/180;
-  const h=sampleHeight(u,v),radius=baseRadius+h*(Number(reliefControl.value)*0.00000035)+.012;
-  const phi=2*Math.PI*u,lat=THREE.MathUtils.degToRad(point.lat);
-  const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,8,8),markerMaterial);
-  marker.position.set(-Math.cos(phi)*Math.cos(lat)*radius,Math.sin(lat)*radius,Math.sin(phi)*Math.cos(lat)*radius);
+  const elevation=sampleHeight(u,v);
+  const lat=THREE.MathUtils.degToRad(point.lat),phi=2*Math.PI*u;
+  const direction=new THREE.Vector3(-Math.cos(phi)*Math.cos(lat),Math.sin(lat),Math.sin(phi)*Math.cos(lat)).normalize();
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),markerMaterial);
+  marker.position.copy(direction).multiplyScalar(baseRadius+elevation*(Number(reliefControl.value)*0.00000035)+.025);
+  marker.userData.pointIndex=index;
+  marker.userData.point=point;
+  marker.userData.elevation=elevation;
+  marker.userData.direction=direction;
+  marker.userData.isX5Landmark=true;
   globe.add(marker);
+  markerRefs.push({mesh:marker,elevation,direction,point,index});
+ });
+ const pointTitle=document.getElementById('pointTitle');
+ const pointInfo=document.getElementById('pointInfo');
+ const pointCoordinates=document.getElementById('pointCoordinates');
+ function selectLandmark(index){
+  const ref=markerRefs[index];if(!ref)return;
+  const p=ref.point,value=Math.round(ref.elevation);
+  pointTitle.textContent=p.name;
+  pointInfo.textContent=(value>=0?'Modelová nadmořská výška: ':'Modelová hloubka: ')+Math.abs(value).toLocaleString('cs-CZ')+' m';
+  pointCoordinates.textContent='Zeměpisná šířka '+Math.abs(p.lat).toFixed(2).replace('.',',')+'° '+(p.lat>=0?'S':'J')+' · délka '+Math.abs(p.lon).toFixed(2).replace('.',',')+'° '+(p.lon>=0?'V':'Z');
+ }
+ document.querySelectorAll('[data-point]').forEach(button=>button.addEventListener('click',()=>selectLandmark(Number(button.dataset.point))));
+ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ let pointerStart=null;
+ renderer.domElement.addEventListener('pointerdown',event=>{pointerStart={x:event.clientX,y:event.clientY};});
+ renderer.domElement.addEventListener('pointerup',event=>{
+  if(!pointerStart)return;
+  const moved=Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y);pointerStart=null;
+  if(moved>9)return;
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(markerRefs.map(ref=>ref.mesh),false);
+  if(hits.length)selectLandmark(hits[0].object.userData.pointIndex);
  });
  reliefControl.addEventListener('input',applyRelief);
  status.textContent='NOAA NCEI · 3D reliéf načten · '+dem.width+' × '+dem.height+' výškových bodů · textura 2048 × 1024 px';
