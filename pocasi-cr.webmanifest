@@ -1,0 +1,23 @@
+{
+  "id": "./mapa-cr-3d.html",
+  "name": "Počasí ČR X-5",
+  "short_name": "Počasí ČR",
+  "description": "Meteorologická stránka X-5 s mapou České republiky, předpovědí, měřeními ČHMÚ a animovaným prouděním vzduchu.",
+  "lang": "cs-CZ",
+  "start_url": "./mapa-cr-3d.html?installed=1",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#edf4f9",
+  "theme_color": "#edf5fb",
+  "categories": ["weather", "education", "science"],
+  "icons": [
+    {
+      "src": "./pocasi-cr-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
