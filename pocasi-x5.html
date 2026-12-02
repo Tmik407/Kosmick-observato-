@@ -513,10 +513,18 @@ function readForecastCache(){
  try{const item=JSON.parse(localStorage.getItem(forecastCacheKey())||"null");if(item&&Array.isArray(item.rows)&&item.rows.length&&Array.isArray(item.times)&&item.times.length)return item;}catch(e){}
  return null;
 }
+let forecastTimeInitialized=false;
+function nearestForecastHour(list,now=Date.now()){
+ let best=0,bestDelta=Infinity;
+ list.forEach((t,i)=>{const stamp=Date.parse(t);if(!Number.isFinite(stamp))return;const delta=Math.abs(stamp-now);if(delta<bestDelta){best=i;bestDelta=delta;}});
+ return best;
+}
 function applyForecastData(data){
  rows=data.rows;times=data.times;
  $("hour").max=String(times.length-1);
+ if(!forecastTimeInitialized&&times.length){hour=nearestForecastHour(times);forecastTimeInitialized=true;}
  hour=Math.max(0,Math.min(hour,times.length-1));
+ $("hour").value=String(hour);
  render();
 }
 const FORECAST_CACHE_KEY="x5-weather-snapshot-v1";
@@ -565,31 +573,60 @@ $("prev").addEventListener("click",()=>{stop();setHour(hour-1)});
 $("next").addEventListener("click",()=>{stop();setHour(hour+1)});
 $("play").addEventListener("click",()=>{if(timer){stop();return}if(!times.length)return;$("play").textContent="Ⅱ Pozastavit";timer=setInterval(()=>{if(hour>=times.length-1){stop();return}setHour(hour+1)},1100)});
 $("layerControls").addEventListener("click",e=>{const b=e.target.closest("button[data-layer]");if(!b)return;const k=b.dataset.layer;if(k==="flow"){setFlowEnabled(!flowEnabled);notifyParent({layers:{...layers,flow:flowEnabled}});return;}layers[k]=!layers[k];b.setAttribute("aria-pressed",String(layers[k]));render();notifyParent({layers:{...layers}})});
-let stationsLoaded=false,stationsLoading=false;
-async function loadStations(){
- if(stationsLoaded||stationsLoading)return;
+let stationsLoaded=false,stationsLoading=false,stationRequestController=null;
+const STATION_CACHE_KEY="x5-chmi-stations-v1";
+function readStationCache(){
+ try{const item=JSON.parse(localStorage.getItem(STATION_CACHE_KEY)||"null");if(item&&Array.isArray(item.stations))return item;}catch(e){}
+ return null;
+}
+function applyStationData(d,sourceLabel=""){
+ const now=Date.now(),list=Array.isArray(d.stations)?d.stations:[];
+ stations=list.map(st=>{
+  const m=st.measurements||{},temp=m.T?.value;
+  const age=st.observed_utc?Math.max(0,(now-Date.parse(st.observed_utc))/60000):Infinity;
+  const freshness_status=age<=90?"fresh":age<=360?"delayed":Number.isFinite(age)?"stale":"unknown";
+  return {...st,temperature_c:Number.isFinite(+temp)?+temp:null,freshness_status};
+ });
+ const newestAge=stations.reduce((best,st)=>{const t=Date.parse(st.observed_utc||"");return Number.isFinite(t)?Math.min(best,Math.max(0,(now-t)/60000)):best;},Infinity);
+ const freshCount=stations.filter(st=>st.freshness_status==="fresh").length;
+ const ageText=Number.isFinite(newestAge)?" · nejnovější měření před "+Math.round(newestAge)+" min":"";
+ $("stationStatus").textContent="ČHMÚ stanice: "+stations.length+" · "+freshCount+" čerstvých"+ageText+(sourceLabel?" · "+sourceLabel:"");
+ render();
+}
+async function loadStations(force=false){
+ if(stationsLoading)return;
+ if(stationsLoaded&&!force)return;
  stationsLoading=true;
+ stationRequestController=new AbortController();
+ const timeout=setTimeout(()=>stationRequestController?.abort(),15000);
  try{
-  const r=await fetch("./data/chmi-stations-latest.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);
-  const d=await r.json();stations=(d.stations||[]).map(st=>{
-   const m=st.measurements||{},temp=m.T?.value;
-   const age=st.observed_utc?Math.max(0,(Date.now()-Date.parse(st.observed_utc))/60000):Infinity;
-   const freshness_status=age<=90?"fresh":age<=360?"delayed":Number.isFinite(age)?"stale":"unknown";
-   return {...st,temperature_c:Number.isFinite(+temp)?+temp:null,freshness_status};
-  });
-  $("stationStatus").textContent="ČHMÚ stanice: "+stations.length+" · "+(d.fresh_observation_station_count??"—")+" čerstvých měření";
+  $("stationStatus").textContent="ČHMÚ stanice: ověřuji aktualizaci…";
+  const r=await fetch("./data/chmi-stations-latest.json",{cache:force?"reload":"no-cache",signal:stationRequestController.signal});
+  if(!r.ok)throw Error("HTTP "+r.status);
+  const d=await r.json();
+  if(!Array.isArray(d.stations))throw Error("neplatný formát dat");
+  localStorage.setItem(STATION_CACHE_KEY,JSON.stringify({stations:d.stations,generatedUtc:d.generated_utc}));
+  applyStationData(d,"živá data");
   stationsLoaded=true;
-  render();
- }catch(e){$("stationStatus").textContent="ČHMÚ stanice nedostupné · "+e.message}
- finally{stationsLoading=false}
+ }catch(e){
+  const cached=readStationCache();
+  if(cached){applyStationData(cached,"uložená kopie");$("stationStatus").textContent+=" · online aktualizace se nezdařila";}
+  else $("stationStatus").textContent="ČHMÚ stanice se nepodařilo načíst · "+(e.name==="AbortError"?"časový limit 15 s":e.message);
+ }finally{
+  clearTimeout(timeout);stationRequestController=null;stationsLoading=false;
+ }
 }
 function scheduleStationLoad(){
- const run=()=>loadStations();
- if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:3500});
- else setTimeout(run,1200);
+ let started=false;
+ const run=()=>{if(started)return;started=true;loadStations();};
+ const cached=readStationCache();
+ if(cached)applyStationData(cached,"uložená kopie · ověřuji aktualizaci");
+ // Záložní časovač zajistí spuštění i v prohlížeči, který odkládá idle callback.
+ setTimeout(run,700);
+ if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:2500});
 }
 $("forecastModel").addEventListener("change",e=>{selectedModel=e.target.value;load();notifyParent({model:selectedModel})});
-$("refresh").addEventListener("click",()=>{load(true);stationsLoaded=false;loadStations()});
+$("refresh").addEventListener("click",()=>{load(true);loadStations(true)});
 window.addEventListener("message",e=>{
  const d=e.data;if(!d||d.type!=="X5_WEATHER_SYNC")return;
  applyingParentSync=true;
@@ -604,7 +641,7 @@ requestAnimationFrame(animateWindFlow);
 load();
 scheduleStationLoad();
 setInterval(()=>load(true),15*60*1000);
-setInterval(()=>{stationsLoaded=false;loadStations()},15*60*1000);
+setInterval(()=>{stationsLoaded=false;loadStations(true)},15*60*1000);
 let applyingParentSync=false;
 function notifyParent(patch){if(window.parent!==window&&!applyingParentSync)window.parent.postMessage({type:"X5_VECTOR_USER_SYNC",...patch},"*")}
 function reportFrameHeight(){if(window.parent!==window)window.parent.postMessage({type:"X5_MAP_RESIZE",height:Math.ceil(document.documentElement.scrollHeight)},"*")}
