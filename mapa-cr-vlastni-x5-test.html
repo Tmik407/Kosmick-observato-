@@ -245,6 +245,12 @@ html.x5-embedded body{background:transparent}html.x5-embedded .appbar,html.x5-em
  main>section:nth-of-type(4){grid-column:2;grid-row:3;min-width:0}
  main>section:nth-of-type(5){grid-column:2;grid-row:4;min-width:0}
 }
+
+/* X-5: mapa ČR je hlavní obsah a zobrazuje se hned pod stavovým řádkem. */
+main{display:flex;flex-direction:column}
+main>header{order:-2}
+main>section:nth-of-type(3){order:-1}
+@media (min-width:760px) and (orientation:landscape) and (min-height:521px){main{display:flex!important;flex-direction:column!important}main>header{order:-2}main>section:nth-of-type(3){order:-1}}
 </style>
 </head>
 <body><main>
