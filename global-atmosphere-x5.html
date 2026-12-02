@@ -94,7 +94,7 @@
 </select>
 <button type="button" id="x5GfsGlobalLoad">Načíst porovnání 4 oblastí</button>
 </div>
-<div id="x5GfsGlobalStatus" class="small" role="status" aria-live="polite">Globální porovnání zatím nebylo načteno. Stiskni tlačítko pro získání čtyř profilů GFS.</div>
+<div id="x5GfsGlobalStatus" class="small" role="status" aria-live="polite">Globální porovnání zatím nebylo načteno. Stiskni tlačítko pro získání čtyř profilů GFS.</div><div id="x5GfsGlobalLegend" class="small" style="margin-top:5px"></div>
 <div id="x5GfsGlobalLegend" class="small" style="margin-top:5px"></div>
 <div style="overflow-x:auto;margin-top:10px">
 <table style="width:100%;min-width:620px;border-collapse:collapse;font-size:13px" id="x5GfsGlobalTable">
@@ -203,7 +203,7 @@
   ['850','500','200','50','10'].forEach((p,i)=>out+='<text x="'+xs[i]+'" y="190" text-anchor="middle" fill="#526b82" font-size="10">'+p+'</text>');
   svg.innerHTML=out;
   const legend=available.map(k=>'<span style="display:inline-flex;align-items:center;gap:5px;margin:3px 10px 0 0"><i style="width:9px;height:9px;border-radius:50%;background:'+colors[keys.indexOf(k)]+';display:inline-block"></i>'+regions[k].name+'</span>').join('');
-  $('x5GfsGlobalStatus').innerHTML='Načteno oblastí: '+available.length+'/4 · '+legend+'<br>Platnost: '+available.map(k=>regions[k].name+' '+globalProfiles[k].time+' UTC').join(' · ');
+  $('x5GfsGlobalLegend').innerHTML=legend;
  }
  async function loadGlobalComparison(){
   $('x5GfsGlobalStatus').textContent='Načítám čtyři profily NOAA GFS…';
@@ -229,7 +229,7 @@
   results.forEach((result,i)=>{if(result.status==='fulfilled')globalProfiles[result.value.key]=result.value;else errors.push(result.reason?.message||regions[keys[i]].name+': chyba načtení');});
   renderGlobalComparison();
   const count=Object.keys(globalProfiles).length;
-  $('x5GfsGlobalStatus').innerHTML='Načteno oblastí: '+count+'/4'+(errors.length?' · Chyby: '+esc(errors.join('; ')):' · Všechny čtyři profily jsou dostupné.');
+  $('x5GfsGlobalStatus').textContent='Načteno oblastí: '+count+'/4 · Platnost: '+keys.filter(k=>globalProfiles[k]).map(k=>regions[k].name+' '+globalProfiles[k].time+' UTC').join(' · ')+(errors.length?' · Chyby: '+errors.join('; '):' · Všechny čtyři profily jsou dostupné.');
  }
  $('x5GfsGlobalLoad').addEventListener('click',loadGlobalComparison);
  $('x5GfsGlobalMetric').addEventListener('change',()=>{if(Object.keys(globalProfiles).length)renderGlobalComparison();});
