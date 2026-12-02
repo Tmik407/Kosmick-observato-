@@ -26,6 +26,15 @@
   <label><input type="checkbox" data-atmo-layer="mesosphere" checked> Mezosféra</label>
   <label><input type="checkbox" data-atmo-layer="thermosphere" checked> Termosféra</label>
  </div>
+ <div class="buttons" style="margin-top:12px;padding:10px;border:1px solid #b8d0df;border-radius:10px;background:#f4f9fc">
+  <label for="x5GfsWindLevel" style="font-weight:700">Skutečné proudění GFS:</label>
+  <select id="x5GfsWindLevel" style="padding:8px;border:1px solid #9dbed3;border-radius:8px;background:#fff;color:#174b6a;font-weight:700">
+   <option value="850">850 hPa · nižší troposféra</option><option value="500">500 hPa · střední troposféra</option><option value="200">200 hPa · horní troposféra</option><option value="50">50 hPa · stratosféra</option><option value="10">10 hPa · vyšší stratosféra</option>
+  </select>
+  <label><input id="x5GfsWindToggle" type="checkbox" checked> Zobrazit vektory větru na glóbu</label>
+  <span id="x5GfsWindStatus" class="small" role="status">Načítám globální vzorky větru…</span>
+  <span class="small">Legenda: modrá &lt;10 · zelená 10–25 · žlutá 25–40 · oranžová ≥40 m/s</span>
+ </div>
  <div class="metrics">
   <div class="metric">Zobrazený model<b>Atmosféra Země · X-5</b></div>
   <div class="metric">Režim<b id="x5AtmoMode">Schematické + GFS vektory</b></div>
