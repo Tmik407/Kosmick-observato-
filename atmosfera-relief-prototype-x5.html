@@ -178,7 +178,8 @@ try{
  ];
  const markerMaterial=new THREE.MeshBasicMaterial({color:0xffd27a});
  landmarks.forEach((point,index)=>{
-  const u=(point.lon+180)/360,v=(90-point.lat)/180;
+  // Three.js SphereGeometry používá UV v=1 na severním pólu; převod DEM očekává severní řádek rastru na začátku.
+  const u=(point.lon+180)/360,v=(point.lat+90)/180;
   const elevation=sampleHeight(u,v);
   const lat=THREE.MathUtils.degToRad(point.lat),phi=2*Math.PI*u;
   const direction=new THREE.Vector3(-Math.cos(phi)*Math.cos(lat),Math.sin(lat),Math.sin(phi)*Math.cos(lat)).normalize();
