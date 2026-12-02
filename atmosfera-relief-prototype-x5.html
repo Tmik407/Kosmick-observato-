@@ -45,6 +45,9 @@ Zdroj geografického podkladu: NOAA National Centers for Environmental Informati
 <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">Dokumentace ETOPO 2022</a>.
 </footer>
 </main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -63,10 +66,11 @@ scene.add(new THREE.AmbientLight(0xffffff,1.05));
 const key=new THREE.DirectionalLight(0xffffff,.45);key.position.set(-3,4,5);scene.add(key);
 const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
 const cx=canvas.getContext('2d');
-const base='https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/ETOPO_hillshade_wgs84/MapServer/tile/0/';
-function loadTile(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Nepodařilo se načíst dlaždici ETOPO'));im.src=url;});}
+const base='https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/ETOPO_hillshade_wgs84/MapServer/tile/';
+function loadTile(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Nepodařilo se načíst dlaždici ETOPO'));im.src=url;const timeout=setTimeout(()=>reject(new Error('Vypršel čas načítání mapové dlaždice')),15000);im.onload=()=>{clearTimeout(timeout);resolve(im);};im.onerror=()=>{clearTimeout(timeout);reject(new Error('Nepodařilo se načíst dlaždici ETOPO: '+url));};});}
 try{
- const tiles=await Promise.all([loadTile(base+'0/0'),loadTile(base+'0/1')]);
+ // ETOPO WGS84 tiling scheme at LOD 0 contains two 180-degree-wide tiles.
+ const tiles=await Promise.all([loadTile(base+'0/0/0'),loadTile(base+'0/0/1')]);
  cx.drawImage(tiles[0],0,0,256,256);cx.drawImage(tiles[1],256,0,256,256);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const globe=new THREE.Mesh(new THREE.SphereGeometry(2,160,100),new THREE.MeshBasicMaterial({map:texture}));
