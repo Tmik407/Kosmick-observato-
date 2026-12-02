@@ -146,6 +146,70 @@
    $('x5GfsFoot').textContent='Samostatný zdroj NOAA GFS přes Open-Meteo API. Ostatní části 3D modelu nejsou touto chybou ovlivněny.';
   }
  }
+ const globalProfiles={};
+ const globalMetrics={
+  speed:{label:'Rychlost větru',unit:'m/s',key:'wind_speed',color:'#1688bf',digits:1},
+  temperature:{label:'Teplota',unit:'°C',key:'temperature',color:'#d47735',digits:1},
+  humidity:{label:'Relativní vlhkost',unit:'%',key:'relative_humidity',color:'#26956d',digits:0},
+  height:{label:'Geopotenciální výška',unit:'m',key:'geopotential_height',color:'#8b65c7',digits:0},
+  direction:{label:'Směr větru',unit:'°',key:'wind_direction',color:'#b45b91',digits:0}
+ };
+ function renderGlobalComparison(){
+  const metric=globalMetrics[$('x5GfsGlobalMetric').value]||globalMetrics.speed;
+  const keys=['arctic','europe','tropics','antarctic'];
+  const colors=['#1688bf','#d47735','#26956d','#8b65c7'];
+  const available=keys.filter(k=>globalProfiles[k]);
+  $('x5GfsGlobalChartTitle').textContent=metric.label+' · '+metric.unit+' podle tlakové hladiny';
+  $('x5GfsGlobalRows').innerHTML=available.map(k=>{
+   const profile=globalProfiles[k].profile;
+   return '<tr style="border-top:1px solid #d7e3ed"><td style="padding:9px"><b>'+regions[k].name+'</b></td>'+profile.map(row=>'<td style="padding:9px;text-align:center">'+fmt(row[metric.key],metric.digits)+'</td>').join('')+'</tr>';
+  }).join('')||'<tr><td colspan="6" style="padding:10px">Nejsou dostupná data.</td></tr>';
+  const svg=$('x5GfsGlobalChart'),xs=[52,112,172,232,292],all=available.flatMap(k=>globalProfiles[k].profile.map(row=>row[metric.key])).filter(Number.isFinite);
+  if(!all.length){svg.innerHTML='<text x="170" y="100" text-anchor="middle" fill="#61778a" font-size="12">Nejsou dostupná data</text>';return;}
+  const min=Math.min(...all),max=Math.max(...all),span=Math.max(1,max-min),lo=min-span*.14,hi=max+span*.14;
+  const y=v=>158-(v-lo)/(hi-lo)*112;
+  let out='<line x1="38" y1="158" x2="312" y2="158" stroke="#b8cad8"/><line x1="38" y1="30" x2="38" y2="158" stroke="#b8cad8"/>';
+  out+='<text x="38" y="20" fill="#526b82" font-size="10">'+fmt(max,metric.digits)+' '+metric.unit+'</text>';
+  out+='<text x="38" y="174" fill="#526b82" font-size="10">'+fmt(min,metric.digits)+' '+metric.unit+'</text>';
+  available.forEach((k,index)=>{
+   const vals=globalProfiles[k].profile.map(row=>row[metric.key]);
+   const points=vals.map((v,i)=>Number.isFinite(v)?{x:xs[i],y:y(v),v}:null).filter(Boolean);
+   if(metric.key!=='wind_direction'&&points.length>1)out+='<polyline fill="none" stroke="'+colors[keys.indexOf(k)]+'" stroke-width="2.5" points="'+points.map(p=>p.x+','+p.y).join(' ')+'"/>';
+   points.forEach(p=>{out+='<circle cx="'+p.x+'" cy="'+p.y+'" r="3.8" fill="'+colors[keys.indexOf(k)]+'"/>';});
+  });
+  ['850','500','200','50','10'].forEach((p,i)=>out+='<text x="'+xs[i]+'" y="190" text-anchor="middle" fill="#526b82" font-size="10">'+p+'</text>');
+  svg.innerHTML=out;
+  const legend=available.map(k=>'<span style="display:inline-flex;align-items:center;gap:5px;margin:3px 10px 0 0"><i style="width:9px;height:9px;border-radius:50%;background:'+colors[keys.indexOf(k)]+';display:inline-block"></i>'+regions[k].name+'</span>').join('');
+  $('x5GfsGlobalStatus').innerHTML='Načteno oblastí: '+available.length+'/4 · '+legend+'<br>Platnost: '+available.map(k=>regions[k].name+' '+globalProfiles[k].time+' UTC').join(' · ');
+ }
+ async function loadGlobalComparison(){
+  $('x5GfsGlobalStatus').textContent='Načítám čtyři profily NOAA GFS…';
+  $('x5GfsGlobalRows').innerHTML='<tr><td colspan="6" style="padding:10px">Probíhá načítání čtyř oblastí…</td></tr>';
+  for(const k of Object.keys(globalProfiles))delete globalProfiles[k];
+  const vars=levels.flatMap(({p})=>['temperature','relative_humidity','wind_speed','wind_direction','geopotential_height'].map(v=>v+'_'+p+'hPa'));
+  const keys=['arctic','europe','tropics','antarctic'];
+  const results=await Promise.allSettled(keys.map(async k=>{
+   const region=regions[k],url=new URL('https://api.open-meteo.com/v1/gfs');
+   url.search=new URLSearchParams({latitude:String(region.lat),longitude:String(region.lon),hourly:vars.join(','),forecast_days:'2',timezone:'UTC',wind_speed_unit:'ms'}).toString();
+   const response=await fetch(url.toString(),{cache:'no-store'});
+   if(!response.ok)throw new Error(region.name+': HTTP '+response.status);
+   const data=await response.json(),h=data.hourly;
+   if(!h||!Array.isArray(h.time)||!h.time.length)throw new Error(region.name+': GFS nevrátil hodinová data');
+   const profile=levels.map(({p,z})=>{
+    const get=v=>h[v+'_'+p+'hPa']?.[0];
+    return {p,z,temperature:Number(get('temperature')),humidity:Number(get('relative_humidity')),speed:Number(get('wind_speed')),direction:Number(get('wind_direction')),height:Number(get('geopotential_height'))};
+   });
+   if(profile.some(row=>!Number.isFinite(row.temperature)||!Number.isFinite(row.speed)||!Number.isFinite(row.height)))throw new Error(region.name+': neúplný profil GFS');
+   return {key:k,profile,time:String(h.time[0])};
+  }));
+  const errors=[];
+  results.forEach((result,i)=>{if(result.status==='fulfilled')globalProfiles[result.value.key]=result.value;else errors.push(result.reason?.message||regions[keys[i]].name+': chyba načtení');});
+  renderGlobalComparison();
+  const count=Object.keys(globalProfiles).length;
+  $('x5GfsGlobalStatus').innerHTML='Načteno oblastí: '+count+'/4'+(errors.length?' · Chyby: '+esc(errors.join('; ')):' · Všechny čtyři profily jsou dostupné.');
+ }
+ $('x5GfsGlobalLoad').addEventListener('click',loadGlobalComparison);
+ $('x5GfsGlobalMetric').addEventListener('change',()=>{if(Object.keys(globalProfiles).length)renderGlobalComparison();});
  $('x5GfsRefresh').addEventListener('click',load);
  $('x5GfsRegion').addEventListener('change',load);
  load();
