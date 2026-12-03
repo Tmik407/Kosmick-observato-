@@ -136,7 +136,7 @@ jobs:
           correlation_page = Path("global-space-data-correlation.html")
           assert correlation_page.is_file(), "Missing solar/geomagnetic correlation page"
           correlation_html = correlation_page.read_text(encoding="utf-8")
-          for required in ("geomagnetické pole", "IMF Bz", "Dst není zatím dostupný"):
+          for required in ("geomagnetické pole", "IMF Bz", "Dst je nyní archivován"):
               assert required in correlation_html, f"Correlation page missing required feature marker: {required}"
 
           dst_page = Path("global-space-data-dst.html")
