@@ -165,7 +165,7 @@ def build_catalog(rows, index, generated_at=None):
         "methodology": {
             "threshold_w_m2": THRESHOLD_W_M2,
             "threshold_class": "C1.0",
-            "classification": "A <1e-8, B 1e-8–<1e-7, C 1e-7–<1e-6, M 1e-6–<1e-5, X >=1e-5 W/m²",
+            "classification": "A 1e-8–<1e-7, B 1e-7–<1e-6, C 1e-6–<1e-5, M 1e-5–<1e-4, X >=1e-4 W/m²",
             "channel": "0.1–0.8 nm",
             "electron_contaminated_samples": "excluded",
             "satellite_selection": "Satellite with the largest count of clean long-channel samples in the current archive; one maximum-flux sample per UTC minute.",
