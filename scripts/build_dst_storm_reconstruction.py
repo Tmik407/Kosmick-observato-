@@ -78,7 +78,9 @@ def make_series(by_source):
     for row in by_source.get("kyoto-dst", []):
         t = parse_time(row.get("time_utc")); v = num((row.get("values") or {}).get("dst_nt"))
         if t and v is not None and -2000 <= v <= 1000:
-            dst[t] = v
+            # Kyoto HAPI timestamps hourly means at HH:29:30 UTC (centre of interval).
+            # Normalize only the join key to the corresponding UTC hour.
+            dst[t.replace(minute=0, second=0, microsecond=0)] = v
     for row in by_source.get("noaa-mag", []):
         t = parse_time(row.get("time_utc")); v = num((row.get("values") or {}).get("bz_gsm"))
         if t and v is not None:
@@ -122,7 +124,7 @@ def storms_from_dst(dst, threshold=-50, max_gap_hours=3):
             "minimum_time_utc": peak_t.isoformat().replace("+00:00","Z"),
             "minimum_dst_nt": peak_v, "threshold_nt": threshold, "level": level,
             "below_threshold_hours": len(group),
-            "recovery_time_hours": round((group[-1][0]-peak_t).total_seconds()/3600,1)
+            "below_threshold_span_hours": round((group[-1][0]-group[0][0]).total_seconds()/3600,1)
         })
     return storms
 
