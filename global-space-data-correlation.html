@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f7fc">
+<title>X-5 | Korelace sluneční aktivity a geomagnetického pole</title>
+<style>
+:root{color-scheme:light;--bg:#f1f6fb;--panel:#fff;--line:#d8e4ef;--text:#18334d;--muted:#667d92;--accent:#087eaf}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f4f8fd,#eaf1f8);color:var(--text);font:15px system-ui,Arial,sans-serif}
+header{padding:25px max(18px,calc((100% - 1180px)/2));background:linear-gradient(118deg,#092c50,#125b89 58%,#247ea7);color:white}
+header small{color:#bcecff;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(23px,4vw,36px);margin:8px 0}header p{color:#d8ecfb;line-height:1.55;margin:0}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}nav a{color:white;text-decoration:none;border:1px solid #ffffff66;padding:8px 12px;border-radius:20px}
+main{max-width:1180px;margin:22px auto;padding:0 14px 40px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 7px 22px #183b5b0b}.card span{font-size:13px;color:var(--muted)}.card b{display:block;color:var(--accent);font-size:clamp(22px,3vw,30px);margin-top:5px}
+.panel{margin-top:14px}.panel h2{font-size:19px;color:#17486b;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+#message,.warning{padding:12px;background:#edf5fb;border:1px solid var(--line);border-radius:10px;margin:14px 0;color:#31516b}.warning{background:#fff7e7;border-color:#f0d7a4;color:#795311}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e1eaf2;white-space:nowrap}th{color:var(--muted);background:#f5f9fd}
+.window{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}.window h3{margin:0 0 8px;color:#175d86}.pill{display:inline-block;background:#edf5fb;border-radius:20px;padding:4px 8px;margin:3px;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 · VÝZKUMNÁ ANALÝZA</small><h1>🌍 Sluneční aktivita × geomagnetické pole</h1>
+<p>Časové porovnání erupcí GOES s rychlostí slunečního větru, IMF Bz GSM a indexem Kp. Analýza používá výhradně uložená měření X-5.</p>
+<nav><a href="global-space-data-flares.html">Archiv erupcí GOES</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-archive.html">Globální archiv</a></nav></header>
+<main><div id="message">Načítám korelační analýzu…</div>
+<section class="grid">
+<div class="card"><span>Analyzované erupce</span><b id="events">—</b></div><div class="card"><span>Archivované dny</span><b id="days">—</b></div><div class="card"><span>Vzorky slunečního větru</span><b id="wind">—</b></div><div class="card"><span>Vzorky IMF</span><b id="mag">—</b></div>
+</section>
+<div class="warning" id="dst">Dst: ověřuji dostupnost…</div>
+<section class="panel"><h2>Korelace podle odstupu od maxima erupce</h2><p class="muted">Pearson r a Spearman ρ vyjadřují popisnou souvislost mezi logaritmem vrcholového GOES toku a maximem Kp, minimem Bz nebo maximální rychlostí větru v následujícím časovém okně. Koeficient se zobrazí jen při alespoň třech spárovaných událostech.</p><div id="correlations"></div></section>
+<section class="panel"><h2>Jednotlivé erupce a následná měření</h2><div class="table-wrap"><table><thead><tr><th>Vrchol UTC</th><th>Třída</th><th>Kp max 0–6 h</th><th>Bz min 0–6 h (nT)</th><th>Vítr max 0–6 h (km/s)</th><th>Kp max 6–24 h</th></tr></thead><tbody id="rows"><tr><td colspan="6">Načítám…</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Metodika a omezení</h2><ul id="limitations" class="muted"></ul></section>
+</main><script>
+const $=id=>document.getElementById(id);const f=v=>v==null?'—':Number(v).toFixed(2);
+async function init(){try{
+ const r=await fetch('data/global-archive/correlations/solar-geomagnetic.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();
+ $('events').textContent=d.coverage.flare_events_analysed;$('days').textContent=d.coverage.archive_days;$('wind').textContent=(d.coverage.source_samples_used['noaa-wind']||0).toLocaleString('cs-CZ');$('mag').textContent=(d.coverage.source_samples_used['noaa-mag']||0).toLocaleString('cs-CZ');
+ $('dst').textContent='Dst není zatím dostupný jako časová řada v archivu X-5. Do analýzy proto není doplňován odhad ani náhradní hodnota.';
+ $('message').textContent='Analýza vytvořena '+d.generated_at_utc+' · pokrytí '+(d.coverage.first_flare_peak_utc||'—')+' až '+(d.coverage.last_flare_peak_utc||'—')+'.';
+ $('correlations').innerHTML='';for(const [w,x] of Object.entries(d.correlations)){const div=document.createElement('div');div.className='window';const h=document.createElement('h3');h.textContent='Okno '+w;div.appendChild(h);
+  for(const [key,label] of [['flare_peak_flux_vs_kp_max','GOES × Kp maximum'],['flare_peak_flux_vs_minimum_bz','GOES × Bz minimum'],['flare_peak_flux_vs_solar_wind_speed_max','GOES × rychlost větru']]){const a=x[key];const p=document.createElement('span');p.className='pill';p.textContent=label+': n='+a.n+', Pearson r='+f(a.pearson_r)+', Spearman ρ='+f(a.spearman_rho);div.appendChild(p)}$('correlations').appendChild(div)}
+ $('rows').innerHTML='';for(const e of [...d.events].reverse()){const a=e.windows['0-6h'],b=e.windows['6-24h'];const vals=[e.peak_time_utc,e.flare_class,f(a.kp_max),f(a.imf_bz_min),f(a.solar_wind_speed_max),f(b.kp_max)];const tr=document.createElement('tr');for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}$('rows').appendChild(tr)}
+ $('limitations').innerHTML='';for(const t of d.methodology.limitations){const li=document.createElement('li');li.textContent=t;$('limitations').appendChild(li)}
+ }catch(e){$('message').textContent='Korelační katalog zatím není dostupný: '+e.message+'. Spusťte sběr archivu.'}}
+init();
+</script></body></html>
