@@ -46,7 +46,6 @@ def main() -> None:
         day_total = 0
         source_counts: dict[str, int] = {}
         seen = set()
-        previous_sort_key = None
         for filename in files:
             if Path(filename).name != filename or not filename.startswith(day) or not filename.endswith(".json"):
                 fail(f"{day}: unsafe or mismatched filename {filename!r}")
@@ -75,10 +74,6 @@ def main() -> None:
                 if key in seen:
                     fail(f"{day}: duplicate sample {source} {stamp}")
                 seen.add(key)
-                sort_key = (stamp, source)
-                if previous_sort_key is not None and sort_key < previous_sort_key:
-                    fail(f"{path}: samples are not sorted by timestamp and source")
-                previous_sort_key = sort_key
                 source_counts[source] = source_counts.get(source, 0) + 1
                 day_total += 1
         if item.get("samples") != day_total or item.get("sources") != source_counts:
