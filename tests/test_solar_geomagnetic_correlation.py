@@ -25,7 +25,7 @@ class SolarGeomagneticCorrelationTests(unittest.TestCase):
         self.assertEqual(len(wind), 1)
         self.assertEqual(len(mag), 1)
 
-    def test_build_marks_dst_unavailable_and_respects_windows(self):
+    def test_build_marks_dst_pending_and_respects_windows(self):
         stamp = "2026-12-03T00:00:00Z"
         rows = [
             {"source": "noaa-kp", "time_utc": stamp, "values": {"Kp": 4}},
@@ -38,7 +38,7 @@ class SolarGeomagneticCorrelationTests(unittest.TestCase):
                        datetime(2026, 12, 3, tzinfo=timezone.utc))
         self.assertEqual(result["coverage"]["flare_events_analysed"], 1)
         self.assertEqual(result["events"][0]["windows"]["0-6h"]["kp_max"], 4)
-        self.assertEqual(result["dst"]["state"], "not_available_in_archive")
+        self.assertEqual(result["dst"]["state"], "pending")
         self.assertEqual(result["correlations"]["0-6h"]["flare_peak_flux_vs_kp_max"]["n"], 1)
         self.assertIsNone(result["correlations"]["0-6h"]["flare_peak_flux_vs_kp_max"]["pearson_r"])
 
