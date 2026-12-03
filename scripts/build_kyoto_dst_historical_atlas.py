@@ -39,7 +39,10 @@ def make_events(rows,threshold=-50,recovery_level=-30,recovery_hours=6,merge_gap
     all_times=[r[0] for r in rows]
     lookup={t:v for t,v,_ in rows}
     for i,g in enumerate(groups):
-        start=g[0][0]; peak_t,peak_v=min(g,key=lambda r:r[1]); last=g[-1][0]
+        start=g[0][0]
+        peak=min(g,key=lambda r:r[1])
+        peak_t,peak_v=peak[0],peak[1]
+        last=g[-1][0]
         next_start=groups[i+1][0][0] if i+1<len(groups) else (all_times[-1]+dt.timedelta(hours=1))
         recovery=None; streak=0
         t=last+dt.timedelta(hours=1)
