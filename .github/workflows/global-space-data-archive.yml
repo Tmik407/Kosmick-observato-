@@ -1,5 +1,6 @@
 name: X-5 Global Space Data Archive
 # Manual verification: pushing this workflow file to the archive feature branch starts a collector run.
+# Operational trigger: this workflow file is included in main-branch push filters.
 
 on:
   schedule:
