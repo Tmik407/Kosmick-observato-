@@ -13,6 +13,8 @@ on:
     paths:
       - ".github/workflows/global-space-data-archive.yml"
       - "scripts/collect_global_space_archive.py"
+      - "scripts/build_goes_flare_catalog.py"
+      - "global-space-data-flares.html"
 
 permissions:
   contents: write
@@ -34,6 +36,26 @@ jobs:
 
       - name: Sběr a validace veřejných datových endpointů
         run: python scripts/collect_global_space_archive.py
+
+      - name: Sestavit katalog GOES slunečních erupcí
+        run: python scripts/build_goes_flare_catalog.py
+
+      - name: Ověřit katalog GOES erupcí
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("data/global-archive/flares/events.json")
+          d=json.loads(p.read_text(encoding="utf-8"))
+          assert d.get("schema_version") == "1.0"
+          assert d.get("source") == "NOAA GOES X-ray flux, 0.1–0.8 nm long channel"
+          assert d.get("methodology", {}).get("threshold_w_m2") == 1e-6
+          assert d.get("summary", {}).get("events_total") == len(d.get("events", []))
+          assert all(e.get("class_group") in ("C", "M", "X") for e in d.get("events", []))
+          assert all(e.get("peak_flux_w_m2", 0) >= 1e-6 for e in d.get("events", []))
+          assert Path("global-space-data-flares.html").is_file()
+          print("GOES flare catalogue OK:", len(d["events"]), "events")
+          PY
 
       - name: Ověřit výstup archivu
         run: |
@@ -67,7 +89,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/
+          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/
           if git diff --cached --quiet; then
             echo "Historie beze změny"
             exit 0
