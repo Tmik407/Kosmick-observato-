@@ -59,6 +59,9 @@ jobs:
           print("Archive OK:", len(status["sources"]), "sources;", len(history["runs"]), "runs")
           PY
 
+      - name: Úplná kontrola integrity časových řad
+        run: python scripts/validate_global_space_archive.py
+
       - name: Uložit historii do stejné větve
         run: |
           git config user.name "github-actions[bot]"
