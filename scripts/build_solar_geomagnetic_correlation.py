@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build a cautious event-centred GOES / solar-wind / IMF / Kp association product.
 
-This is descriptive temporal association, not causal attribution. Dst is not
-present in the current X-5 archive and is explicitly reported as unavailable.
+This is descriptive temporal association, not causal attribution. Dst is
+collected independently from the Kyoto WDC hourly HAPI dataset.
 """
 from __future__ import annotations
 
@@ -186,12 +186,11 @@ def build(rows, index, flares, generated_at=None):
                 "CME transit, coronal-hole high-speed streams, solar-wind coupling and prior geomagnetic conditions can dominate storm timing and intensity.",
                 "The archive is short and uneven: solar-wind and IMF observations are not present for every archived day.",
                 "Kp is a 3-hour index and is not interpolated to one-minute resolution.",
-                "Dst is not currently present as a time-series source in this archive; no Dst values or Dst-based conclusions are inferred.",
                 "Correlation coefficients are suppressed when fewer than three event windows have paired values; small samples are exploratory only.",
                 "The GOES event list itself is threshold-derived by X-5, not the official NOAA flare-event catalogue."
             ]
         },
-        "dst": {"state": "not_available_in_archive", "message": "Dst zatím není v X-5 archivu jako časová řada; bude doplněn až po zavedení a validaci samostatného zdroje."},
+        "dst": {"state": "pending", "message": "Dst se vyhodnocuje samostatně v rekonstrukčním modulu Kyoto WDC."},
         "correlations": comparisons, "events": event_rows
     }
 
@@ -200,6 +199,21 @@ def main():
     rows, index = load_rows()
     flares = json.loads(FLARES.read_text(encoding="utf-8"))
     result = build(rows, index, flares)
+    dst_rows = [r for r in rows if r.get("source") == "kyoto-dst"]
+    dst_rows.sort(key=lambda r: r.get("time_utc", ""))
+    dst_values = [number((r.get("values") or {}).get("dst_nt")) for r in dst_rows]
+    dst_values = [v for v in dst_values if v is not None]
+    if dst_values:
+        result["dst"] = {
+            "state": "available",
+            "source": "WDC Kyoto / hour_dst",
+            "samples": len(dst_values),
+            "latest_time_utc": dst_rows[-1].get("time_utc"),
+            "latest_dst_nt": dst_values[-1],
+            "minimum_dst_nt_in_archive": min(dst_values),
+            "analysis_page": "global-space-data-dst.html",
+            "note": "Storm reconstruction and aligned correlations are calculated in the dedicated Dst analysis product."
+        }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
