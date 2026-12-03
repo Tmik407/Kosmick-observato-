@@ -10,7 +10,10 @@ ENDPOINT="https://wdc.kugi.kyoto-u.ac.jp/hapi/data"
 
 def fetch_year(year):
     start=f"{year}-01-01T00:00:00Z"
-    stop=f"{year+1}-01-01T00:00:00Z"
+    # The current UTC year is incomplete: never request data beyond the present.
+    now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    stop=(now if year==now.year else dt.datetime(year+1,1,1,tzinfo=dt.timezone.utc))
+    stop=stop.isoformat().replace("+00:00","Z")
     query=urllib.parse.urlencode({"dataset":"hour_dst","start":start,"stop":stop,"format":"json"})
     req=urllib.request.Request(ENDPOINT+"?"+query,headers={"User-Agent":"X5-Historical-Dst-Backfill/1.0","Accept":"application/json"})
     with urllib.request.urlopen(req,timeout=90) as response:
