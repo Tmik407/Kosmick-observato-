@@ -17,10 +17,10 @@ class GoesFlareCatalogTests(unittest.TestCase):
         }
 
     def test_class_boundaries(self):
-        self.assertEqual(flare_class(1e-6), "M")
-        self.assertEqual(flare_class(1e-5), "X")
-        self.assertEqual(flare_class(1e-7), "C")
-        self.assertEqual(flare_class(1e-8), "B")
+        self.assertEqual(flare_class(1e-5), "M")
+        self.assertEqual(flare_class(1e-4), "X")
+        self.assertEqual(flare_class(1e-6), "C")
+        self.assertEqual(flare_class(1e-7), "B")
 
     def test_channel_and_electron_contamination_filter(self):
         rows = [self.sample(0, 2e-6), self.sample(1, 3e-6, energy="0.05-0.4nm"),
@@ -37,8 +37,8 @@ class GoesFlareCatalogTests(unittest.TestCase):
                             "flux": flux, "satellite": "19"})
         events = detect_events(samples)
         self.assertEqual(len(events), 2)
-        self.assertEqual(events[0]["class_group"], "M")
-        self.assertEqual(events[0]["peak_class"], "M2.5")
+        self.assertEqual(events[0]["class_group"], "C")
+        self.assertEqual(events[0]["peak_class"], "C2.5")
         self.assertEqual(events[0]["samples_above_c1"], 3)
 
     def test_no_events_below_threshold(self):
