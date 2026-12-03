@@ -1,6 +1,7 @@
 name: X-5 Global Archive CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -16,6 +17,7 @@ on:
   push:
     branches:
       - main
+      - feature/global-timeseries-storage
     paths:
       - ".github/workflows/global-space-data-archive-ci.yml"
       - ".github/workflows/global-space-data-archive.yml"
