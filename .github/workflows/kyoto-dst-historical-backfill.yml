@@ -1,5 +1,5 @@
 name: X-5 Historical Dst Backfill (manual)
-# Historical Dst backfill workflow; retriggered after UTC stop-boundary correction.
+# Historical Dst backfill; rerun after fixing three-field hourly record parsing in atlas builder.
 on:
   push:
     branches: [main]
