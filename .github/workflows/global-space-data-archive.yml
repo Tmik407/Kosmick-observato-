@@ -64,7 +64,7 @@ jobs:
           assert d.get("schema_version") == "1.0"
           assert d.get("coverage", {}).get("flare_events_analysed", 0) >= 0
           assert set(d.get("correlations", {})) == {"0-6h", "6-24h", "24-48h"}
-          assert d.get("dst", {}).get("state") == "not_available_in_archive"
+          assert d.get("dst", {}).get("state") == "available"
           assert Path("global-space-data-correlation.html").is_file()
           dst=Path("data/global-archive/geomagnetic/dst-analysis.json")
           assert dst.is_file(), "Missing Kyoto Dst analysis"
