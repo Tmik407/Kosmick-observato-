@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f7fc">
+<title>X-5 | GOES X-ray – archiv slunečních erupcí</title>
+<style>
+:root{color-scheme:light;--bg:#f1f6fb;--panel:#fff;--line:#d8e4ef;--text:#18334d;--muted:#667d92;--accent:#087eaf}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f4f8fd,#eaf1f8);color:var(--text);font:15px system-ui,Arial,sans-serif}
+header{padding:26px max(18px,calc((100% - 1180px)/2));background:linear-gradient(118deg,#092c50,#125b89 58%,#247ea7);color:white}
+header small{color:#bcecff;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(24px,4vw,38px);margin:8px 0}header p{color:#d8ecfb;line-height:1.55;margin:0}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}nav a{color:#fff;text-decoration:none;border:1px solid #ffffff66;padding:8px 12px;border-radius:20px}
+main{max-width:1180px;margin:22px auto;padding:0 14px 40px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 7px 22px #183b5b0b}.card span{font-size:13px;color:var(--muted)}.card b{display:block;color:var(--accent);font-size:clamp(22px,3vw,30px);margin-top:5px;overflow-wrap:anywhere}
+.panel{margin-top:14px}.panel h2{font-size:19px;color:#17486b;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+#message{padding:12px;background:#edf5fb;border:1px solid var(--line);border-radius:10px;margin:14px 0;color:#31516b}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e1eaf2;white-space:nowrap}th{color:var(--muted);background:#f5f9fd}
+.badge{display:inline-block;padding:4px 9px;border-radius:20px;background:#edf5fb;color:#175d86;font-weight:700}.C{background:#e8f4ff;color:#17689b}.M{background:#fff2d8;color:#9a5c00}.X{background:#ffe5e5;color:#ad2626}
+canvas{width:100%;height:250px;display:block}.note{background:#f5f8fc;border:1px solid var(--line);border-radius:10px;padding:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ ARCHIV</small><h1>☀️ GOES X-ray – archiv slunečních erupcí</h1><p>Detekce erupcí z archivovaných měření dlouhovlnného kanálu 0,1–0,8 nm. Klasifikace C, M a X podle maximálního toku.</p>
+<nav><a href="global-space-data-archive.html">Globální archiv</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-browser.html">Časové řady</a></nav></header>
+<main>
+<div id="message">Načítám katalog erupcí…</div>
+<section class="grid">
+<div class="card"><span>Detekované erupce C1.0+</span><b id="total">—</b></div>
+<div class="card"><span>Erupce třídy C</span><b id="cCount">—</b></div>
+<div class="card"><span>Erupce třídy M</span><b id="mCount">—</b></div>
+<div class="card"><span>Erupce třídy X</span><b id="xCount">—</b></div>
+</section>
+<section class="panel"><h2>Počet detekovaných erupcí podle dne UTC</h2><canvas id="daily" width="1100" height="250"></canvas><p class="muted" id="coverage"></p></section>
+<section class="panel"><h2>Archiv detekovaných erupcí</h2><div class="table-wrap"><table><thead><tr><th>Vrchol (UTC)</th><th>Třída</th><th>Max. tok (W/m²)</th><th>Satelit</th><th>Trvání</th><th>Vzorky nad C1.0</th></tr></thead><tbody id="events"><tr><td colspan="6">Načítám…</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Metodika a omezení</h2><div class="note muted" id="method"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function fmt(n){return Number(n).toExponential(2)}
+async function init(){
+ try{
+  const r=await fetch('data/global-archive/flares/events.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json(),s=d.summary||{},e=d.events||[];
+  $('total').textContent=s.events_total??e.length;$('cCount').textContent=s.class_counts?.C??0;$('mCount').textContent=s.class_counts?.M??0;$('xCount').textContent=s.class_counts?.X??0;
+  $('coverage').textContent='Pokrytí archivu: '+(d.archive_coverage?.first_sample_utc||'—')+' až '+(d.archive_coverage?.last_sample_utc||'—')+' · '+(d.archive_coverage?.clean_long_channel_samples??0).toLocaleString('cs-CZ')+' čistých vzorků · satelit '+(d.satellite_selection?.selected_satellite||'—')+'.';
+  $('events').innerHTML='';
+  if(!e.length)$('events').innerHTML='<tr><td colspan="6">V aktuálně archivovaném období nebyla detekována erupce s tokem alespoň C1.0.</td></tr>';
+  for(const x of [...e].reverse()){
+   const tr=document.createElement('tr'),vals=[x.peak_time_utc,x.peak_class,fmt(x.peak_flux_w_m2),x.satellite,x.duration_minutes+' min',x.samples_above_c1];
+   vals.forEach((v,i)=>{const td=document.createElement('td');if(i===1){const b=document.createElement('span');b.className='badge '+x.class_group;b.textContent=v;td.appendChild(b)}else td.textContent=v;tr.appendChild(td)});$('events').appendChild(tr)
+  }
+  $('method').textContent=(d.methodology?.channel||'')+'. Prahová hodnota '+d.methodology?.threshold_class+' ('+fmt(d.methodology?.threshold_w_m2)+' W/m²). '+(d.methodology?.event_grouping||'')+'. '+(d.methodology?.limitations||[]).join(' ');
+  draw(e);$('message').textContent='Katalog úspěšně načten · vytvořeno '+(d.generated_at_utc||'—')+' · schema '+d.schema_version+'.';
+ }catch(err){$('message').textContent='Katalog zatím není dostupný: '+err.message+'. Spusťte automatický sběr archivu.'}
+}
+function draw(events){
+ const c=$('daily'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const days={};events.forEach(e=>{const d=e.peak_time_utc.slice(0,10);days[d]=(days[d]||0)+1});const keys=Object.keys(days).sort();
+ if(!keys.length){ctx.fillStyle='#667d92';ctx.fillText('V tomto archivovaném období nejsou erupce C1.0+.',16,28);return}
+ const max=Math.max(...Object.values(days),1),pad=36,slot=(w-pad*2)/keys.length,bw=Math.max(3,slot*.62);
+ ctx.font='11px system-ui';ctx.fillStyle='#667d92';ctx.strokeStyle='#dce6f0';
+ for(let i=0;i<4;i++){const y=pad+(h-pad*2)*i/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke();ctx.fillText(String(Math.round(max*(1-i/3))),5,y+4)}
+ keys.forEach((k,i)=>{const v=days[k],bh=(h-pad*2)*v/max,x=pad+i*slot+(slot-bw)/2,y=h-pad-bh;ctx.fillStyle='#1685b5';ctx.fillRect(x,y,bw,bh);if(keys.length<22){ctx.fillStyle='#526b80';ctx.fillText(k.slice(5),x-5,h-10)}})
+}
+window.addEventListener('resize',()=>init());init();
+</script></body></html>
