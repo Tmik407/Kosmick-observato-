@@ -41,7 +41,7 @@ jobs:
           python - <<'PY'
           import re
           from pathlib import Path
-          files = [Path("_site/index.html"), Path("_site/polarni-vir.html"), Path("_site/polar-vortex-3d.html"), Path("_site/mapa-cr-3d.html"), Path("_site/mapa-cr-3d-nova.html")]
+          files = [Path("_site/index.html"), Path("_site/polarni-vir.html"), Path("_site/polar-vortex-3d.html"), Path("_site/mapa-cr-3d.html"), Path("_site/mapa-cr-3d-nova.html"), Path("_site/global-space-data-browser.html"), Path("_site/global-space-data-analytics.html")]
           count = 0
           for page in files:
               source = page.read_text(encoding="utf-8")
@@ -167,4 +167,38 @@ jobs:
           grep -q 'Čerstvé měření' /tmp/x5-weather-map-new.html
           grep -q 'circle-color.*age_minutes' /tmp/x5-weather-map-new.html
           echo "Nová mapa X-5: předpověď, vrstvy a stanice ČHMÚ ověřeny."
+          for path in global-space-data-archive.html global-space-data-browser.html global-space-data-analytics.html data/global-archive/timeseries/index.json; do
+            code=$(curl --silent --show-error --location --output "/tmp/x5-archive-check" --write-out "%{http_code}" "$SITE_URL$path")
+            if [ "$code" != "200" ] || [ ! -s /tmp/x5-archive-check ]; then
+              echo "Archivní stránka nebo index není dostupný: $path (HTTP $code)"
+              exit 1
+            fi
+            echo "OK: $path"
+          done
+          curl --fail --silent --show-error --location "$SITE_URL/data/global-archive/timeseries/index.json" -o /tmp/x5-archive-index.json
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+          base = "https://tmik407.github.io/Kosmick-observato-/"
+          index = json.load(open("/tmp/x5-archive-index.json", encoding="utf-8"))
+          total = 0
+          for day in index.get("days", []):
+              files = day.get("files") or [day["file"]]
+              rows = []
+              for name in files:
+                  with urlopen(base + "data/global-archive/timeseries/" + name, timeout=30) as response:
+                      part = json.load(response)
+                  assert isinstance(part, list), f"Invalid daily file: {name}"
+                  rows.extend(part)
+              assert len(rows) == day["samples"], f"Sample count mismatch: {day['date']}"
+              total += len(rows)
+          assert total == index["total_samples"], "Archive index total sample count mismatch"
+          print(f"Published archive data OK: {index['total_days']} days, {total} samples.")
+          PY
+          curl --fail --silent --show-error --location "$SITE_URL/global-space-data-browser.html" -o /tmp/x5-archive-browser.html
+          grep -q "JSON.parse.*day" /tmp/x5-archive-browser.html
+          curl --fail --silent --show-error --location "$SITE_URL/global-space-data-analytics.html" -o /tmp/x5-archive-analytics.html
+          grep -q "d.files||\\[d.file\\]" /tmp/x5-archive-analytics.html
+          grep -q "NOAA SWPC" /tmp/x5-archive-analytics.html
+          echo "Archiv X-5: prohlížeč, analytika a všechny denní soubory ověřeny."
           echo "Smoke test X-5 dokončen."
