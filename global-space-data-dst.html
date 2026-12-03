@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f7fc">
+<title>X-5 | Dst a rekonstrukce geomagnetických bouří</title>
+<style>
+:root{color-scheme:light;--bg:#f1f6fb;--panel:#fff;--line:#d8e4ef;--text:#18334d;--muted:#667d92;--accent:#087eaf}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f4f8fd,#eaf1f8);color:var(--text);font:15px system-ui,Arial,sans-serif}
+header{padding:25px max(18px,calc((100% - 1180px)/2));background:linear-gradient(118deg,#092c50,#125b89 58%,#247ea7);color:white}
+header small{color:#bcecff;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(23px,4vw,36px);margin:8px 0}header p{color:#d8ecfb;line-height:1.55;margin:0}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}nav a{color:white;text-decoration:none;border:1px solid #ffffff66;padding:8px 12px;border-radius:20px}
+main{max-width:1180px;margin:22px auto;padding:0 14px 40px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 7px 22px #183b5b0b}.card span{font-size:13px;color:var(--muted)}.card b{display:block;color:var(--accent);font-size:clamp(22px,3vw,30px);margin-top:5px}
+.panel{margin-top:14px}.panel h2{font-size:19px;color:#17486b;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+#message,.warning{padding:12px;background:#edf5fb;border:1px solid var(--line);border-radius:10px;margin:14px 0;color:#31516b}.warning{background:#fff7e7;border-color:#f0d7a4;color:#795311}
+.chart{width:100%;height:280px;display:block;background:#f7fafd;border:1px solid var(--line);border-radius:12px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e1eaf2;white-space:nowrap}th{color:var(--muted);background:#f5f9fd}
+.pill{display:inline-block;background:#edf5fb;border-radius:20px;padding:4px 8px;margin:3px;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.grid{grid-template-columns:1fr}.chart{height:240px}}
+</style></head><body>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 · GEOMAGNETICKÁ ANALÝZA</small><h1>🌍 Dst a rekonstrukce geomagnetických bouří</h1>
+<p>Hodinový Dst z WDC Kyoto · porovnání s IMF Bz GSM, slunečním větrem a Kp · čas UTC</p>
+<nav><a href="global-space-data-correlation.html">← Korelace GOES</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-archive.html">Globální archiv</a></nav></header>
+<main><div id="message">Načítám archiv Dst…</div>
+<section class="grid">
+<div class="card"><span>Poslední Dst</span><b id="latest">—</b></div><div class="card"><span>Minimum v archivu</span><b id="minimum">—</b></div><div class="card"><span>Hodinová měření Dst</span><b id="samples">—</b></div><div class="card"><span>Detekované epizody Dst ≤ −50 nT</span><b id="storms">—</b></div>
+</section>
+<div class="warning" id="quality">Ověřuji stav a aktualizaci dat…</div>
+<section class="panel"><h2>Dst – posledních 45 dní</h2><canvas class="chart" id="dstChart" width="1100" height="280"></canvas><p class="muted">Zápornější Dst znamená silnější globální pokles horizontální složky geomagnetického pole v důsledku zesílení prstencového proudu. Zobrazena jsou pouze dostupná hodinová měření, bez interpolace.</p></section>
+<section class="panel"><h2>Porovnání Dst s dalšími veličinami</h2><div id="correlations"></div><p class="muted">Bz a rychlost větru jsou agregovány jako průměr NOAA minutových vzorků v téže UTC hodině. Kp je nejbližší 3hodinový vzorek v toleranci ±90 minut. Korelace je popisná, nikoli důkaz příčiny.</p></section>
+<section class="panel"><h2>Rekonstruované geomagnetické bouře</h2><div class="table-wrap"><table><thead><tr><th>Začátek UTC</th><th>Minimum Dst</th><th>Čas minima UTC</th><th>Kategorie X-5</th><th>Hodin pod −50 nT</th></tr></thead><tbody id="stormRows"><tr><td colspan="5">Načítám…</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Dst po erupcích GOES</h2><div class="table-wrap"><table><thead><tr><th>Erupce UTC</th><th>Třída</th><th>Min. Dst 0–24 h</th><th>Min. Dst 24–48 h</th><th>Min. Dst 48–72 h</th></tr></thead><tbody id="flareRows"></tbody></table></div></section>
+<section class="panel"><h2>Metodika a omezení</h2><ul id="limitations" class="muted"></ul></section>
+<section class="panel"><h2>Zdroj dat a citace</h2><p class="muted">World Data Center for Geomagnetism, Kyoto University · dataset hour_dst (Best Available, 1-hour) · DOI 10.17593/14515-74000. Data mohou být rychlá, předběžná nebo definitivní a mohou se zpětně měnit. Pro publikaci uveďte poskytovatele a DOI.</p><p><a href="https://wdc.kugi.kyoto-u.ac.jp/hapi/catalog" target="_blank" rel="noopener">Katalog Kyoto HAPI</a> · <a href="https://wdc.kugi.kyoto-u.ac.jp/dstdir/" target="_blank" rel="noopener">Portál Dst indexu</a></p></section>
+</main><script>
+const $=id=>document.getElementById(id),fmt=v=>v==null?'—':Number(v).toFixed(0)+' nT';
+function draw(rows){const c=$('dstChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);if(!rows.length){ctx.fillText('Bez dat Dst',20,30);return}
+ const vals=rows.map(x=>x.dst_nt),min=Math.min(-50,...vals),max=Math.max(20,...vals),x=i=>45+i*(w-65)/Math.max(1,rows.length-1),y=v=>15+(max-v)*(h-45)/(max-min);
+ ctx.strokeStyle='#d9e4ee';ctx.lineWidth=1;for(let v=Math.ceil(min/50)*50;v<=max;v+=50){ctx.beginPath();ctx.moveTo(40,y(v));ctx.lineTo(w-15,y(v));ctx.stroke();ctx.fillStyle='#667d92';ctx.fillText(v,4,y(v)-3)}
+ ctx.strokeStyle='#087eaf';ctx.lineWidth=2;ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(x(i),y(r.dst_nt)):ctx.moveTo(x(i),y(r.dst_nt)));ctx.stroke();
+ ctx.strokeStyle='#d28a16';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(40,y(-50));ctx.lineTo(w-15,y(-50));ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#667d92';ctx.fillText(rows[0].time_utc.slice(0,10),42,h-10);ctx.fillText(rows[rows.length-1].time_utc.slice(0,10),w-115,h-10)}
+async function init(){try{const r=await fetch('data/global-archive/geomagnetic/dst-analysis.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();$('latest').textContent=fmt(d.latest_dst_nt);$('minimum').textContent=fmt(d.minimum_dst_nt_in_archive);$('samples').textContent=d.coverage.dst_samples.toLocaleString('cs-CZ');$('storms').textContent=d.storms.length;
+ $('message').textContent='Analýza sestavena '+d.generated_at_utc+' · data '+(d.coverage.dst_first_utc||'—')+' až '+(d.coverage.dst_last_utc||'—')+'.';
+ const s=d.dst_collection_status;$('quality').textContent='Kyoto WDC HAPI: HTTP '+s.http_status+' · přijaté hodinové záznamy: '+s.records_received+' · poslední čas: '+s.latest_data_time_utc+' · stav: Best Available (může být předběžný nebo později revidovaný).';
+ draw(d.recent_dst||[]);
+ $('correlations').innerHTML='';for(const [key,label] of [['dst_vs_imf_bz_hourly_mean','Dst × hodinový průměr IMF Bz'],['dst_vs_solar_wind_hourly_mean','Dst × hodinový průměr rychlosti větru'],['dst_vs_kp_nearest_3h','Dst × nejbližší Kp']]){const a=d.aligned_correlations[key],p=document.createElement('span');p.className='pill';p.textContent=label+': n='+a.n+', Pearson r='+(a.pearson_r??'—')+', Spearman ρ='+(a.spearman_rho??'—');$('correlations').appendChild(p)}
+ $('stormRows').innerHTML='';for(const e of [...d.storms].reverse()){const tr=document.createElement('tr');for(const v of [e.start_utc,e.minimum_dst_nt+' nT',e.minimum_time_utc,e.level,e.below_threshold_hours]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}$('stormRows').appendChild(tr)}
+ $('flareRows').innerHTML='';for(const e of [...d.flare_followups].reverse()){const tr=document.createElement('tr');const vals=[e.peak_time_utc,e.flare_class,...['0-24h','24-48h','48-72h'].map(k=>e.dst_windows[k].minimum_dst_nt==null?'—':fmt(e.dst_windows[k].minimum_dst_nt))];for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}$('flareRows').appendChild(tr)}
+ $('limitations').innerHTML='';for(const v of d.methodology.caveats){const li=document.createElement('li');li.textContent=v;$('limitations').appendChild(li)}
+ }catch(e){$('message').textContent='Dst katalog není zatím dostupný: '+e.message+'. Proběhne při dalším běhu archivu.'}}
+init();
+</script></body></html>
