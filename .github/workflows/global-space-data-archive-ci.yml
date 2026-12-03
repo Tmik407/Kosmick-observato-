@@ -17,7 +17,6 @@ on:
       - "global-space-data-browser.html"
       - "global-space-data-kp-comparison.html"
       - "global-space-data-analytics.html"
-      - "global-space-data-kp-comparison.html"
   push:
     branches:
       - main
@@ -31,6 +30,7 @@ on:
       - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
       - "global-space-data-browser.html"
+      - "global-space-data-kp-comparison.html"
 
 permissions:
   contents: read
