@@ -14,7 +14,9 @@ on:
       - ".github/workflows/global-space-data-archive.yml"
       - "scripts/collect_global_space_archive.py"
       - "scripts/build_goes_flare_catalog.py"
+      - "scripts/build_solar_geomagnetic_correlation.py"
       - "global-space-data-flares.html"
+      - "global-space-data-correlation.html"
 
 permissions:
   contents: write
@@ -39,6 +41,24 @@ jobs:
 
       - name: Sestavit katalog GOES slunečních erupcí
         run: python scripts/build_goes_flare_catalog.py
+
+      - name: Sestavit korelační analýzu sluneční aktivity a geomagnetického pole
+        run: python scripts/build_solar_geomagnetic_correlation.py
+
+      - name: Ověřit korelační katalog
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("data/global-archive/correlations/solar-geomagnetic.json")
+          d=json.loads(p.read_text(encoding="utf-8"))
+          assert d.get("schema_version") == "1.0"
+          assert d.get("coverage", {}).get("flare_events_analysed", 0) >= 0
+          assert set(d.get("correlations", {})) == {"0-6h", "6-24h", "24-48h"}
+          assert d.get("dst", {}).get("state") == "not_available_in_archive"
+          assert Path("global-space-data-correlation.html").is_file()
+          print("Solar/geomagnetic correlation OK:", d["coverage"]["flare_events_analysed"], "events")
+          PY
 
       - name: Ověřit katalog GOES erupcí
         run: |
@@ -89,7 +109,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/
+          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/ data/global-archive/correlations/
           if git diff --cached --quiet; then
             echo "Historie beze změny"
             exit 0
