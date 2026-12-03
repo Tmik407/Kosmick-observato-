@@ -1,0 +1,57 @@
+name: X-5 Historical Dst Backfill (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      start_year:
+        description: "První rok (Kyoto Dst dostupné od 1957)"
+        required: true
+        default: "2003"
+        type: string
+      end_year:
+        description: "Poslední rok (včetně)"
+        required: true
+        default: "2026"
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: x5-historical-dst-backfill
+  cancel-in-progress: false
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Ověřit skripty
+        run: python -m py_compile scripts/collect_kyoto_dst_historical.py scripts/build_kyoto_dst_historical_atlas.py
+      - name: Stáhnout historická hodinová data Dst z Kyoto
+        run: python scripts/collect_kyoto_dst_historical.py --start-year "${{ inputs.start_year }}" --end-year "${{ inputs.end_year }}"
+      - name: Sestavit historický atlas bouří
+        run: python scripts/build_kyoto_dst_historical_atlas.py
+      - name: Ověřit historický atlas
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("data/global-archive/geomagnetic/dst-historical")
+          d=json.loads((root/"atlas.json").read_text(encoding="utf-8"))
+          assert d["schema_version"]=="1.0"
+          assert d["coverage"]["valid_hourly_records"]>0
+          assert d["coverage"]["start_year"]<=d["coverage"]["end_year"]
+          assert all(e["minimum_dst_nt"]<=-50 for e in d["events"])
+          assert all(e["recovery_definition"] for e in d["events"])
+          print("Historical Dst atlas validated:",d["summary"])
+          PY
+      - name: Uložit historické soubory do main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/global-archive/geomagnetic/dst-historical/
+          git commit -m "Add historical Kyoto Dst storm atlas"
+          git push origin HEAD:main
