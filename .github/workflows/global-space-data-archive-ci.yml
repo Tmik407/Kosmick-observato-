@@ -105,6 +105,38 @@ jobs:
                   assert gated == run.get("requires_registration"), f"History run {index}: registration count mismatch"
               assert run.get("available", 0) + run.get("unavailable", 0) + run.get("requires_registration", 0) == run.get("total"), f"History run {index}: totals mismatch"
 
+          index_path = root / "timeseries" / "index.json"
+          assert index_path.is_file(), "Missing timeseries index"
+          index = json.loads(index_path.read_text(encoding="utf-8"))
+          assert index.get("schema_version") == "1.0", "Unsupported timeseries index schema"
+          days = index.get("days", [])
+          assert index.get("total_days") == len(days), "Timeseries day count mismatch"
+          total_samples = 0
+          seen_dates = set()
+          for day in days:
+              date = day.get("date")
+              assert date and date not in seen_dates, f"Duplicate or missing archive date: {date}"
+              seen_dates.add(date)
+              file_path = root / "timeseries" / day.get("file", "")
+              assert file_path.is_file(), f"Missing daily archive file: {file_path}"
+              day_rows = json.loads(file_path.read_text(encoding="utf-8"))
+              assert isinstance(day_rows, list), f"Daily archive must be a JSON list: {file_path}"
+              source_counts = {}
+              keys = set()
+              for row in day_rows:
+                  assert isinstance(row, dict), f"Invalid sample row in {file_path}"
+                  source, stamp, values = row.get("source"), row.get("time_utc"), row.get("values")
+                  assert source and isinstance(stamp, str) and stamp.startswith(date), f"Invalid sample timestamp/source in {file_path}"
+                  assert isinstance(values, dict) and values, f"Missing sample values in {file_path}"
+                  key = (source, stamp, json.dumps(values, sort_keys=True, ensure_ascii=False))
+                  assert key not in keys, f"Duplicate sample in {file_path}: {source} {stamp}"
+                  keys.add(key)
+                  source_counts[source] = source_counts.get(source, 0) + 1
+              assert day.get("samples") == len(day_rows), f"Sample count mismatch for {date}"
+              assert day.get("sources") == source_counts, f"Source counts mismatch for {date}"
+              total_samples += len(day_rows)
+          assert index.get("total_samples") == total_samples, "Timeseries total sample count mismatch"
+          print(f"Timeseries integrity OK: {len(days)} days, {total_samples} unique samples.")
           print(f"Archive validation OK: {len(catalogue)} sources, {len(runs)} history runs.")
           PY
 
