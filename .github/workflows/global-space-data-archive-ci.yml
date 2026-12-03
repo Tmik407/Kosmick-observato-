@@ -49,6 +49,10 @@ on:
       - "global-space-data-analytics.html"
       - "global-space-data-flares.html"
       - "global-space-data-correlation.html"
+      - "global-space-data-dst.html"
+      - "scripts/collect_kyoto_dst.py"
+      - "scripts/build_dst_storm_reconstruction.py"
+      - "tests/test_kyoto_dst.py"
       - "scripts/build_solar_geomagnetic_correlation.py"
       - "tests/test_solar_geomagnetic_correlation.py"
 
@@ -134,6 +138,12 @@ jobs:
           correlation_html = correlation_page.read_text(encoding="utf-8")
           for required in ("geomagnetické pole", "IMF Bz", "Dst není zatím dostupný"):
               assert required in correlation_html, f"Correlation page missing required feature marker: {required}"
+
+          dst_page = Path("global-space-data-dst.html")
+          assert dst_page.is_file(), "Missing Dst storm reconstruction page"
+          dst_html = dst_page.read_text(encoding="utf-8")
+          for required in ("WDC Kyoto", "Dst", "IMF Bz", "geomagnetických bouří"):
+              assert required in dst_html, f"Dst page missing required feature marker: {required}"
 
           dst_page = Path("global-space-data-dst.html")
           assert dst_page.is_file(), "Missing Dst storm reconstruction page"
