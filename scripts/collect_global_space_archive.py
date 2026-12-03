@@ -322,19 +322,33 @@ def persist_timeseries(payloads, now):
             pending_by_day.setdefault(sample["time_utc"][:10], []).append(sample)
 
     for day, incoming in pending_by_day.items():
-        path = archive_dir / f"{day}.json"
-        try:
-            existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-            if not isinstance(existing, list):
-                existing = []
-        except (json.JSONDecodeError, OSError):
-            existing = []
+        # A day may already be split across multipart files. Merge into the
+        # final existing chunk instead of creating a parallel YYYY-MM-DD.json
+        # file, which would duplicate samples when the index reads every chunk.
+        day_files = sorted(
+            (p for p in archive_dir.glob(f"{day}*.json") if p.name != "index.json"),
+            key=lambda p: (0 if p.name == f"{day}.json" else 1, p.name),
+        )
+        path = day_files[-1] if day_files else archive_dir / f"{day}.json"
 
-        known = {
-            (row.get("source"), row.get("time_utc"),
-             json.dumps(row.get("values", {}), sort_keys=True))
-            for row in existing if isinstance(row, dict)
-        }
+        existing = []
+        known = set()
+        for existing_path in day_files:
+            try:
+                rows = json.loads(existing_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError) as exc:
+                raise ValueError(f"Cannot merge existing archive file {existing_path}: {exc}") from exc
+            if not isinstance(rows, list):
+                raise ValueError(f"Existing archive file is not a JSON list: {existing_path}")
+            if existing_path == path:
+                existing = rows
+            for row in rows:
+                if isinstance(row, dict):
+                    known.add((
+                        row.get("source"), row.get("time_utc"),
+                        json.dumps(row.get("values", {}), sort_keys=True),
+                    ))
+
         day_additions = 0
         for sample in incoming:
             key = (sample["source"], sample["time_utc"],
