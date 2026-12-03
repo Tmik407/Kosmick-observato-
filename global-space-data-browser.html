@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827">
+<meta name="theme-color" content="#f3f7fc">
 <title>X-5 | Prohlížeč uložených dat</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--text:#e8eef8;--muted:#9aabc2;--accent:#63c7e8}
@@ -20,6 +20,20 @@ button{cursor:pointer;background:#17334a;border-color:#2d6079}button:disabled{op
 .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}
 #message{padding:12px;border-radius:8px;background:#17263a;color:var(--muted);margin:14px 0}a{color:var(--accent)}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:1fr}.chart-wrap{height:240px}}
+
+/* X-5 ARCHIVE LIGHT THEME */
+:root{color-scheme:light;--bg:#f1f6fb;--panel:#fff;--line:#d8e4ef;--text:#18334d;--muted:#667d92;--accent:#087eaf}
+body{background:linear-gradient(180deg,#f4f8fd 0%,#eaf1f8 100%);color:var(--text)}
+header{background:linear-gradient(118deg,#092c50 0%,#125b89 58%,#247ea7 100%);border:0;color:#fff;box-shadow:0 12px 32px #163e601c}
+header p{color:#d8ecfb}header small{color:#a9e7ff}header a{color:#bcecff!important}
+.card,.panel{background:#fff;border-color:#dce6f0;box-shadow:0 7px 22px #183b5b0b}
+.stat b{color:#087eaf}label,.muted,th{color:#667d92}
+select,button{background:#fff;color:#18334d;border-color:#cbd9e6}
+button{background:linear-gradient(135deg,#087eaf,#14527e);color:#fff;border:0}
+#message{background:#edf5fb;color:#31516b;border:1px solid #dce8f2}
+th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
+.chart-wrap{background:#f5f9fd;border:1px solid #e0e9f2;border-radius:10px}
+@media(max-width:700px){header{padding-left:18px;padding-right:18px}}
 </style>
 </head>
 <body>
@@ -67,14 +81,14 @@ if(!visible.length)$('rows').innerHTML='<tr><td colspan="4" class="muted">Pro te
 const seriesCount=new Set(visible.map(x=>x.source+' · '+x.key)).size;
 $('chartInfo').textContent=visible.length+' vzorků · '+seriesCount+' samostatných řad · zobrazeno nejvýše 500 řádků v tabulce';$('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();
 }
-function draw(){const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';if(!visible.length){ctx.fillStyle='#a9b9ce';ctx.fillText('Pro zvolený výběr nejsou dostupné číselné hodnoty.',12,25);return}
-const parameterKeys=[...new Set(visible.map(x=>x.key))];if(parameterKeys.length>1){ctx.fillStyle='#a9b9ce';ctx.fillText('Vyber jednu veličinu pro graf. Tabulka a export mohou obsahovat všechny parametry.',12,28);return}
+function draw(){const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';if(!visible.length){ctx.fillStyle='#667d92';ctx.fillText('Pro zvolený výběr nejsou dostupné číselné hodnoty.',12,25);return}
+const parameterKeys=[...new Set(visible.map(x=>x.key))];if(parameterKeys.length>1){ctx.fillStyle='#667d92';ctx.fillText('Vyber jednu veličinu pro graf. Tabulka a export mohou obsahovat všechny parametry.',12,28);return}
 const groups=new Map();for(const p of visible){const name=p.source+' · '+p.key;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
 const all=visible.map(x=>x.value),min=Math.min(...all),max=Math.max(...all),lo=min===max?min-1:min,hi=min===max?max+1:max,pad={l:52,r:14,t:18,b:32},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
-ctx.strokeStyle='#34465e';ctx.fillStyle='#a9b9ce';for(let i=0;i<5;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/4).toPrecision(4),3,y+4)}
+ctx.strokeStyle='#d8e3ee';ctx.fillStyle='#667d92';for(let i=0;i<5;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/4).toPrecision(4),3,y+4)}
 const palette=['#63c7e8','#f4bd50','#a78bfa','#68d391','#fb7185','#f59e0b','#22d3ee','#c084fc'];
 let gi=0;for(const [name,points] of groups){points.sort((a,b)=>a.time.localeCompare(b.time));ctx.strokeStyle=palette[gi%palette.length];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>{const x=pad.l+(points.length===1?cw/2:cw*i/(points.length-1)),y=pad.t+ch*(hi-p.value)/(hi-lo);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();const lx=pad.l+(gi%2)*Math.max(150,cw/2),ly=pad.t+Math.floor(gi/2)*16;ctx.fillRect(lx,ly-7,10,3);ctx.fillText(name.slice(0,28),lx+15,ly);gi++}
-ctx.fillStyle='#a9b9ce';ctx.fillText(visible[0].time.slice(11,16),pad.l,h-7);ctx.fillText(visible[visible.length-1].time.slice(11,16),Math.max(pad.l,w-55),h-7)}
+ctx.fillStyle='#667d92';ctx.fillText(visible[0].time.slice(11,16),pad.l,h-7);ctx.fillText(visible[visible.length-1].time.slice(11,16),Math.max(pad.l,w-55),h-7)}
 $('day').addEventListener('change',loadDay);$('source').addEventListener('change',filter);$('field').addEventListener('change',filter);$('refresh').addEventListener('click',loadIndex);
 $('csv').addEventListener('click',()=>download('x5-timeseries.csv','time_utc,source,parameter,value\n'+visible.map(x=>[x.time,x.source,x.key,x.value].join(',')).join('\n'),'text/csv'));
 $('json').addEventListener('click',()=>download('x5-timeseries.json',JSON.stringify(visible,null,2),'application/json'));
