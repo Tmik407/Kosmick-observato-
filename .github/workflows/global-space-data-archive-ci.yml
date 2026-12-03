@@ -29,11 +29,15 @@ on:
       - ".github/workflows/global-space-data-archive.yml"
       - "data/global-archive/**"
       - "scripts/collect_global_space_archive.py"
+      - "scripts/build_goes_flare_catalog.py"
+      - "tests/test_goes_flare_catalog.py"
       - "scripts/archive_parsers.py"
       - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
       - "global-space-data-browser.html"
       - "global-space-data-kp-comparison.html"
+      - "global-space-data-analytics.html"
+      - "global-space-data-flares.html"
 
 permissions:
   contents: read
@@ -53,7 +57,7 @@ jobs:
       - name: Ověřit syntaxi Pythonu
         run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/build_goes_flare_catalog.py
 
-      - name: Jednotkové testy parseru GFZ Kp
+      - name: Jednotkové testy parseru GFZ Kp a detekce GOES erupcí
         run: python -m unittest discover -s tests -p 'test_*.py'
 
       # Pull-request CI stays deterministic and offline. Live endpoint polling
@@ -115,7 +119,7 @@ jobs:
           flare_page = Path("global-space-data-flares.html")
           assert flare_page.is_file(), "Missing GOES flare analysis page"
           flare_html = flare_page.read_text(encoding="utf-8")
-          for required in ("GOES X-ray", "0.1–0.8 nm", "Archiv detekovaných erupcí"):
+          for required in ("GOES X-ray", "0,1–0,8 nm", "Archiv detekovaných erupcí"):
               assert required in flare_html, f"Flare page missing required feature marker: {required}"
 
           analytics = Path("global-space-data-analytics.html")
