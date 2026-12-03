@@ -15,7 +15,9 @@ on:
       - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
       - "global-space-data-browser.html"
+      - "global-space-data-kp-comparison.html"
       - "global-space-data-analytics.html"
+      - "global-space-data-kp-comparison.html"
   push:
     branches:
       - main
@@ -112,6 +114,12 @@ jobs:
           analytics_html = analytics.read_text(encoding="utf-8")
           for required in ("Vícedenní časový průběh", "NOAA SWPC", "GFZ", "latest-status.json"):
               assert required in analytics_html, f"Analytics page missing required feature marker: {required}"
+
+          kp_page = Path("global-space-data-kp-comparison.html")
+          assert kp_page.is_file(), "Missing NOAA/GFZ Kp comparison page"
+          kp_html = kp_page.read_text(encoding="utf-8")
+          for required in ("Srovnání geomagnetického indexu Kp", "Párování:", "NOAA SWPC", "GFZ", "shodného času UTC"):
+              assert required in kp_html, f"Kp comparison page missing required marker: {required}"
 
           index_path = root / "timeseries" / "index.json"
           assert index_path.is_file(), "Missing timeseries index"

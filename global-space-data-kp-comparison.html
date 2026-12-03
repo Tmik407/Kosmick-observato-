@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef5fb">
+<title>X-5 | Srovnání NOAA a GFZ Kp</title>
+<style>
+:root{color-scheme:light;--bg:#eef4fa;--panel:#fff;--line:#d8e4ef;--text:#17334d;--muted:#60788e;--blue:#087eaf;--orange:#d88724}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f5f9fd,#eaf1f8);color:var(--text);font:15px system-ui,Arial,sans-serif}
+header{padding:24px max(18px,calc((100% - 1120px)/2));background:linear-gradient(120deg,#092c50,#176b98);color:white}
+header small{color:#bcecff;font-weight:700;letter-spacing:.12em}h1{font-size:clamp(24px,4vw,36px);margin:8px 0}header p{color:#e0f1fb;margin:0}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}nav a{color:white;border:1px solid #ffffff66;padding:7px 10px;border-radius:8px;text-decoration:none}
+main{max-width:1120px;margin:22px auto;padding:0 16px 42px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 7px 22px #183b5b0b}
+.stat span{display:block;color:var(--muted);font-size:13px}.stat b{display:block;font-size:26px;margin-top:5px;color:var(--blue)}
+.panel{margin-top:14px}.panel h2{font-size:18px;margin:0 0 12px}
+.controls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;margin:16px 0}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}input,select,button{width:100%;padding:10px;background:#fff;color:var(--text);border:1px solid #cbd9e6;border-radius:8px;font:inherit}
+button{background:#087eaf;color:white;border:0;cursor:pointer;align-self:end}
+#message{padding:12px;background:#e6f2fa;border:1px solid #d2e6f4;border-radius:9px;color:#31516b;margin:14px 0}
+.chart{height:320px;width:100%;display:block}.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f1f6fb;color:var(--muted);position:sticky;top:0}
+.note{color:var(--muted);line-height:1.55;font-size:13px}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#e7f3fa;color:#17658a;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:1fr 1fr}.controls button{grid-column:1/-1}.chart{height:260px}}
+@media(max-width:420px){.controls{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 · NEZÁVISLÁ ANALÝZA</small><h1>Srovnání geomagnetického indexu Kp</h1>
+<p>NOAA SWPC × GFZ Helmholtz Centre · shodné časové značky UTC · archivní porovnání</p>
+<nav><a href="global-space-data-archive.html">← Přehled archivu</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-quality.html">Kvalita dat</a></nav></header>
+<main>
+<div class="grid">
+<div class="card stat"><span>Shodné UTC časy</span><b id="matches">—</b></div>
+<div class="card stat"><span>Průměrná absolutní odchylka</span><b id="mae">—</b></div>
+<div class="card stat"><span>Nejvyšší absolutní odchylka</span><b id="max">—</b></div>
+<div class="card stat"><span>Rozdíl nad ⅓ Kp</span><b id="high">—</b></div>
+</div>
+<div id="message">Načítám archivní časové řady…</div>
+<section class="controls">
+<div><label for="from">Od (UTC)</label><input id="from" type="date"></div>
+<div><label for="to">Do (UTC)</label><input id="to" type="date"></div>
+<button id="apply">Použít rozsah</button>
+</section>
+<section class="panel"><h2>Průběh NOAA a GFZ Kp</h2>
+<div class="legend"><span><i class="dot" style="background:#087eaf"></i>NOAA SWPC</span><span><i class="dot" style="background:#d88724"></i>GFZ</span></div>
+<canvas id="chart" class="chart"></canvas>
+<p class="note">Graf zobrazuje pouze časové body, pro které jsou v archivu k dispozici obě hodnoty ve zcela shodném UTC čase. Linie mezi body slouží pouze k vizuálnímu propojení měření.</p></section>
+<section class="panel"><h2>Tabulka shodných měření</h2><div class="table-wrap"><table><thead><tr><th>Čas UTC</th><th>NOAA Kp</th><th>GFZ Kp</th><th>GFZ status</th><th>NOAA − GFZ</th><th>Absolutní rozdíl</th></tr></thead><tbody id="rows"><tr><td colspan="6">Načítám…</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Metodika a omezení</h2>
+<p class="note"><b>Párování:</b> hodnoty se párují výhradně podle přesně shodného času UTC. Nepoužívá se interpolace ani přiřazení k nejbližšímu měření.</p>
+<p class="note"><b>Deduplikace:</b> opakované záznamy stejného zdroje, času a stejné hodnoty se sloučí. Pokud má zdroj pro stejný čas rozdílné hodnoty, tento čas se z výpočtu vyřadí a je započten jako konflikt.</p>
+<p class="note"><b>Interpretace:</b> NOAA SWPC a GFZ mohou používat odlišné postupy zpracování, publikace a stavové kategorie. Odchylka není automaticky chyba jednoho zdroje. GFZ stav „pre“ označuje předběžnou hodnotu; „def“ definitivní hodnotu. Stav je zobrazen, pokud jej archiv obsahuje.</p>
+<p class="note"><b>Pokrytí:</b> stránka analyzuje pouze data uložená v X-5 GLOBAL SPACE DATA ARCHIVE. Chybějící shodné časy nejsou dopočítávány. Výsledky nejsou náhradou oficiálních produktů poskytovatelů.</p>
+<p class="note">Zdroje: NOAA SWPC – <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">Planetary K-index</a>; GFZ – <a href="https://kp.gfz.de/en/data" target="_blank" rel="noopener">Kp index data</a>.</p>
+</section>
+</main>
+<script>
+const BASE='data/global-archive/timeseries/',$=id=>document.getElementById(id);
+let paired=[],allDates=[];
+async function json(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(url+' HTTP '+r.status);return r.json()}
+function uniqueSource(rows,source){
+ const map=new Map();
+ for(const r of rows){if(r.source!==source||typeof r.values?.Kp!=='number'||!Number.isFinite(r.values.Kp))continue;
+  const t=r.time_utc, v=r.values.Kp, state=r.values.status??'—';
+  if(!map.has(t))map.set(t,{value:v,status:String(state),conflict:false});
+  else if(map.get(t).value!==v)map.get(t).conflict=true;
+  else if(map.get(t).status==='—'&&state!=='—')map.get(t).status=String(state);
+ }
+ return map;
+}
+async function init(){
+ try{
+  const idx=await json(BASE+'index.json');allDates=(idx.days||[]).map(d=>d.date).sort();
+  const dayRows=await Promise.all(idx.days.map(async d=>(await Promise.all((d.files||[d.file]).map(f=>json(BASE+f)))).flat()));
+  const rows=dayRows.flat(),noaa=uniqueSource(rows,'noaa-kp'),gfz=uniqueSource(rows,'gfz-kp');
+  const times=[...noaa.keys()].filter(t=>gfz.has(t)).sort();
+  let conflicts=0;
+  paired=times.flatMap(t=>{const a=noaa.get(t),b=gfz.get(t);if(a.conflict||b.conflict){conflicts++;return []}
+   return [{time:t,noaa:a.value,gfz:b.value,status:b.status,diff:a.value-b.value,abs:Math.abs(a.value-b.value)}]});
+  $('from').value=allDates[0]||'';$('to').value=allDates.at(-1)||'';
+  $('message').textContent='Načteno '+rows.length.toLocaleString('cs-CZ')+' archivních záznamů. Společných časů: '+paired.length+'. Vyřazené konfliktní časy: '+conflicts+'.';
+  $('apply').addEventListener('click',render);render();
+ }catch(e){$('message').textContent='Archiv se nepodařilo načíst: '+e.message}
+}
+function render(){
+ const lo=$('from').value,hi=$('to').value;
+ const data=paired.filter(x=>x.time.slice(0,10)>=lo&&x.time.slice(0,10)<=hi);
+ const mean=data.length?data.reduce((s,x)=>s+x.abs,0)/data.length:null,max=data.length?Math.max(...data.map(x=>x.abs)):null;
+ $('matches').textContent=data.length;$('mae').textContent=mean===null?'—':mean.toFixed(3);
+ $('max').textContent=max===null?'—':max.toFixed(3);$('high').textContent=data.filter(x=>x.abs>1/3+1e-9).length;
+ $('rows').innerHTML='';
+ if(!data.length){$('rows').innerHTML='<tr><td colspan="6">Ve zvoleném rozsahu nejsou přesně shodné časové značky bez konfliktu.</td></tr>'}
+ for(const x of data.slice().reverse()){
+  const tr=document.createElement('tr');
+  [x.time,x.noaa.toFixed(3),x.gfz.toFixed(3),x.status,x.diff.toFixed(3),x.abs.toFixed(3)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+  $('rows').appendChild(tr);
+ }
+ draw(data);
+}
+function draw(data){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ if(!data.length){ctx.fillStyle='#60788e';ctx.fillText('Pro zvolený rozsah nejsou dostupné párové hodnoty.',14,25);return}
+ const pad={l:48,r:14,t:18,b:32},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,min=0,max=9;
+ ctx.font='11px system-ui';ctx.strokeStyle='#d8e4ef';ctx.fillStyle='#60788e';
+ for(let i=0;i<=9;i+=3){const y=pad.t+ch*(max-i)/(max-min);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(i),15,y+4)}
+ const start=Date.parse(data[0].time),end=Date.parse(data[data.length-1].time),span=Math.max(1,end-start);
+ for(const [key,color] of [['noaa','#087eaf'],['gfz','#d88724']]){
+  ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;
+  data.forEach((p,i)=>{const x=pad.l+(Date.parse(p.time)-start)/span*cw,y=pad.t+(max-p[key])/max*ch;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.stroke();ctx.fillStyle=color;data.forEach(p=>{const x=pad.l+(Date.parse(p.time)-start)/span*cw,y=pad.t+(max-p[key])/max*ch;ctx.beginPath();ctx.arc(x,y,2.7,0,Math.PI*2);ctx.fill()});
+ }
+ ctx.fillStyle='#60788e';ctx.fillText(data[0].time.slice(0,10),pad.l,h-8);ctx.fillText(data.at(-1).time.slice(0,10),Math.max(pad.l,w-90),h-8);
+}
+window.addEventListener('resize',()=>render());init();
+</script></body></html>
