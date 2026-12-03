@@ -17,7 +17,7 @@ main{max-width:1180px;margin:22px auto;padding:0 14px 40px}.grid{display:grid;gr
 </style></head><body>
 <header><small>KOSMICKÁ OBSERVATOŘ X-5 · VÝZKUMNÁ ANALÝZA</small><h1>🌍 Sluneční aktivita × geomagnetické pole</h1>
 <p>Časové porovnání erupcí GOES s rychlostí slunečního větru, IMF Bz GSM a indexem Kp. Analýza používá výhradně uložená měření X-5.</p>
-<nav><a href="global-space-data-flares.html">Archiv erupcí GOES</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-archive.html">Globální archiv</a></nav></header>
+<nav><a href="global-space-data-flares.html">Archiv erupcí GOES</a><a href="global-space-data-analytics.html">Analytické centrum</a><a href="global-space-data-archive.html">Globální archiv</a><a href="global-space-data-dst.html">🌍 Dst a geomagnetické bouře</a></nav></header>
 <main><div id="message">Načítám korelační analýzu…</div>
 <section class="grid">
 <div class="card"><span>Analyzované erupce</span><b id="events">—</b></div><div class="card"><span>Archivované dny</span><b id="days">—</b></div><div class="card"><span>Vzorky slunečního větru</span><b id="wind">—</b></div><div class="card"><span>Vzorky IMF</span><b id="mag">—</b></div>
@@ -31,7 +31,7 @@ const $=id=>document.getElementById(id);const f=v=>v==null?'—':Number(v).toFix
 async function init(){try{
  const r=await fetch('data/global-archive/correlations/solar-geomagnetic.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();
  $('events').textContent=d.coverage.flare_events_analysed;$('days').textContent=d.coverage.archive_days;$('wind').textContent=(d.coverage.source_samples_used['noaa-wind']||0).toLocaleString('cs-CZ');$('mag').textContent=(d.coverage.source_samples_used['noaa-mag']||0).toLocaleString('cs-CZ');
- $('dst').textContent='Dst není zatím dostupný jako časová řada v archivu X-5. Do analýzy proto není doplňován odhad ani náhradní hodnota.';
+ $('dst').textContent='Dst je nyní archivován z hodinového zdroje WDC Kyoto. Podrobná rekonstrukce bouří, průběh Dst a porovnání s IMF Bz a Kp jsou na samostatné stránce Dst.';
  $('message').textContent='Analýza vytvořena '+d.generated_at_utc+' · pokrytí '+(d.coverage.first_flare_peak_utc||'—')+' až '+(d.coverage.last_flare_peak_utc||'—')+'.';
  $('correlations').innerHTML='';for(const [w,x] of Object.entries(d.correlations)){const div=document.createElement('div');div.className='window';const h=document.createElement('h3');h.textContent='Okno '+w;div.appendChild(h);
   for(const [key,label] of [['flare_peak_flux_vs_kp_max','GOES × Kp maximum'],['flare_peak_flux_vs_minimum_bz','GOES × Bz minimum'],['flare_peak_flux_vs_solar_wind_speed_max','GOES × rychlost větru']]){const a=x[key];const p=document.createElement('span');p.className='pill';p.textContent=label+': n='+a.n+', Pearson r='+f(a.pearson_r)+', Spearman ρ='+f(a.spearman_rho);div.appendChild(p)}$('correlations').appendChild(div)}
