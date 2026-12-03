@@ -1,6 +1,7 @@
 name: X-5 Global Archive CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -9,16 +10,24 @@ on:
       - ".github/workflows/global-space-data-archive.yml"
       - "data/global-archive/**"
       - "scripts/collect_global_space_archive.py"
+      - "scripts/archive_parsers.py"
+      - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
+      - "global-space-data-browser.html"
+      - "global-space-data-analytics.html"
   push:
     branches:
       - main
+      - feature/global-timeseries-storage
     paths:
       - ".github/workflows/global-space-data-archive-ci.yml"
       - ".github/workflows/global-space-data-archive.yml"
       - "data/global-archive/**"
       - "scripts/collect_global_space_archive.py"
+      - "scripts/archive_parsers.py"
+      - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
+      - "global-space-data-browser.html"
 
 permissions:
   contents: read
@@ -36,11 +45,13 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Ověřit syntaxi Pythonu
-        run: python -m py_compile scripts/collect_global_space_archive.py
+        run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py
 
-      - name: Spustit kontrolní sběr všech veřejných zdrojů
-        run: python scripts/collect_global_space_archive.py
+      - name: Jednotkové testy parseru GFZ Kp
+        run: python -m unittest discover -s tests -p 'test_global_archive_parsers.py'
 
+      # Pull-request CI stays deterministic and offline. Live endpoint polling
+      # belongs to the scheduled/manual archive collector workflow.
       - name: Ověřit JSON, katalog a historii
         run: |
           python - <<'PY'
@@ -95,8 +106,54 @@ jobs:
                   assert gated == run.get("requires_registration"), f"History run {index}: registration count mismatch"
               assert run.get("available", 0) + run.get("unavailable", 0) + run.get("requires_registration", 0) == run.get("total"), f"History run {index}: totals mismatch"
 
+          analytics = Path("global-space-data-analytics.html")
+          assert analytics.is_file(), "Missing global archive analytics page"
+          analytics_html = analytics.read_text(encoding="utf-8")
+          for required in ("Vícedenní časový průběh", "NOAA SWPC", "GFZ", "latest-status.json"):
+              assert required in analytics_html, f"Analytics page missing required feature marker: {required}"
+
+          index_path = root / "timeseries" / "index.json"
+          assert index_path.is_file(), "Missing timeseries index"
+          index = json.loads(index_path.read_text(encoding="utf-8"))
+          assert index.get("schema_version") == "1.0", "Unsupported timeseries index schema"
+          days = index.get("days", [])
+          assert index.get("total_days") == len(days), "Timeseries day count mismatch"
+          total_samples = 0
+          seen_dates = set()
+          for day in days:
+              date = day.get("date")
+              assert date and date not in seen_dates, f"Duplicate or missing archive date: {date}"
+              seen_dates.add(date)
+              day_files = day.get("files") or [day.get("file")]
+              assert day_files and all(day_files), f"Missing file list for {date}"
+              day_rows = []
+              for filename in day_files:
+                  file_path = root / "timeseries" / filename
+                  assert file_path.is_file(), f"Missing daily archive file: {file_path}"
+                  chunk = json.loads(file_path.read_text(encoding="utf-8"))
+                  assert isinstance(chunk, list), f"Daily archive must be a JSON list: {file_path}"
+                  day_rows.extend(chunk)
+              source_counts = {}
+              keys = set()
+              for row in day_rows:
+                  assert isinstance(row, dict), f"Invalid sample row for {date}"
+                  source, stamp, values = row.get("source"), row.get("time_utc"), row.get("values")
+                  assert source and isinstance(stamp, str) and stamp.startswith(date), f"Invalid sample timestamp/source for {date}"
+                  assert isinstance(values, dict) and values, f"Missing sample values for {date}"
+                  key = (source, stamp, json.dumps(values, sort_keys=True, ensure_ascii=False))
+                  assert key not in keys, f"Duplicate sample for {date}: {source} {stamp}"
+                  keys.add(key)
+                  source_counts[source] = source_counts.get(source, 0) + 1
+              assert day.get("samples") == len(day_rows), f"Sample count mismatch for {date}"
+              assert day.get("sources") == source_counts, f"Source counts mismatch for {date}"
+              total_samples += len(day_rows)
+          assert index.get("total_samples") == total_samples, "Timeseries total sample count mismatch"
+          print(f"Timeseries integrity OK: {len(days)} days, {total_samples} unique samples.")
           print(f"Archive validation OK: {len(catalogue)} sources, {len(runs)} history runs.")
           PY
+
+      - name: Úplná kontrola integrity časových řad
+        run: python scripts/validate_global_space_archive.py
 
       - name: Kontrola whitespace změn
         run: git diff --check
