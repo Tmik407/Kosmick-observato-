@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "updated_at_utc": "2026-11-28T19:05:41.351404+00:00",
+  "updated_at_utc": "2026-12-03T11:52:24.999223+00:00",
   "days": [
     {
       "date": "2026-11-21",
@@ -67,16 +67,65 @@
     {
       "date": "2026-11-28",
       "file": "2026-11-28.json",
-      "samples": 8222,
+      "samples": 8224,
       "sources": {
         "gfz-kp": 9,
         "goes-xray": 2286,
-        "noaa-kp": 6,
+        "noaa-kp": 8,
         "noaa-mag": 2979,
         "noaa-wind": 2942
       }
+    },
+    {
+      "date": "2026-11-29",
+      "file": "2026-11-29.json",
+      "samples": 8,
+      "sources": {
+        "noaa-kp": 8
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "file": "2026-11-30.json",
+      "samples": 8,
+      "sources": {
+        "noaa-kp": 8
+      }
+    },
+    {
+      "date": "2026-12-01",
+      "file": "2026-12-01.json",
+      "samples": 16,
+      "sources": {
+        "gfz-kp": 8,
+        "noaa-kp": 8
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "file": "2026-12-02.json",
+      "samples": 5602,
+      "sources": {
+        "gfz-kp": 8,
+        "noaa-kp": 8,
+        "noaa-mag": 2088,
+        "goes-xray": 1456,
+        "noaa-wind": 2042
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "file": "2026-12-03.json",
+      "samples": 5508,
+      "sources": {
+        "gfz-kp": 4,
+        "goes-xray": 1418,
+        "noaa-kp": 3,
+        "noaa-mag": 2027,
+        "noaa-wind": 2056
+      }
     }
   ],
-  "total_days": 8,
-  "total_samples": 13312
+  "total_days": 13,
+  "total_samples": 24456
 }
