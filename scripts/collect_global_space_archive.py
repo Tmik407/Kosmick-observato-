@@ -147,7 +147,8 @@ def quality_score(row):
     return round(score, 1)
 
 
-def request_url(source, now):
+def request_urls(source, now):
+    """Return ordered provider endpoints, with a short-window GOES fallback."""
     url = source["endpoint"]
     if source["id"] == "gfz-kp":
         start = (now - dt.timedelta(days=2)).date().isoformat() + "T00:00:00Z"
@@ -158,7 +159,10 @@ def request_url(source, now):
         url += "?" + urllib.parse.urlencode({
             "start": start, "end": end, "index": "Kp"
         })
-    return url
+    if source["id"] == "goes-xray":
+        fallback = url.replace("xrays-1-day.json", "xrays-6-hour.json")
+        return [url] if fallback == url else [url, fallback]
+    return [url]
 
 
 PAYLOADS = {}
@@ -182,32 +186,65 @@ def collect(source, now):
         return result
 
     started = time.monotonic()
+    errors = []
     try:
-        request = urllib.request.Request(
-            request_url(source, now),
-            headers={"User-Agent": "X5-Global-Space-Archive/1.3",
-                     "Accept": "application/json, application/xml, text/plain"}
-        )
-        with urllib.request.urlopen(request, timeout=8) as response:
-            raw = response.read(8 * 1024 * 1024 + 1)
-            result["http_status"] = response.status
-        if len(raw) > 8 * 1024 * 1024:
-            raise ValueError("Response exceeds 8 MiB safety limit")
-        result["latency_ms"] = round((time.monotonic() - started) * 1000)
-        text = raw.decode("utf-8-sig", errors="replace").strip()
-        if not text:
-            raise ValueError("Empty response body")
-        if text.startswith("<"):
-            root = ET.fromstring(text)
-            result["record_count"] = sum(
-                1 for node in root.iter()
-                if node.tag.split("}")[-1].lower() in ("observatory", "observatoryid")
-            ) or sum(1 for node in root if len(node))
-        else:
+        payload = None
+        xml_root = None
+        for endpoint in request_urls(source, now):
             try:
-                payload = json.loads(text)
-            except json.JSONDecodeError as exc:
-                raise ValueError("Response is not valid JSON") from exc
+                request = urllib.request.Request(
+                    endpoint,
+                    headers={"User-Agent": "X5-Global-Space-Archive/1.3",
+                             "Accept": "application/json, application/xml, text/plain"}
+                )
+                with urllib.request.urlopen(request, timeout=8) as response:
+                    raw = response.read(8 * 1024 * 1024 + 1)
+                    result["http_status"] = response.status
+                    content_type = response.headers.get("Content-Type", "")
+                if len(raw) > 8 * 1024 * 1024:
+                    raise ValueError("Response exceeds 8 MiB safety limit")
+                body = raw.decode("utf-8-sig", errors="replace").strip()
+                if not body:
+                    raise ValueError(f"Empty response body (Content-Type: {content_type or 'unknown'})")
+                if body.startswith("<"):
+                    if sid != "nasa-ssc":
+                        raise ValueError(f"Expected JSON but received markup (Content-Type: {content_type or 'unknown'})")
+                    xml_root = ET.fromstring(body)
+                    result["record_count"] = sum(
+                        1 for node in xml_root.iter()
+                        if node.tag.split("}")[-1].lower() in ("observatory", "observatoryid")
+                    ) or sum(1 for node in xml_root if len(node))
+                else:
+                    try:
+                        candidate = json.loads(body)
+                    except json.JSONDecodeError as exc:
+                        preview = " ".join(body[:120].split())
+                        raise ValueError(
+                            f"Invalid JSON at line {exc.lineno}, column {exc.colno}; "
+                            f"Content-Type: {content_type or 'unknown'}; body starts: {preview!r}"
+                        ) from exc
+                    if sid == "goes-xray":
+                        if not isinstance(candidate, list) or not candidate:
+                            raise ValueError("GOES X-ray response must be a non-empty JSON array")
+                        if not all(isinstance(item, dict) for item in candidate):
+                            raise ValueError("GOES X-ray array contains a non-object record")
+                        if not any(item.get("time_tag") or item.get("time") for item in candidate):
+                            raise ValueError("GOES X-ray records contain no recognized timestamps")
+                        if not any(any(key in item for key in ("flux", "observed_flux", "electron_correction")) for item in candidate):
+                            raise ValueError("GOES X-ray records contain no recognized flux fields")
+                    payload = candidate
+                result["endpoint"] = endpoint
+                break
+            except Exception as endpoint_error:
+                errors.append(f"{endpoint}: {type(endpoint_error).__name__}: {endpoint_error}")
+        if payload is None and xml_root is None:
+            raise ValueError("All provider endpoints failed: " + " | ".join(errors))
+        result["latency_ms"] = round((time.monotonic() - started) * 1000)
+        if xml_root is not None:
+            result["ok"] = True
+            result["access_state"] = "available"
+            result["freshness_state"] = "not_applicable"
+        else:
             api_status = payload.get("status") if isinstance(payload, dict) else None
             if isinstance(api_status, dict) and api_status.get("code") not in (None, 1200):
                 raise ValueError(f"API status: {api_status}")
@@ -222,19 +259,18 @@ def collect(source, now):
             PAYLOADS[sid] = payload
             result["latest_data_time"] = latest_time(payload, now)
             result["completeness"] = analyze_completeness(payload, sid)
-
-        result["ok"] = True
-        result["access_state"] = "available"
-        limit = result["freshness_limit_seconds"]
-        timestamp = parse_utc(result["latest_data_time"])
-        if limit is None:
-            result["freshness_state"] = "not_applicable"
-        elif timestamp is None:
-            result["freshness_state"] = "unknown"
-        else:
-            age = max(0, round((now - timestamp).total_seconds()))
-            result["latest_data_age_seconds"] = age
-            result["freshness_state"] = "fresh" if age <= limit else "stale"
+            result["ok"] = True
+            result["access_state"] = "available"
+            limit = result["freshness_limit_seconds"]
+            timestamp = parse_utc(result["latest_data_time"])
+            if limit is None:
+                result["freshness_state"] = "not_applicable"
+            elif timestamp is None:
+                result["freshness_state"] = "unknown"
+            else:
+                age = max(0, round((now - timestamp).total_seconds()))
+                result["latest_data_age_seconds"] = age
+                result["freshness_state"] = "fresh" if age <= limit else "stale"
     except Exception as exc:
         result["latency_ms"] = round((time.monotonic() - started) * 1000)
         result["ok"] = False
