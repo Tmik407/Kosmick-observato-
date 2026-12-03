@@ -355,27 +355,46 @@ def persist_timeseries(payloads, now):
 
 
 def build_timeseries_index():
-    """Create a compact manifest for static archive browsers."""
+    """Index ordinary and multipart UTC-day files without dropping any chunks."""
     archive_dir = ROOT / "timeseries"
     archive_dir.mkdir(parents=True, exist_ok=True)
-    days = []
-    for path in sorted(archive_dir.glob("????-??-??.json")):
-        try:
-            rows = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+    grouped = {}
+    for path in archive_dir.glob("????-??-??*.json"):
+        if path.name == "index.json":
             continue
+        day = path.name[:10]
+        if len(day) == 10 and day[4] == "-" and day[7] == "-":
+            grouped.setdefault(day, []).append(path)
+    days = []
+    for day, paths in sorted(grouped.items()):
+        paths.sort(key=lambda p: (0 if p.name == f"{day}.json" else 1, p.name))
         by_source = {}
-        for row in rows if isinstance(rows, list) else []:
-            source = row.get("source", "unknown")
-            by_source[source] = by_source.get(source, 0) + 1
-        days.append({"date": path.stem, "file": path.name,
-                     "samples": sum(by_source.values()), "sources": by_source})
+        total = 0
+        for path in paths:
+            try:
+                rows = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError(f"Cannot index archive file {path}: {exc}") from exc
+            if not isinstance(rows, list):
+                raise ValueError(f"Archive file must contain a JSON list: {path}")
+            total += len(rows)
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError(f"Invalid sample row in {path}")
+                source = row.get("source", "unknown")
+                by_source[source] = by_source.get(source, 0) + 1
+        entry = {"date": day, "samples": total, "sources": by_source}
+        if len(paths) == 1:
+            entry["file"] = paths[0].name
+        else:
+            entry["files"] = [p.name for p in paths]
+        days.append(entry)
     manifest = {"schema_version": "1.0", "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
                 "updated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "days": days, "total_days": len(days),
                 "total_samples": sum(day["samples"] for day in days)}
     (archive_dir / "index.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     return manifest
 
 
