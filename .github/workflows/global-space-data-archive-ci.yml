@@ -14,6 +14,7 @@ on:
       - "tests/test_global_archive_parsers.py"
       - "global-space-data-archive.html"
       - "global-space-data-browser.html"
+      - "global-space-data-analytics.html"
   push:
     branches:
       - main
@@ -104,6 +105,12 @@ jobs:
               if "requires_registration" in run:
                   assert gated == run.get("requires_registration"), f"History run {index}: registration count mismatch"
               assert run.get("available", 0) + run.get("unavailable", 0) + run.get("requires_registration", 0) == run.get("total"), f"History run {index}: totals mismatch"
+
+          analytics = Path("global-space-data-analytics.html")
+          assert analytics.is_file(), "Missing global archive analytics page"
+          analytics_html = analytics.read_text(encoding="utf-8")
+          for required in ("Vícedenní časový průběh", "NOAA SWPC", "GFZ", "latest-status.json"):
+              assert required in analytics_html, f"Analytics page missing required feature marker: {required}"
 
           index_path = root / "timeseries" / "index.json"
           assert index_path.is_file(), "Missing timeseries index"
