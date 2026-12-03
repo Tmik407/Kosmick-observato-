@@ -13,7 +13,10 @@ on:
       - "scripts/validate_global_space_archive.py"
       - "scripts/build_goes_flare_catalog.py"
       - "scripts/build_solar_geomagnetic_correlation.py"
+      - "scripts/collect_kyoto_dst.py"
+      - "scripts/build_dst_storm_reconstruction.py"
       - "tests/test_goes_flare_catalog.py"
+      - "tests/test_kyoto_dst.py"
       - "tests/test_solar_geomagnetic_correlation.py"
       - "scripts/archive_parsers.py"
       - "tests/test_global_archive_parsers.py"
@@ -23,6 +26,7 @@ on:
       - "global-space-data-analytics.html"
       - "global-space-data-flares.html"
       - "global-space-data-correlation.html"
+      - "global-space-data-dst.html"
       - "scripts/build_solar_geomagnetic_correlation.py"
       - "tests/test_solar_geomagnetic_correlation.py"
       - "global-space-data-correlation.html"
@@ -64,7 +68,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Ověřit syntaxi Pythonu
-        run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py
+        run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py scripts/collect_kyoto_dst.py scripts/build_dst_storm_reconstruction.py
 
       - name: Jednotkové testy parseru GFZ Kp a detekce GOES erupcí
         run: python -m unittest discover -s tests -p 'test_*.py'
@@ -130,6 +134,12 @@ jobs:
           correlation_html = correlation_page.read_text(encoding="utf-8")
           for required in ("geomagnetické pole", "IMF Bz", "Dst není zatím dostupný"):
               assert required in correlation_html, f"Correlation page missing required feature marker: {required}"
+
+          dst_page = Path("global-space-data-dst.html")
+          assert dst_page.is_file(), "Missing Dst storm reconstruction page"
+          dst_html = dst_page.read_text(encoding="utf-8")
+          for required in ("WDC Kyoto", "Dst", "IMF Bz", "geomagnetických bouří"):
+              assert required in dst_html, f"Dst page missing required feature marker: {required}"
 
           flare_page = Path("global-space-data-flares.html")
           assert flare_page.is_file(), "Missing GOES flare analysis page"
