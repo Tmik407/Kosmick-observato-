@@ -2,20 +2,20 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "GOES X-ray flare events derived from archived samples",
-  "generated_at_utc": "2026-12-03T21:13:31.058523Z",
+  "generated_at_utc": "2026-12-03T21:14:13.403924Z",
   "source": "NOAA GOES X-ray flux, 0.1–0.8 nm long channel",
   "source_endpoint": "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
   "archive_coverage": {
     "first_sample_utc": "2026-11-27T12:07:00Z",
-    "last_sample_utc": "2026-12-03T21:10:00Z",
+    "last_sample_utc": "2026-12-03T21:11:00Z",
     "archived_days": 13,
-    "total_archive_samples": 29540,
-    "clean_long_channel_samples": 3854
+    "total_archive_samples": 29542,
+    "clean_long_channel_samples": 3855
   },
   "methodology": {
     "threshold_w_m2": 1e-06,
     "threshold_class": "C1.0",
-    "classification": "A <1e-8, B 1e-8–<1e-7, C 1e-7–<1e-6, M 1e-6–<1e-5, X >=1e-5 W/m²",
+    "classification": "A 1e-8–<1e-7, B 1e-7–<1e-6, C 1e-6–<1e-5, M 1e-5–<1e-4, X >=1e-4 W/m²",
     "channel": "0.1–0.8 nm",
     "electron_contaminated_samples": "excluded",
     "satellite_selection": "Satellite with the largest count of clean long-channel samples in the current archive; one maximum-flux sample per UTC minute.",
@@ -31,7 +31,7 @@
   "satellite_selection": {
     "selected_satellite": "18",
     "satellites_seen": {
-      "18": 3854
+      "18": 3855
     },
     "electron_contamination_rejected": 0
   },
