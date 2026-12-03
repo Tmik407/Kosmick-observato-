@@ -30,11 +30,12 @@ def parse_time(value):
 
 
 def flare_class(flux):
-    if flux < 1e-7:
-        return "B"
+    # Standard GOES peak-flux boundaries: C1=1e-6, M1=1e-5, X1=1e-4 W/m².
     if flux < 1e-6:
-        return "C"
+        return "B"
     if flux < 1e-5:
+        return "C"
+    if flux < 1e-4:
         return "M"
     return "X"
 
