@@ -124,19 +124,24 @@ jobs:
               date = day.get("date")
               assert date and date not in seen_dates, f"Duplicate or missing archive date: {date}"
               seen_dates.add(date)
-              file_path = root / "timeseries" / day.get("file", "")
-              assert file_path.is_file(), f"Missing daily archive file: {file_path}"
-              day_rows = json.loads(file_path.read_text(encoding="utf-8"))
-              assert isinstance(day_rows, list), f"Daily archive must be a JSON list: {file_path}"
+              day_files = day.get("files") or [day.get("file")]
+              assert day_files and all(day_files), f"Missing file list for {date}"
+              day_rows = []
+              for filename in day_files:
+                  file_path = root / "timeseries" / filename
+                  assert file_path.is_file(), f"Missing daily archive file: {file_path}"
+                  chunk = json.loads(file_path.read_text(encoding="utf-8"))
+                  assert isinstance(chunk, list), f"Daily archive must be a JSON list: {file_path}"
+                  day_rows.extend(chunk)
               source_counts = {}
               keys = set()
               for row in day_rows:
-                  assert isinstance(row, dict), f"Invalid sample row in {file_path}"
+                  assert isinstance(row, dict), f"Invalid sample row for {date}"
                   source, stamp, values = row.get("source"), row.get("time_utc"), row.get("values")
-                  assert source and isinstance(stamp, str) and stamp.startswith(date), f"Invalid sample timestamp/source in {file_path}"
-                  assert isinstance(values, dict) and values, f"Missing sample values in {file_path}"
+                  assert source and isinstance(stamp, str) and stamp.startswith(date), f"Invalid sample timestamp/source for {date}"
+                  assert isinstance(values, dict) and values, f"Missing sample values for {date}"
                   key = (source, stamp, json.dumps(values, sort_keys=True, ensure_ascii=False))
-                  assert key not in keys, f"Duplicate sample in {file_path}: {source} {stamp}"
+                  assert key not in keys, f"Duplicate sample for {date}: {source} {stamp}"
                   keys.add(key)
                   source_counts[source] = source_counts.get(source, 0) + 1
               assert day.get("samples") == len(day_rows), f"Sample count mismatch for {date}"
