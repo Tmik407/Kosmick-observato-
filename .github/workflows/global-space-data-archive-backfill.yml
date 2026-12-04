@@ -1,0 +1,55 @@
+name: X-5 Historical Archive Backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply validated additions (default is dry-run only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x5-historical-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Python syntax check
+        run: python -m py_compile scripts/backfill_global_space_archive.py scripts/archive_quality_audit.py
+
+      - name: Dry-run or apply official historical data
+        env:
+          APPLY_BACKFILL: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLY_BACKFILL" = "true" ]; then
+            python scripts/backfill_global_space_archive.py --apply
+            python scripts/validate_global_space_archive.py
+          else
+            python scripts/backfill_global_space_archive.py
+          fi
+
+      - name: Commit only when additions were applied
+        if: inputs.apply
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/global-archive/timeseries/ data/global-archive/quality/quality-report.json
+          if git diff --cached --quiet; then
+            echo "Backfill did not add any new records."
+            exit 0
+          fi
+          git commit -m "Doplnění historických dat archivu X-5"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
