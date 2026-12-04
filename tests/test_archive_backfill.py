@@ -34,7 +34,8 @@ class ArchiveBackfillTests(unittest.TestCase):
         }
         rows = normalize_gfz(payload)
         self.assertEqual(rows[0]["source"], "gfz-kp")
-        self.assertEqual(rows[0]["values"], {"Kp": 3.0, "status": "now"})
+        self.assertEqual(rows[0]["values"], {"Kp": 3.0})
+        self.assertEqual(rows[1]["values"], {"status": "now"})
 
     def test_apply_appends_without_replacing_existing(self):
         with tempfile.TemporaryDirectory() as temp:
