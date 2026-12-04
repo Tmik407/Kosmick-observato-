@@ -233,7 +233,23 @@ def apply_plan(root, plan):
                             encoding="utf-8")
             temp.replace(target)
             added += len(new_rows)
-    rebuild_index(archive)
+    manifest = rebuild_index(archive)
+
+    # Keep latest-status.json synchronized with the authoritative timeseries index.
+    status_path = root / "latest-status.json"
+    if status_path.exists():
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        archive_status = status.setdefault("timeseries_archive", {})
+        archive_status.update({
+            "total_days": manifest["total_days"],
+            "total_samples": manifest["total_samples"],
+            "index_updated_at_utc": manifest["updated_at_utc"],
+            "historical_backfill_samples_added": added,
+        })
+        temp_status = status_path.with_name(status_path.name + ".tmp")
+        temp_status.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\\n",
+                               encoding="utf-8")
+        temp_status.replace(status_path)
     return added
 
 
@@ -266,6 +282,7 @@ def rebuild_index(archive):
     temp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8")
     temp.replace(archive / "index.json")
+    return manifest
 
 
 def main():
