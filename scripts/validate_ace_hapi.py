@@ -12,6 +12,8 @@ import csv
 import datetime as dt
 import io
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -28,13 +30,22 @@ def request_text(url: str) -> str:
         "User-Agent": "X5-ACE-Level2-ReadOnly-Validator/1.0",
         "Accept": "application/json, text/csv, text/plain",
     })
-    with urllib.request.urlopen(req, timeout=30) as response:
-        if response.status != 200:
-            raise RuntimeError(f"HTTP {response.status}: {url}")
-        raw = response.read(8 * 1024 * 1024 + 1)
-    if len(raw) > 8 * 1024 * 1024:
-        raise ValueError("CDAWeb response exceeds 8 MiB safety limit")
-    return raw.decode("utf-8-sig")
+    # CDAWeb occasionally stalls during TLS setup. Retry only transient
+    # transport failures; HTTP/data/schema errors remain immediate failures.
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=45) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"HTTP {response.status}: {url}")
+                raw = response.read(8 * 1024 * 1024 + 1)
+            if len(raw) > 8 * 1024 * 1024:
+                raise ValueError("CDAWeb response exceeds 8 MiB safety limit")
+            return raw.decode("utf-8-sig")
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** (attempt + 1))
+    raise RuntimeError("CDAWeb request failed after retries")
 
 
 def parse_time(value: str) -> dt.datetime:
