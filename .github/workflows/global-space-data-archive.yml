@@ -5,6 +5,7 @@ name: X-5 Global Space Data Archive
 on:
   schedule:
     - cron: "13,43 * * * *"
+    - cron: "*/5 * * * *" # temporary verification cadence; remove after first dry-run
   workflow_dispatch:
   push:
     branches:
