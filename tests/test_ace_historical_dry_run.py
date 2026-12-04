@@ -3,7 +3,7 @@ import math
 import unittest
 
 from scripts.ace_historical_dry_run import (
-    SOURCES, cadence_summary, classify_numeric_value, duplicate_summary, finite_value, parse_utc, resolve_window,
+    SOURCES, cadence_summary, classify_numeric_value, duplicate_summary, finite_value, parse_utc, rejection_timeline_summary, resolve_window,
 )
 
 
@@ -52,6 +52,21 @@ class AceHistoricalDryRunTests(unittest.TestCase):
         self.assertEqual(summary["maximum_interval_seconds"], 48)
         self.assertEqual(summary["gap_count_over_1_5x_nominal"], 1)
         self.assertEqual(summary["intervals_over_1_5x_nominal"], 1)
+
+    def test_rejection_timeline_groups_contiguous_fill_periods(self):
+        t0 = dt.datetime(2024, 7, 9, tzinfo=dt.timezone.utc)
+        rejected = [
+            {"timestamp_utc": t0, "category": "declared_fill_value"},
+            {"timestamp_utc": t0 + dt.timedelta(seconds=64), "category": "declared_fill_value"},
+            {"timestamp_utc": t0 + dt.timedelta(seconds=128), "category": "declared_fill_value"},
+            {"timestamp_utc": t0 + dt.timedelta(seconds=640), "category": "declared_fill_value"},
+            {"timestamp_utc": t0 + dt.timedelta(seconds=704), "category": "non_numeric_token"},
+        ]
+        summary = rejection_timeline_summary(rejected, 64)
+        self.assertEqual(summary["rejected_timestamp_count"], 5)
+        self.assertEqual(summary["rejection_run_count"], 3)
+        self.assertEqual(summary["longest_rejection_run"]["rows"], 3)
+        self.assertEqual(summary["longest_rejection_run"]["span_seconds"], 128.0)
 
     def test_duplicate_summary_distinguishes_conflicts(self):
         t0 = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
