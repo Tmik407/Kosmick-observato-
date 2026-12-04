@@ -1,4 +1,5 @@
 name: WDC Kyoto geomagnetic indices
+# Trigger a fresh collection after the X-5 Pages deployment handoff update.
 on:
   schedule:
     - cron: "*/10 * * * *"
