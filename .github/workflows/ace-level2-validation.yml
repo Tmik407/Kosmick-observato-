@@ -37,7 +37,7 @@ jobs:
       - name: Python syntax and unit tests
         run: |
           python -m py_compile scripts/validate_ace_hapi.py
-          python -m unittest tests.test_ace_hapi_validation
+          python -m unittest discover -s tests -p 'test_ace_hapi_validation.py'
 
       - name: Live CDAWeb metadata and sample probe (read-only)
         run: python scripts/validate_ace_hapi.py
