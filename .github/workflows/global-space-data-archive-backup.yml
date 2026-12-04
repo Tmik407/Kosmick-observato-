@@ -14,7 +14,7 @@ on:
       - "scripts/backfill_global_space_archive.py"
       - "data/global-archive/timeseries/**"
       - "data/global-archive/latest-status.json"
-      - "data/global-archive/quality/quality-report.json"
+      - "data/global-archive/quality/**"
 
 permissions:
   contents: write
