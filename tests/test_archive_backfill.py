@@ -58,6 +58,9 @@ class ArchiveBackfillTests(unittest.TestCase):
             (archive / "index.json").write_text(json.dumps({
                 "schema_version": "1.0", "days": [], "total_days": 0, "total_samples": 0
             }), encoding="utf-8")
+            (root / "latest-status.json").write_text(json.dumps({
+                "timeseries_archive": {"total_days": 0, "total_samples": 0}
+            }), encoding="utf-8")
             new = {"source": "noaa-mag", "time_utc": "2026-11-29T00:01:00Z",
                    "values": {"bx": "2"}}
             plan = {"noaa-mag": {"samples": [existing[0], new]}}
@@ -68,6 +71,10 @@ class ArchiveBackfillTests(unittest.TestCase):
             self.assertIn(sample_key(existing[0]), {sample_key(row) for row in rows})
             index = json.loads((archive / "index.json").read_text(encoding="utf-8"))
             self.assertEqual(index["total_samples"], 2)
+            status = json.loads((root / "latest-status.json").read_text(encoding="utf-8"))
+            self.assertEqual(status["timeseries_archive"]["total_days"], 1)
+            self.assertEqual(status["timeseries_archive"]["total_samples"], 2)
+            self.assertEqual(status["timeseries_archive"]["historical_backfill_samples_added"], 1)
 
 
 if __name__ == "__main__":
