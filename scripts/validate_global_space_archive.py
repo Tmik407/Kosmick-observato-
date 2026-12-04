@@ -29,6 +29,17 @@ def main() -> None:
     if len(dates) != len(days) or len(set(dates)) != len(dates) or dates != sorted(dates):
         fail("invalid, duplicate, or unsorted day entries")
 
+    latest_path = ROOT / "latest-status.json"
+    try:
+        latest = json.loads(latest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"missing or invalid latest status: {exc}")
+    archive_status = latest.get("timeseries_archive", {})
+    if archive_status.get("total_days") != index.get("total_days"):
+        fail("latest-status total_days does not match timeseries index")
+    if archive_status.get("total_samples") != index.get("total_samples"):
+        fail("latest-status total_samples does not match timeseries index")
+
     total = 0
     for item in days:
         day = item["date"]
@@ -81,7 +92,9 @@ def main() -> None:
         total += day_total
     if index.get("total_samples") != total:
         fail("total_samples does not match daily files")
-    print(f"Timeseries integrity OK: {len(days)} days, {total} unique samples.")
+    if archive_status.get("total_samples") != total:
+        fail("latest-status total_samples does not match actual daily files")
+    print(f"Timeseries integrity OK: {len(days)} days, {total} unique samples; latest-status synchronized.")
 
 
 if __name__ == "__main__":
