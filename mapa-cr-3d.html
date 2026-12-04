@@ -1332,8 +1332,9 @@ map.on("load",()=>{if(!state.raf)animateFlow()});
 })();
 </script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-(()=>{
+const startWeatherVortex3D=async()=>{
+  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  (()=>{
  const canvas=document.getElementById('weatherVortex3d'),host=document.getElementById('weatherVortexStage'),toggle=document.getElementById('weatherVortexToggle'),status=document.getElementById('weatherVortexStatus');
  const reset=document.getElementById('weatherVortexReset');
  const layerControls=document.getElementById('weatherVortexLayerControls');
@@ -2056,6 +2057,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   raf=requestAnimationFrame(animate);
  }catch(e){status.textContent='Chyba 3D modelu: '+e.message;toggle.disabled=true}
 })();
+};
+const weatherVortexHost=document.getElementById('weatherVortexStage');
+if(weatherVortexHost&&'IntersectionObserver'in window){
+  const weatherVortexObserver=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)){
+      weatherVortexObserver.disconnect();
+      startWeatherVortex3D().catch(error=>{const s=document.getElementById('weatherVortexStatus');if(s)s.textContent='3D model se nepodařilo načíst: '+error.message;});
+    }
+  },{rootMargin:'500px 0px'});
+  weatherVortexObserver.observe(weatherVortexHost);
+}else{
+  startWeatherVortex3D().catch(error=>{const s=document.getElementById('weatherVortexStatus');if(s)s.textContent='3D model se nepodařilo načíst: '+error.message;});
+}
 </script>
 <script>
 (function(){
