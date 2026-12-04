@@ -39,6 +39,17 @@ def parse_utc(value):
         return None
 
 
+def write_json_atomic(path, payload):
+    """Write JSON through a sibling temporary file to prevent partial snapshots."""
+    path = Path(path)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
 def latest_time(payload, reference_time):
     candidates = []
     def walk(value):
@@ -443,8 +454,7 @@ def build_timeseries_index():
                 "updated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "days": days, "total_days": len(days),
                 "total_samples": sum(day["samples"] for day in days)}
-    (archive_dir / "index.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json_atomic(archive_dir / "index.json", manifest)
     return manifest
 
 
@@ -521,9 +531,13 @@ status = {
     "cross_source_checks": [cross_source],
     "timeseries_archive": {"format": "UTC daily JSON", "samples_added_this_run": archived_samples_added, "directory": "data/global-archive/timeseries/", "index_file": "data/global-archive/timeseries/index.json", "total_days": timeseries_index["total_days"], "total_samples": timeseries_index["total_samples"]},
 }
-(ROOT / "latest-status.json").write_text(
-    json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-)
+# Refuse to publish a status snapshot that disagrees with the index
+# built in this same collector pass.
+if status["timeseries_archive"]["total_samples"] != timeseries_index["total_samples"]:
+    raise SystemExit("Archive status/index sample-count mismatch")
+if status["timeseries_archive"]["total_days"] != timeseries_index["total_days"]:
+    raise SystemExit("Archive status/index day-count mismatch")
+write_json_atomic(ROOT / "latest-status.json", status)
 
 history_path = ROOT / "history.json"
 if history_path.exists():
