@@ -5,7 +5,6 @@ name: X-5 Global Space Data Archive
 on:
   schedule:
     - cron: "13,43 * * * *"
-    - cron: "*/5 * * * *" # temporary verification cadence; remove after first dry-run
   workflow_dispatch:
   push:
     branches:
@@ -52,8 +51,6 @@ jobs:
       - name: Audit kvality historického archivu
         run: python scripts/archive_quality_audit.py
 
-      - name: Doplnění ověřených historických mezer (se zálohou)
-        run: python scripts/backfill_global_space_archive.py --apply
 
       - name: Sestavit katalog GOES slunečních erupcí
         run: python scripts/build_goes_flare_catalog.py
