@@ -11,6 +11,8 @@ on:
       - "data/global-archive/**"
       - "scripts/collect_global_space_archive.py"
       - "scripts/validate_global_space_archive.py"
+      - "scripts/archive_quality_audit.py"
+      - "tests/test_archive_quality_audit.py"
       - "scripts/build_goes_flare_catalog.py"
       - "scripts/build_solar_geomagnetic_correlation.py"
       - "scripts/collect_kyoto_dst.py"
@@ -72,10 +74,13 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Ověřit syntaxi Pythonu
-        run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py scripts/collect_kyoto_dst.py scripts/build_dst_storm_reconstruction.py
+        run: python -m py_compile scripts/collect_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/archive_quality_audit.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py scripts/collect_kyoto_dst.py scripts/build_dst_storm_reconstruction.py
 
       - name: Jednotkové testy parseru GFZ Kp a detekce GOES erupcí
         run: python -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Jednotkové testy kvality archivu
+        run: python -m unittest discover -s tests -p 'test_archive_quality_audit.py'
 
       # Pull-request CI stays deterministic and offline. Live endpoint polling
       # belongs to the scheduled/manual archive collector workflow.
@@ -168,6 +173,13 @@ jobs:
           kp_html = kp_page.read_text(encoding="utf-8")
           for required in ("Srovnání geomagnetického indexu Kp", "Párování:", "NOAA SWPC", "GFZ", "shodného času UTC"):
               assert required in kp_html, f"Kp comparison page missing required marker: {required}"
+
+          quality_path = root / "quality" / "quality-report.json"
+          assert quality_path.is_file(), "Missing historical archive quality report"
+          quality_report = json.loads(quality_path.read_text(encoding="utf-8"))
+          assert quality_report.get("schema_version") == "1.0"
+          assert quality_report.get("archive", {}).get("total_samples") > 0
+          assert isinstance(quality_report.get("sources"), dict)
 
           index_path = root / "timeseries" / "index.json"
           assert index_path.is_file(), "Missing timeseries index"
