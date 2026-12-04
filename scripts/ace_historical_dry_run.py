@@ -36,20 +36,29 @@ def parse_utc(value: str) -> dt.datetime:
     return parsed.astimezone(UTC)
 
 
-def finite_value(value: str, fill: object = None) -> float | None:
+def classify_numeric_value(value: str, fill: object = None) -> tuple[str, float | None]:
+    """Classify a CSV value without guessing undocumented fill sentinels."""
+    token = "" if value is None else str(value).strip()
+    if not token:
+        return "empty_or_missing", None
     try:
-        number = float(value)
+        number = float(token)
     except (TypeError, ValueError):
-        return None
+        return "non_numeric_token", None
     if not math.isfinite(number):
-        return None
+        return "non_finite", None
     if fill is not None:
         try:
             if number == float(fill):
-                return None
+                return "declared_fill_value", None
         except (TypeError, ValueError):
             pass
-    return number
+    return "valid", number
+
+
+def finite_value(value: str, fill: object = None) -> float | None:
+    """Compatibility helper used by tests and callers needing only a number."""
+    return classify_numeric_value(value, fill)[1]
 
 
 def cadence_summary(timestamps: list[dt.datetime], nominal: int) -> dict:
@@ -160,9 +169,9 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
         if stamp < requested_start or stamp > requested_end:
             rejected["outside_requested_window"] += 1
             continue
-        value = finite_value(row[1], params[parameter].get("fill"))
-        if value is None:
-            rejected["non_numeric_nonfinite_or_fill"] += 1
+        category, value = classify_numeric_value(row[1], params[parameter].get("fill"))
+        if category != "valid":
+            rejected[category] += 1
             continue
         accepted.append({"timestamp_utc": stamp, "value": value})
 
