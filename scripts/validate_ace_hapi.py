@@ -75,7 +75,7 @@ def validate_dataset(source_id: str, config: dict, now: dt.datetime) -> dict:
         raise ValueError(f"{dataset_id}: stopDate precedes startDate")
     # Read a tiny window ending at the dataset's advertised stop time.
     # This avoids requesting modern dates when the dataset itself is historical.
-    window_start = max(start, stop - dt.timedelta(minutes=5))
+    window_start = max(start, stop - dt.timedelta(hours=24))
     query = {
         "id": dataset_id,
         "time.min": window_start.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -87,20 +87,35 @@ def validate_dataset(source_id: str, config: dict, now: dt.datetime) -> dict:
     body = request_text(data_url).strip()
     if not body:
         raise ValueError(f"{dataset_id}: empty CSV response")
-    reader = csv.DictReader(io.StringIO(body))
-    if not reader.fieldnames or len(reader.fieldnames) < 2:
-        raise ValueError(f"{dataset_id}: CSV header is missing or malformed: {body[:160]!r}")
-    normalized_headers = [h.strip().lstrip("#").strip() for h in reader.fieldnames]
-    time_name = next((h for h in normalized_headers if h.lower() in ("time", "epoch")), None)
-    value_name = next((h for h in normalized_headers if h == selected), None)
-    if time_name is None or value_name is None:
-        raise ValueError(f"{dataset_id}: expected Time and {selected} columns; got {reader.fieldnames}")
+    parsed_csv = list(csv.reader(io.StringIO(body)))
+    if not parsed_csv or any(len(row) < 2 for row in parsed_csv):
+        raise ValueError(f"{dataset_id}: CSV response is empty or malformed: {body[:160]!r}")
+
+    # CDAWeb's HAPI CSV endpoint may return headerless rows. HAPI defines
+    # their column order from /info: Time first, then requested parameters.
+    try:
+        parse_time(parsed_csv[0][0])
+        has_header = False
+    except (ValueError, TypeError):
+        has_header = True
+
+    if has_header:
+        headers = [h.strip().lstrip("#").strip() for h in parsed_csv[0]]
+        time_index = next((i for i, h in enumerate(headers)
+                           if h.lower() in ("time", "epoch")), None)
+        value_index = next((i for i, h in enumerate(headers) if h == selected), None)
+        data_rows = parsed_csv[1:]
+        if time_index is None or value_index is None:
+            raise ValueError(f"{dataset_id}: expected Time and {selected} columns; got {headers}")
+    else:
+        time_index, value_index, data_rows = 0, 1, parsed_csv
 
     rows = []
-    for row in reader:
-        cleaned = {str(k).strip().lstrip("#").strip(): v for k, v in row.items() if k}
-        stamp_text = cleaned.get(time_name, "")
-        value_text = cleaned.get(value_name, "")
+    for raw_row in data_rows:
+        if max(time_index, value_index) >= len(raw_row):
+            continue
+        stamp_text = raw_row[time_index].strip()
+        value_text = raw_row[value_index].strip()
         if not stamp_text:
             continue
         stamp = parse_time(stamp_text)
