@@ -16,6 +16,7 @@ on:
       - "scripts/build_goes_flare_catalog.py"
       - "scripts/build_solar_geomagnetic_correlation.py"
       - "scripts/collect_kyoto_dst.py"
+      - "scripts/archive_quality_audit.py"
       - "scripts/build_dst_storm_reconstruction.py"
       - "global-space-data-flares.html"
       - "global-space-data-correlation.html"
@@ -45,6 +46,9 @@ jobs:
       - name: Stáhnout hodinový index Dst z WDC Kyoto HAPI
         run: python scripts/collect_kyoto_dst.py
 
+      - name: Audit kvality historického archivu
+        run: python scripts/archive_quality_audit.py
+
       - name: Sestavit katalog GOES slunečních erupcí
         run: python scripts/build_goes_flare_catalog.py
 
@@ -66,7 +70,7 @@ jobs:
           assert set(d.get("correlations", {})) == {"0-6h", "6-24h", "24-48h"}
           assert d.get("dst", {}).get("state") == "available"
           assert Path("global-space-data-correlation.html").is_file()
-          dst=Path("data/global-archive/geomagnetic/dst-analysis.json")
+          dst=Path("data/global-archive/geomagnetic/ data/global-archive/quality/dst-analysis.json")
           assert dst.is_file(), "Missing Kyoto Dst analysis"
           dd=json.loads(dst.read_text(encoding="utf-8"))
           assert dd.get("schema_version") == "1.0"
