@@ -49,6 +49,9 @@ jobs:
       - name: Audit kvality historického archivu
         run: python scripts/archive_quality_audit.py
 
+      - name: Kontrolní dry-run historických mezer (bez zápisu)
+        run: python scripts/backfill_global_space_archive.py
+
       - name: Sestavit katalog GOES slunečních erupcí
         run: python scripts/build_goes_flare_catalog.py
 
