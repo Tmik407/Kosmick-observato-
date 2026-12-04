@@ -3,7 +3,7 @@ import math
 import unittest
 
 from scripts.ace_historical_dry_run import (
-    SOURCES, cadence_summary, duplicate_summary, finite_value, parse_utc, resolve_window,
+    SOURCES, cadence_summary, classify_numeric_value, duplicate_summary, finite_value, parse_utc, resolve_window,
 )
 
 
@@ -26,6 +26,13 @@ class AceHistoricalDryRunTests(unittest.TestCase):
         self.assertIsNone(finite_value("Infinity"))
         self.assertIsNone(finite_value("not-a-number"))
         self.assertEqual(finite_value("3.5"), 3.5)
+
+    def test_numeric_rejection_categories_are_distinct(self):
+        self.assertEqual(classify_numeric_value("", "-1e31")[0], "empty_or_missing")
+        self.assertEqual(classify_numeric_value("-1e31", "-1e31")[0], "declared_fill_value")
+        self.assertEqual(classify_numeric_value("bad-token", "-1e31")[0], "non_numeric_token")
+        self.assertEqual(classify_numeric_value("NaN", "-1e31")[0], "non_finite")
+        self.assertEqual(classify_numeric_value("2.75", "-1e31"), ("valid", 2.75))
 
     def test_default_window_is_last_24_hours_and_explicit_range_is_bounded(self):
         end = dt.datetime(2026, 9, 27, tzinfo=dt.timezone.utc)
