@@ -77,6 +77,32 @@ def cadence_summary(timestamps: list[dt.datetime], nominal: int) -> dict:
     }
 
 
+def rejection_timeline_summary(rejections: list[dict], nominal: int) -> dict:
+    """Summarize consecutive rejected samples without interpolating missing values."""
+    ordered = sorted(rejections, key=lambda item: item["timestamp_utc"])
+    runs = []
+    for item in ordered:
+        if (not runs or item["category"] != runs[-1]["category"]
+                or (item["timestamp_utc"] - runs[-1]["last_timestamp_utc"]).total_seconds() > nominal * 1.5):
+            runs.append({
+                "category": item["category"], "first_timestamp_utc": item["timestamp_utc"],
+                "last_timestamp_utc": item["timestamp_utc"], "rows": 1,
+            })
+        else:
+            runs[-1]["last_timestamp_utc"] = item["timestamp_utc"]
+            runs[-1]["rows"] += 1
+    for run in runs:
+        run["span_seconds"] = (run["last_timestamp_utc"] - run["first_timestamp_utc"]).total_seconds()
+        run["first_timestamp_utc"] = run["first_timestamp_utc"].isoformat().replace("+00:00", "Z")
+        run["last_timestamp_utc"] = run["last_timestamp_utc"].isoformat().replace("+00:00", "Z")
+    return {
+        "rejected_timestamp_count": len(ordered),
+        "rejection_run_count": len(runs),
+        "longest_rejection_run": max(runs, key=lambda x: x["rows"]) if runs else None,
+        "rejection_runs_preview": runs[:20],
+    }
+
+
 def duplicate_summary(records: list[dict]) -> dict:
     """Count duplicate timestamps and distinguish identical from conflicting values."""
     grouped = {}
@@ -157,6 +183,7 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
 
     accepted = []
     rejected = Counter()
+    rejected_timeline = []
     for row in rows:
         if len(row) < 2:
             rejected["malformed_row"] += 1
@@ -172,6 +199,7 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
         category, value = classify_numeric_value(row[1], params[parameter].get("fill"))
         if category != "valid":
             rejected[category] += 1
+            rejected_timeline.append({"timestamp_utc": stamp, "category": category})
             continue
         accepted.append({"timestamp_utc": stamp, "value": value})
 
@@ -183,6 +211,7 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
         "dataset_id": dataset_id, "doi": config["doi"], "parameter": parameter,
         "units": params[parameter]["units"], "cadence": cadence_summary(stamps, config["cadence_seconds"]),
         "duplicates": duplicate_summary(accepted),
+        "rejection_timeline": rejection_timeline_summary(rejected_timeline, config["cadence_seconds"]),
         "requested_start_utc": requested_start.isoformat().replace("+00:00", "Z"),
         "requested_end_utc": requested_end.isoformat().replace("+00:00", "Z"),
         "coverage_start_utc": coverage_start.isoformat().replace("+00:00", "Z"),
