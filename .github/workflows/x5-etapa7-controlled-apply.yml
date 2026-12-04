@@ -37,25 +37,32 @@ jobs:
           print("Explicit one-time apply request confirmed.")
           PY
 
-      - name: Apply official GFZ and NOAA observations
-        run: python scripts/backfill_global_space_archive.py --apply
-
-      - name: Rebuild quality report and validate archive
-        run: |
-          python scripts/archive_quality_audit.py
-          python scripts/validate_global_space_archive.py
-
-      - name: Commit append-only archive additions
+      - name: Apply, audit, validate and commit with safe retry
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/global-archive/timeseries/ data/global-archive/latest-status.json data/global-archive/quality/quality-report.json
-          if git diff --cached --quiet; then
-            echo "No archive changes to commit."
-          else
+          for attempt in 1 2 3; do
+            echo "Backfill commit attempt $attempt/3"
+            git fetch origin main
+            git reset --hard origin/main
+            python scripts/backfill_global_space_archive.py --apply
+            python scripts/archive_quality_audit.py
+            python scripts/validate_global_space_archive.py
+            git add data/global-archive/timeseries/ data/global-archive/latest-status.json data/global-archive/quality/quality-report.json
+            if git diff --cached --quiet; then
+              echo "No archive changes to commit."
+              exit 0
+            fi
             git commit -m "ETAPA 7: doplnění ověřených historických intervalů"
-            git push origin HEAD:main
-          fi
+            if git push origin HEAD:main; then
+              echo "Append-only archive changes pushed successfully."
+              exit 0
+            fi
+            echo "Main changed concurrently; refetching and reapplying idempotently."
+            sleep 3
+          done
+          echo "Unable to publish backfill after three safe retries."
+          exit 1
 
       - name: Create post-backfill checksummed snapshot
         run: |
