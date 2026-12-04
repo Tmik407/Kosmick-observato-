@@ -2,6 +2,12 @@ name: X-5 Historical Archive Backfill
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/global-space-data-archive-backfill.yml"
+      - "scripts/backfill_global_space_archive.py"
     inputs:
       apply:
         description: "Apply validated additions (default is dry-run only)"
