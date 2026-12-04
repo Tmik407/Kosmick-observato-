@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import errno
 import io
 import json
 import time
@@ -46,6 +47,33 @@ def request_text(url: str) -> str:
                 raise
             time.sleep(2 ** (attempt + 1))
     raise RuntimeError("CDAWeb request failed after retries")
+
+
+def is_transient_transport_error(exc: Exception) -> bool:
+    """Identify connectivity/time-out failures separately from data/schema errors."""
+    current = exc
+    seen = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, (TimeoutError, ConnectionError)):
+            return True
+        if isinstance(current, OSError) and current.errno in {
+            errno.ETIMEDOUT, errno.ENETUNREACH, errno.EHOSTUNREACH,
+            errno.ECONNRESET, errno.ECONNREFUSED,
+        }:
+            return True
+        if isinstance(current, urllib.error.URLError):
+            reason = current.reason
+            if isinstance(reason, BaseException):
+                current = reason
+                continue
+            if any(token in str(reason).lower() for token in (
+                "timed out", "network is unreachable", "temporary failure",
+                "name or service not known", "connection reset",
+            )):
+                return True
+        current = getattr(current, "__cause__", None) or getattr(current, "__context__", None)
+    return False
 
 
 def parse_time(value: str) -> dt.datetime:
@@ -177,13 +205,21 @@ def main() -> int:
         try:
             results.append(validate_dataset(source_id, config, now))
         except Exception as exc:
+            transient = is_transient_transport_error(exc)
             errors.append({"source_id": source_id, "dataset_id": config["id"],
-                           "state": "validation_error", "error": f"{type(exc).__name__}: {exc}"})
+                           "state": "temporarily_unavailable" if transient else "validation_error",
+                           "retryable": transient, "error": f"{type(exc).__name__}: {exc}"})
+    only_transient = bool(errors) and all(item.get("retryable") for item in errors)
     output = {"checked_at_utc": now.isoformat().replace("+00:00", "Z"),
               "provider": "NASA GSFC SPDF / CDAWeb HAPI",
-              "mode": "read-only dry-run", "results": results, "errors": errors}
+              "mode": "read-only dry-run",
+              "state": "deferred_network_unavailable" if only_transient else
+                       ("validation_error" if errors else "validated"),
+              "results": results, "errors": errors}
     print(json.dumps(output, ensure_ascii=False, indent=2))
-    return 1 if errors else 0
+    # Exit 2 means the check was safely deferred due only to transient network
+    # unavailability. Exit 1 remains reserved for real validation/data errors.
+    return 2 if only_transient else (1 if errors else 0)
 
 
 if __name__ == "__main__":
