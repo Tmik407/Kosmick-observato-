@@ -3,7 +3,7 @@ import math
 import unittest
 
 from scripts.ace_historical_dry_run import (
-    SOURCES, cadence_summary, finite_value, parse_utc, resolve_window,
+    SOURCES, cadence_summary, duplicate_summary, finite_value, parse_utc, resolve_window,
 )
 
 
@@ -41,7 +41,24 @@ class AceHistoricalDryRunTests(unittest.TestCase):
                                    t0 + dt.timedelta(seconds=64)], 16)
         self.assertEqual(summary["duplicate_timestamp_count"], 1)
         self.assertEqual(summary["median_interval_seconds"], 32)
+        self.assertEqual(summary["minimum_interval_seconds"], 16)
+        self.assertEqual(summary["maximum_interval_seconds"], 48)
+        self.assertEqual(summary["gap_count_over_1_5x_nominal"], 1)
         self.assertEqual(summary["intervals_over_1_5x_nominal"], 1)
+
+    def test_duplicate_summary_distinguishes_conflicts(self):
+        t0 = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+        t1 = t0 + dt.timedelta(seconds=16)
+        records = [
+            {"timestamp_utc": t0, "value": 2.0},
+            {"timestamp_utc": t0, "value": 2.0},
+            {"timestamp_utc": t1, "value": 3.0},
+            {"timestamp_utc": t1, "value": 4.0},
+        ]
+        summary = duplicate_summary(records)
+        self.assertEqual(summary["duplicate_timestamp_groups"], 2)
+        self.assertEqual(summary["identical_duplicate_groups"], 1)
+        self.assertEqual(summary["conflicting_duplicate_groups"], 1)
 
 
 if __name__ == "__main__":
