@@ -70,7 +70,7 @@ jobs:
           assert set(d.get("correlations", {})) == {"0-6h", "6-24h", "24-48h"}
           assert d.get("dst", {}).get("state") == "available"
           assert Path("global-space-data-correlation.html").is_file()
-          dst=Path("data/global-archive/geomagnetic/ data/global-archive/quality/dst-analysis.json")
+          dst=Path("data/global-archive/geomagnetic/dst-analysis.json")
           assert dst.is_file(), "Missing Kyoto Dst analysis"
           dd=json.loads(dst.read_text(encoding="utf-8"))
           assert dd.get("schema_version") == "1.0"
@@ -128,7 +128,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/ data/global-archive/correlations/ data/global-archive/geomagnetic/
+          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/ data/global-archive/correlations/ data/global-archive/geomagnetic/ data/global-archive/quality/
           if git diff --cached --quiet; then
             echo "Historie beze změny"
             exit 0
