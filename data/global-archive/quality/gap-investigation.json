@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
+  "generated_at_utc": "2026-12-04T12:34:00Z",
+  "investigation": "ETAPA 7 – rekonstrukce časových mezer",
+  "recovery": {
+    "samples_added": 7650,
+    "archive_total_days": 47,
+    "archive_total_samples": 68130,
+    "invalid_samples": 0,
+    "exact_duplicates": 0,
+    "gfz_kp": {
+      "resolved": true,
+      "recovered_timestamp_utc": "2026-11-28T21:00:00Z",
+      "missing_slots_recovered": 1,
+      "remaining_cadence_gaps": 0
+    }
+  },
+  "unresolved_noaa_gaps": [
+    {
+      "source": "noaa-mag",
+      "cadence_seconds": 60,
+      "intervals": [
+        {
+          "observed_before_utc": "2026-11-30T00:01:00Z",
+          "observed_after_utc": "2026-11-30T00:03:00Z",
+          "missing_samples_estimate": 1
+        },
+        {
+          "observed_before_utc": "2026-12-01T00:01:00Z",
+          "observed_after_utc": "2026-12-01T00:03:00Z",
+          "missing_samples_estimate": 1
+        },
+        {
+          "observed_before_utc": "2026-12-02T00:01:00Z",
+          "observed_after_utc": "2026-12-02T11:50:02Z",
+          "missing_samples_estimate": 708
+        }
+      ],
+      "remaining_missing_samples_estimate": 710,
+      "official_archive_recheck_candidate_samples": 0
+    },
+    {
+      "source": "noaa-wind",
+      "cadence_seconds": 60,
+      "intervals": [
+        {
+          "observed_before_utc": "2026-11-30T00:01:00Z",
+          "observed_after_utc": "2026-11-30T00:03:00Z",
+          "missing_samples_estimate": 1
+        },
+        {
+          "observed_before_utc": "2026-12-01T00:00:00Z",
+          "observed_after_utc": "2026-12-01T00:03:00Z",
+          "missing_samples_estimate": 2
+        },
+        {
+          "observed_before_utc": "2026-12-02T00:00:00Z",
+          "observed_after_utc": "2026-12-02T11:51:00Z",
+          "missing_samples_estimate": 710
+        }
+      ],
+      "remaining_missing_samples_estimate": 713,
+      "official_archive_recheck_candidate_samples": 0
+    }
+  ],
+  "sources_checked": {
+    "provider": "NOAA NCEI / SWPC RTSW daily historical archive",
+    "dates_utc": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02"
+    ],
+    "result": "Repeated interval-level dry-run returned zero additional candidate samples for the remaining NOAA gaps."
+  },
+  "conclusion": {
+    "confirmed": "Nested NOAA daily JSON data were recovered by the revised parser; 7,650 rows were appended, and the single GFZ Kp gap was filled.",
+    "unresolved": "The official NOAA daily archive recheck returned no further usable samples for the remaining intervals.",
+    "policy": "Remaining values were not estimated or synthesized. Gaps remain explicitly visible in the quality audit. Their upstream cause is not confirmed by this archive check alone."
+  },
+  "final_quality": {
+    "state": "warning",
+    "warnings": [
+      "cadence_gaps:noaa-mag",
+      "cadence_gaps:noaa-wind"
+    ],
+    "gfz_kp_remaining_gaps": 0,
+    "noaa_mag_completeness_percent_estimate": 92.97,
+    "noaa_wind_completeness_percent_estimate": 92.94
+  }
+}
