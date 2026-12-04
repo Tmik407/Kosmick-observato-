@@ -53,66 +53,64 @@ def sample_key(row):
 
 
 def normalize_noaa(payload, source):
-    """Normalize NOAA NCEI daily RTSW data in either object or header-table form."""
-    if not isinstance(payload, list) or not payload:
-        raise ValueError(f"Unexpected NOAA daily table for {source}")
+    """Normalize NOAA daily RTSW JSON in object, nested, or header-table form."""
+    time_names = ("time_tag", "datetime", "time", "timestamp")
 
     def normalize_record(record, time_key):
         raw_stamp = str(record.get(time_key, ""))
         try:
             stamp = dt.datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
             if stamp.tzinfo is None:
-                # NOAA NCEI daily RTSW files publish UTC timestamps without an offset.
                 stamp = stamp.replace(tzinfo=UTC)
             stamp = stamp.astimezone(UTC)
-        except ValueError:
+        except (TypeError, ValueError):
             return None
         values = {str(key): value for key, value in record.items()
-                  if str(key).lower() not in ("time_tag", "datetime", "time", "timestamp")
+                  if str(key).lower() not in time_names
                   and isinstance(value, (str, int, float, bool))}
         if not values:
             return None
         return {"source": source, "time_utc": stamp.isoformat().replace("+00:00", "Z"),
                 "values": values}
 
-    # The NOAA NCEI historical daily files are arrays of JSON objects.
-    if all(isinstance(item, dict) for item in payload):
-        output = []
-        for record in payload:
-            lower = {str(key).lower(): key for key in record}
-            time_key = next((lower[key] for key in
-                             ("time_tag", "datetime", "time", "timestamp") if key in lower), None)
-            if time_key is None:
-                continue
-            row = normalize_record(record, time_key)
-            if row:
-                output.append(row)
-        if not output:
-            raise ValueError(f"NOAA object array has no recognized timestamp/value records: {source}")
-        return output
-
-    # Also support SWPC-style positional tables with a header row.
-    if not isinstance(payload[0], list) or len(payload) < 2:
-        raise ValueError(f"Unexpected NOAA daily table for {source}")
-    headers = [str(x) for x in payload[0]]
-    lower = [x.lower() for x in headers]
-    time_i = next((i for i, key in enumerate(lower)
-                   if key in ("time_tag", "datetime", "time", "timestamp")), None)
-    if time_i is None:
-        raise ValueError(f"NOAA table has no timestamp column: {source}")
     output = []
-    for row in payload[1:]:
-        if not isinstance(row, list) or time_i >= len(row):
-            continue
-        record = {headers[i]: row[i] for i in range(min(len(headers), len(row)))}
-        time_key = headers[time_i]
-        normalized = normalize_record(record, time_key)
-        if normalized:
-            output.append(normalized)
-    if not output:
-        raise ValueError(f"NOAA table has no recognized timestamp/value records: {source}")
-    return output
 
+    def walk(value):
+        if isinstance(value, dict):
+            lower = {str(key).lower(): key for key in value}
+            time_key = next((lower[key] for key in time_names if key in lower), None)
+            if time_key is not None and not isinstance(value[time_key], (list, dict)):
+                row = normalize_record(value, time_key)
+                if row:
+                    output.append(row)
+                    return
+            for child in value.values():
+                if isinstance(child, (dict, list)):
+                    walk(child)
+        elif isinstance(value, list):
+            if (len(value) >= 2 and isinstance(value[0], list)
+                    and any(str(item).lower() in time_names for item in value[0])):
+                headers = [str(item) for item in value[0]]
+                for raw_row in value[1:]:
+                    if not isinstance(raw_row, list):
+                        continue
+                    record = {headers[i]: raw_row[i]
+                              for i in range(min(len(headers), len(raw_row)))}
+                    lower = {key.lower(): key for key in record}
+                    time_key = next((lower[key] for key in time_names if key in lower), None)
+                    if time_key is not None:
+                        row = normalize_record(record, time_key)
+                        if row:
+                            output.append(row)
+                return
+            for child in value:
+                if isinstance(child, (dict, list)):
+                    walk(child)
+
+    walk(payload)
+    if not output:
+        raise ValueError(f"NOAA payload has no recognized timestamp/value records: {source}")
+    return output
 
 def normalize_gfz(payload):
     if not isinstance(payload, dict):
@@ -173,32 +171,68 @@ def missing_days(rows):
     return result
 
 
+def missing_intervals(rows, cadence_seconds):
+    """Return bounded missing timestamp intervals between observed samples."""
+    stamps = sorted({stamp for row in rows
+                     if (stamp := parse_utc(row.get("time_utc"))) is not None})
+    intervals = []
+    cadence = dt.timedelta(seconds=cadence_seconds)
+    for left, right in zip(stamps, stamps[1:]):
+        if (right - left).total_seconds() > cadence_seconds * 1.5:
+            missing_start, missing_end = left + cadence, right - cadence
+            if missing_start <= missing_end:
+                intervals.append({"start": missing_start, "end": missing_end,
+                                  "left_observed": left, "right_observed": right})
+    return intervals
+
 def make_plan(root=ROOT, fetcher=fetch_json):
+    """Plan interval-level recovery; existing calendar days are checked too."""
     _, by_source = read_archive(root)
     plan = {}
+    cadence = {"gfz-kp": 10800, "noaa-mag": 60, "noaa-wind": 60}
     for source in ("gfz-kp", "noaa-mag", "noaa-wind"):
         rows = by_source.get(source, [])
-        days = missing_days(rows)
-        if not days:
-            plan[source] = {"missing_days": [], "candidate_samples": 0}
+        gaps = missing_intervals(rows, cadence[source])
+        days = sorted({(item["start"].date() + dt.timedelta(days=offset)).isoformat()
+                       for item in gaps
+                       for offset in range((item["end"].date() - item["start"].date()).days + 1)})
+        if not gaps:
+            plan[source] = {"missing_days": [], "missing_intervals": [],
+                            "candidate_samples": 0, "samples": []}
             continue
+
         candidates = []
         if source == "gfz-kp":
-            start = min(days) + "T00:00:00Z"
-            end = (dt.date.fromisoformat(max(days)) + dt.timedelta(days=1)).isoformat() + "T00:00:00Z"
-            query = urllib.parse.urlencode({"start": start, "end": end, "index": "Kp"})
-            candidates = normalize_gfz(fetcher(GFZ_URL + "?" + query))
-            candidates = [row for row in candidates if row["time_utc"][:10] in days]
+            start_time = min(item["start"] for item in gaps).isoformat().replace("+00:00", "Z")
+            end_time = (max(item["end"] for item in gaps)
+                        + dt.timedelta(seconds=cadence[source])).isoformat().replace("+00:00", "Z")
+            query = urllib.parse.urlencode({"start": start_time, "end": end_time, "index": "Kp"})
+            fetched = normalize_gfz(fetcher(GFZ_URL + "?" + query))
+            candidates = [row for row in fetched
+                          if any(item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
+                                 for item in gaps)]
         else:
             folder, prefix = (("mag", "rtsw-mag-1m") if source == "noaa-mag"
                               else ("plasma", "rtsw-wind-1m"))
             for day in days:
                 url = f"{NOAA_BASE}/{folder}/{prefix}_{day.replace('-', '')}.json"
-                candidates.extend(normalize_noaa(fetcher(url), source))
-        plan[source] = {"missing_days": days, "candidate_samples": len(candidates),
-                        "samples": candidates}
-    return plan
+                fetched = normalize_noaa(fetcher(url), source)
+                candidates.extend(row for row in fetched
+                                  if any(item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
+                                         for item in gaps))
 
+        plan[source] = {
+            "missing_days": days,
+            "missing_intervals": [{
+                "start": item["start"].isoformat().replace("+00:00", "Z"),
+                "end": item["end"].isoformat().replace("+00:00", "Z"),
+                "missing_slots_estimate": int((item["end"] - item["start"]).total_seconds()
+                                              / cadence[source]) + 1,
+            } for item in gaps],
+            "candidate_samples": len(candidates),
+            "samples": candidates,
+        }
+    return plan
 
 def apply_plan(root, plan):
     archive = root / "timeseries"
@@ -289,10 +323,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--apply", action="store_true",
-                        help="Append validated missing-day samples; default is dry-run.")
+                        help="Append validated missing-interval samples; default is dry-run.")
     args = parser.parse_args()
     plan = make_plan(args.root)
     summary = {source: {"missing_days": item["missing_days"],
+                        "missing_intervals": item["missing_intervals"],
                         "candidate_samples": item["candidate_samples"]}
                for source, item in plan.items()}
     print(json.dumps({"mode": "apply" if args.apply else "dry-run",
