@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Read-only historical ACE Level-2 importer preview. Never writes archive data."""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import io
+import json
+import math
+import statistics
+import urllib.parse
+import urllib.request
+from collections import Counter
+
+BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
+UTC = dt.timezone.utc
+SOURCES = {
+    "ace-mag-level2": {
+        "dataset_id": "AC_H0_MFI", "parameter": "Magnitude",
+        "cadence_seconds": 16, "doi": "https://doi.org/10.48322/e0dc-0h53",
+    },
+    "ace-swepam-level2": {
+        "dataset_id": "AC_H0_SWE", "parameter": "Np",
+        "cadence_seconds": 64, "doi": "https://doi.org/10.48322/tsfn-6v47",
+    },
+}
+
+
+def parse_utc(value: str) -> dt.datetime:
+    parsed = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError(f"timestamp missing timezone: {value!r}")
+    return parsed.astimezone(UTC)
+
+
+def finite_value(value: str, fill: object = None) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    if fill is not None:
+        try:
+            if number == float(fill):
+                return None
+        except (TypeError, ValueError):
+            pass
+    return number
+
+
+def cadence_summary(timestamps: list[dt.datetime], nominal: int) -> dict:
+    ordered = sorted(set(timestamps))
+    intervals = [(b - a).total_seconds() for a, b in zip(ordered, ordered[1:])]
+    return {
+        "unique_timestamps": len(ordered),
+        "duplicate_timestamp_count": len(timestamps) - len(set(timestamps)),
+        "interval_count": len(intervals),
+        "median_interval_seconds": statistics.median(intervals) if intervals else None,
+        "nominal_cadence_seconds": nominal,
+        "intervals_over_1_5x_nominal": sum(x > nominal * 1.5 for x in intervals),
+    }
+
+
+def get_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "X5-ACE-Historical-Dry-Run/1.0"})
+    with urllib.request.urlopen(req, timeout=40) as response:
+        raw = response.read(16 * 1024 * 1024 + 1)
+    if len(raw) > 16 * 1024 * 1024:
+        raise ValueError("CDAWeb response exceeds 16 MiB safety limit")
+    return raw.decode("utf-8-sig")
+
+
+def hapi_info(dataset_id: str) -> dict:
+    url = BASE + "/info?" + urllib.parse.urlencode({"id": dataset_id})
+    info = json.loads(get_text(url))
+    if info.get("status", {}).get("code") != 1200:
+        raise ValueError(f"{dataset_id}: invalid HAPI status")
+    return info
+
+
+def preview_source(source_id: str, config: dict, start: dt.datetime | None,
+                   end: dt.datetime | None, now: dt.datetime) -> dict:
+    dataset_id = config["dataset_id"]
+    info = hapi_info(dataset_id)
+    params = {p.get("name"): p for p in info.get("parameters", []) if isinstance(p, dict)}
+    if not params.get("Time") or params["Time"].get("type") != "isotime":
+        raise ValueError(f"{dataset_id}: missing timezone-aware HAPI Time parameter")
+    parameter = config["parameter"]
+    if parameter not in params:
+        raise ValueError(f"{dataset_id}: missing parameter {parameter}")
+    if not params[parameter].get("units"):
+        raise ValueError(f"{dataset_id}: missing units for {parameter}")
+    coverage_start, coverage_end = parse_utc(info["startDate"]), parse_utc(info["stopDate"])
+    requested_start = max(start or coverage_start, coverage_start)
+    requested_end = min(end or coverage_end, coverage_end)
+    if requested_end <= requested_start:
+        raise ValueError(f"{dataset_id}: requested interval does not overlap advertised coverage")
+
+    query = urllib.parse.urlencode({
+        "id": dataset_id,
+        "time.min": requested_start.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "time.max": requested_end.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "format": "csv", "parameters": parameter,
+    })
+    body = get_text(BASE + "/data?" + query).strip()
+    if not body:
+        rows = []
+    else:
+        parsed = list(csv.reader(io.StringIO(body)))
+        try:
+            parse_utc(parsed[0][0])
+            rows = parsed
+        except (ValueError, IndexError):
+            rows = parsed[1:]
+
+    accepted = []
+    rejected = Counter()
+    for row in rows:
+        if len(row) < 2:
+            rejected["malformed_row"] += 1
+            continue
+        try:
+            stamp = parse_utc(row[0])
+        except ValueError:
+            rejected["invalid_timestamp"] += 1
+            continue
+        if stamp < requested_start or stamp > requested_end:
+            rejected["outside_requested_window"] += 1
+            continue
+        value = finite_value(row[1], params[parameter].get("fill"))
+        if value is None:
+            rejected["non_numeric_nonfinite_or_fill"] += 1
+            continue
+        accepted.append({"timestamp_utc": stamp, "value": value})
+
+    stamps = [r["timestamp_utc"] for r in accepted]
+    age_days = max(0.0, (now - coverage_end).total_seconds() / 86400)
+    quality_params = [name for name in params if "quality" in name.lower() or "flag" in name.lower()]
+    return {
+        "source_id": source_id, "provider": "NASA GSFC SPDF / CDAWeb",
+        "dataset_id": dataset_id, "doi": config["doi"], "parameter": parameter,
+        "units": params[parameter]["units"], "cadence": cadence_summary(stamps, config["cadence_seconds"]),
+        "requested_start_utc": requested_start.isoformat().replace("+00:00", "Z"),
+        "requested_end_utc": requested_end.isoformat().replace("+00:00", "Z"),
+        "coverage_start_utc": coverage_start.isoformat().replace("+00:00", "Z"),
+        "coverage_end_utc": coverage_end.isoformat().replace("+00:00", "Z"),
+        "rows_seen": len(rows), "rows_accepted": len(accepted),
+        "rows_rejected": dict(rejected),
+        "earliest_accepted_utc": min(stamps).isoformat().replace("+00:00", "Z") if stamps else None,
+        "latest_accepted_utc": max(stamps).isoformat().replace("+00:00", "Z") if stamps else None,
+        "provider_quality_parameters_discovered": quality_params,
+        "provider_quality_status": "available_in_metadata" if quality_params else "not_exposed_as_named_parameter",
+        "coverage_age_days": round(age_days, 2),
+        "historical_only": age_days > 2, "realtime_eligible": age_days <= 2,
+        "sample_preview": [{"timestamp_utc": r["timestamp_utc"].isoformat().replace("+00:00", "Z"),
+                            "value": r["value"]} for r in accepted[:5]],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start", help="UTC ISO timestamp, inclusive")
+    parser.add_argument("--end", help="UTC ISO timestamp, inclusive")
+    args = parser.parse_args()
+    start = parse_utc(args.start) if args.start else None
+    end = parse_utc(args.end) if args.end else None
+    if start and end and end <= start:
+        parser.error("--end must be later than --start")
+    now = dt.datetime.now(UTC)
+    results, errors = [], []
+    for source_id, config in SOURCES.items():
+        try:
+            results.append(preview_source(source_id, config, start, end, now))
+        except Exception as exc:
+            errors.append({"source_id": source_id, "error": f"{type(exc).__name__}: {exc}"})
+    print(json.dumps({
+        "checked_at_utc": now.isoformat().replace("+00:00", "Z"),
+        "mode": "read-only dry-run; no files written",
+        "archive_write_enabled": False,
+        "protected_paths": ["data/global-archive/timeseries/", "data/global-archive/latest-status.json"],
+        "results": results, "errors": errors,
+    }, ensure_ascii=False, indent=2))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
