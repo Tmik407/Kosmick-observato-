@@ -53,8 +53,46 @@ def sample_key(row):
 
 
 def normalize_noaa(payload, source):
-    """Normalize NOAA NCEI header-row JSON arrays (daily RTSW files)."""
-    if not isinstance(payload, list) or len(payload) < 2 or not isinstance(payload[0], list):
+    """Normalize NOAA NCEI daily RTSW data in either object or header-table form."""
+    if not isinstance(payload, list) or not payload:
+        raise ValueError(f"Unexpected NOAA daily table for {source}")
+
+    def normalize_record(record, time_key):
+        raw_stamp = str(record.get(time_key, ""))
+        try:
+            stamp = dt.datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                # NOAA NCEI daily RTSW files publish UTC timestamps without an offset.
+                stamp = stamp.replace(tzinfo=UTC)
+            stamp = stamp.astimezone(UTC)
+        except ValueError:
+            return None
+        values = {str(key): value for key, value in record.items()
+                  if str(key).lower() not in ("time_tag", "datetime", "time", "timestamp")
+                  and isinstance(value, (str, int, float, bool))}
+        if not values:
+            return None
+        return {"source": source, "time_utc": stamp.isoformat().replace("+00:00", "Z"),
+                "values": values}
+
+    # The NOAA NCEI historical daily files are arrays of JSON objects.
+    if all(isinstance(item, dict) for item in payload):
+        output = []
+        for record in payload:
+            lower = {str(key).lower(): key for key in record}
+            time_key = next((lower[key] for key in
+                             ("time_tag", "datetime", "time", "timestamp") if key in lower), None)
+            if time_key is None:
+                continue
+            row = normalize_record(record, time_key)
+            if row:
+                output.append(row)
+        if not output:
+            raise ValueError(f"NOAA object array has no recognized timestamp/value records: {source}")
+        return output
+
+    # Also support SWPC-style positional tables with a header row.
+    if not isinstance(payload[0], list) or len(payload) < 2:
         raise ValueError(f"Unexpected NOAA daily table for {source}")
     headers = [str(x) for x in payload[0]]
     lower = [x.lower() for x in headers]
@@ -66,21 +104,13 @@ def normalize_noaa(payload, source):
     for row in payload[1:]:
         if not isinstance(row, list) or time_i >= len(row):
             continue
-        raw_stamp = str(row[time_i])
-        try:
-            stamp = dt.datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
-            if stamp.tzinfo is None:
-                # NOAA NCEI daily RTSW files publish UTC timestamps without an offset.
-                stamp = stamp.replace(tzinfo=UTC)
-            stamp = stamp.astimezone(UTC)
-        except ValueError:
-            continue
-        values = {headers[i]: row[i] for i in range(min(len(headers), len(row)))
-                  if i != time_i and isinstance(row[i], (str, int, float, bool))}
-        if values:
-            output.append({"source": source,
-                           "time_utc": stamp.isoformat().replace("+00:00", "Z"),
-                           "values": values})
+        record = {headers[i]: row[i] for i in range(min(len(headers), len(row)))}
+        time_key = headers[time_i]
+        normalized = normalize_record(record, time_key)
+        if normalized:
+            output.append(normalized)
+    if not output:
+        raise ValueError(f"NOAA table has no recognized timestamp/value records: {source}")
     return output
 
 
