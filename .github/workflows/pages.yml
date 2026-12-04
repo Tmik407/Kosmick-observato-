@@ -3,6 +3,10 @@ name: Nasadit Kosmickou observatoř X-5
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["WDC Kyoto geomagnetic indices"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '0 8 * * *'
   workflow_dispatch:
@@ -91,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SITE_URL"
-          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
+          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/space-weather/kyoto-indices.json data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
             ok=0
             for attempt in $(seq 1 12); do
               code=$(curl --silent --show-error --location --output "/tmp/x5-check" --write-out "%{http_code}" "$SITE_URL$path" || true)
@@ -110,6 +114,20 @@ jobs:
             esac
             echo "OK: $path"
           done
+          curl --fail --silent --show-error --location "${SITE_URL}data/space-weather/kyoto-indices.json" -o /tmp/x5-kyoto.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/x5-kyoto.json", encoding="utf-8"))
+          datasets = data.get("datasets", {})
+          assert "ae" in datasets and "asysym" in datasets, "Missing Kyoto Best Available datasets"
+          assert "aeRealtime" in datasets or "aeRealtime" in data.get("errors", {}), "Missing explicit Kyoto AE Realtime result"
+          assert data.get("generatedAt"), "Missing Kyoto snapshot generation time"
+          print("Kyoto snapshot OK:", data["generatedAt"], "AE Realtime:", "available" if "aeRealtime" in datasets else "unavailable with recorded error")
+          PY
+          curl --fail --silent --show-error --location "${SITE_URL}magnetotail-substorm-watch.html" -o /tmp/x5-magnetotail.html
+          grep -q 'kyotoRealtimeMeta' /tmp/x5-magnetotail.html
+          grep -q 'ZASTARALÉ MĚŘENÍ' /tmp/x5-magnetotail.html
+          echo "Magnetický ohon X-5: Kyoto Best Available, Realtime a stale indikátory ověřeny."
           curl --fail --silent --show-error --location "${SITE_URL}index.html" -o /tmp/x5-index.html
           grep -q 'Kosmická observatoř X-5' /tmp/x5-index.html
           grep -q 'ch1411ImpactPanel' /tmp/x5-index.html
