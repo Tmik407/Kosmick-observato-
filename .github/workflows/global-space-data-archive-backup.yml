@@ -46,10 +46,9 @@ jobs:
             --source data/global-archive \
             --output "/tmp/$filename"
           echo "filename=$filename" >> "$GITHUB_OUTPUT"
+          echo "BACKUP_FILE=$filename" >> "$GITHUB_ENV"
 
       - name: Publish snapshot to independent backup branch
-        env:
-          BACKUP_FILE: \${{ steps.snapshot.outputs.filename }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
