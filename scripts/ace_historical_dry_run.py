@@ -15,6 +15,8 @@ from collections import Counter
 
 BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
 UTC = dt.timezone.utc
+DEFAULT_WINDOW = dt.timedelta(hours=24)
+MAX_WINDOW = dt.timedelta(days=7)
 SOURCES = {
     "ace-mag-level2": {
         "dataset_id": "AC_H0_MFI", "parameter": "Magnitude",
@@ -80,6 +82,18 @@ def hapi_info(dataset_id: str) -> dict:
     return info
 
 
+def resolve_window(coverage_start: dt.datetime, coverage_end: dt.datetime,
+                   start: dt.datetime | None, end: dt.datetime | None) -> tuple[dt.datetime, dt.datetime]:
+    """Return a bounded preview window; never request a multi-year dataset by default."""
+    requested_end = min(end or coverage_end, coverage_end)
+    requested_start = max(start, coverage_start) if start else max(coverage_start, requested_end - DEFAULT_WINDOW)
+    if requested_end <= requested_start:
+        raise ValueError("requested interval does not overlap advertised coverage")
+    if requested_end - requested_start > MAX_WINDOW:
+        raise ValueError("preview interval exceeds 7-day safety limit; split it into smaller windows")
+    return requested_start, requested_end
+
+
 def preview_source(source_id: str, config: dict, start: dt.datetime | None,
                    end: dt.datetime | None, now: dt.datetime) -> dict:
     dataset_id = config["dataset_id"]
@@ -93,10 +107,10 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
     if not params[parameter].get("units"):
         raise ValueError(f"{dataset_id}: missing units for {parameter}")
     coverage_start, coverage_end = parse_utc(info["startDate"]), parse_utc(info["stopDate"])
-    requested_start = max(start or coverage_start, coverage_start)
-    requested_end = min(end or coverage_end, coverage_end)
-    if requested_end <= requested_start:
-        raise ValueError(f"{dataset_id}: requested interval does not overlap advertised coverage")
+    try:
+        requested_start, requested_end = resolve_window(coverage_start, coverage_end, start, end)
+    except ValueError as exc:
+        raise ValueError(f"{dataset_id}: {exc}") from exc
 
     query = urllib.parse.urlencode({
         "id": dataset_id,
@@ -161,13 +175,15 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--start", help="UTC ISO timestamp, inclusive")
-    parser.add_argument("--end", help="UTC ISO timestamp, inclusive")
+    parser.add_argument("--start", help="UTC ISO timestamp, inclusive; defaults to 24 hours before the selected end")
+    parser.add_argument("--end", help="UTC ISO timestamp, inclusive; defaults to provider coverage end")
     args = parser.parse_args()
     start = parse_utc(args.start) if args.start else None
     end = parse_utc(args.end) if args.end else None
     if start and end and end <= start:
         parser.error("--end must be later than --start")
+    if start and end and end - start > MAX_WINDOW:
+        parser.error("preview interval cannot exceed 7 days; split it into smaller windows")
     now = dt.datetime.now(UTC)
     results, errors = [], []
     for source_id, config in SOURCES.items():
