@@ -63,8 +63,7 @@ jobs:
           else
             git switch --orphan x5-archive-backups
           fi
-          git rm -rf . >/dev/null 2>&1 || true
-          git clean -fdx
+          # Keep earlier snapshots on the backup branch; only prune beyond retention.
           mkdir -p snapshots
           cp "/tmp/$BACKUP_FILE" "snapshots/$BACKUP_FILE"
           cat > README.md <<'EOF'
