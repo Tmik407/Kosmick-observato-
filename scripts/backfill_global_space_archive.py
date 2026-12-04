@@ -247,7 +247,7 @@ def apply_plan(root, plan):
             "historical_backfill_samples_added": added,
         })
         temp_status = status_path.with_name(status_path.name + ".tmp")
-        temp_status.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\\n",
+        temp_status.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n",
                                encoding="utf-8")
         temp_status.replace(status_path)
     return added
