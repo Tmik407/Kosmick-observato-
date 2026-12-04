@@ -1,0 +1,90 @@
+name: X-5 Global Archive Backup
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/global-space-data-archive-backup.yml"
+      - "scripts/backup_global_space_archive.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x5-global-archive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main archive
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Test backup and restore engine
+        run: |
+          python -m py_compile scripts/backup_global_space_archive.py
+          python scripts/backup_global_space_archive.py self-test
+
+      - name: Validate source archive before backup
+        run: python scripts/validate_global_space_archive.py
+
+      - name: Create checksummed archive snapshot
+        id: snapshot
+        run: |
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          filename="x5-global-archive-$stamp-$GITHUB_RUN_ID.tar.gz"
+          python scripts/backup_global_space_archive.py create \
+            --source data/global-archive \
+            --output "/tmp/$filename"
+          echo "filename=$filename" >> "$GITHUB_OUTPUT"
+
+      - name: Publish snapshot to independent backup branch
+        env:
+          BACKUP_FILE: \${{ steps.snapshot.outputs.filename }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin x5-archive-backups >/dev/null 2>&1; then
+            git fetch origin x5-archive-backups
+            git switch --track -c x5-archive-backups origin/x5-archive-backups
+          else
+            git switch --orphan x5-archive-backups
+          fi
+          git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
+          mkdir -p snapshots
+          cp "/tmp/$BACKUP_FILE" "snapshots/$BACKUP_FILE"
+          cat > README.md <<'EOF'
+          # X-5 Global Space Data Archive backups
+
+          This branch stores independent, compressed daily snapshots of \`data/global-archive\` from the main branch.
+          Each archive contains a SHA-256 manifest. Verify and restore with \`scripts/backup_global_space_archive.py\`
+          from the main branch:
+
+          \`python scripts/backup_global_space_archive.py restore --archive SNAPSHOT.tar.gz --output ./recovered/global-archive\`
+
+          Restore writes to a new directory and refuses to overwrite an existing destination.
+          The workflow retains the newest 30 snapshots.
+          EOF
+          python - <<'PY'
+          from pathlib import Path
+          snapshots = sorted(Path("snapshots").glob("x5-global-archive-*.tar.gz"))
+          for old in snapshots[:-30]:
+              old.unlink()
+          print(f"Retained {min(len(snapshots), 30)} snapshots")
+          PY
+          git add README.md snapshots/
+          git commit -m "Záloha globálního archivu X-5 $GITHUB_RUN_ID"
+          git push origin HEAD:x5-archive-backups
+
+      - name: Verify published backup branch
+        run: git ls-remote --exit-code origin refs/heads/x5-archive-backups
