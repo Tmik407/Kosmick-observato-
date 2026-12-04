@@ -84,6 +84,9 @@ jobs:
 
       # Pull-request CI stays deterministic and offline. Live endpoint polling
       # belongs to the scheduled/manual archive collector workflow.
+      - name: Vygenerovat audit kvality z archivovaných dat
+        run: python scripts/archive_quality_audit.py
+
       - name: Ověřit JSON, katalog a historii
         run: |
           python - <<'PY'
