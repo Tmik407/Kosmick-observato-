@@ -10,6 +10,8 @@ on:
       - ".github/workflows/global-space-data-archive.yml"
       - "data/global-archive/**"
       - "scripts/collect_global_space_archive.py"
+      - "scripts/backfill_global_space_archive.py"
+      - "tests/test_archive_backfill.py"
       - "scripts/validate_global_space_archive.py"
       - "scripts/archive_quality_audit.py"
       - "scripts/backfill_global_space_archive.py"
