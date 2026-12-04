@@ -11,6 +11,10 @@ on:
     paths:
       - ".github/workflows/global-space-data-archive-backup.yml"
       - "scripts/backup_global_space_archive.py"
+      - "scripts/backfill_global_space_archive.py"
+      - "data/global-archive/timeseries/**"
+      - "data/global-archive/latest-status.json"
+      - "data/global-archive/quality/quality-report.json"
 
 permissions:
   contents: write
