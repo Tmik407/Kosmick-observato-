@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.backfill_global_space_archive import (
-    missing_days, normalize_gfz, normalize_noaa, apply_plan, sample_key
+    missing_days, missing_intervals, normalize_gfz, normalize_noaa, apply_plan, sample_key
 )
 
 
@@ -15,6 +15,25 @@ class ArchiveBackfillTests(unittest.TestCase):
             {"time_utc": "2026-12-02T00:01:00Z"},
         ]
         self.assertEqual(missing_days(rows), ["2026-11-29", "2026-11-30", "2026-12-01"])
+
+    def test_detects_gaps_inside_existing_day(self):
+        rows = [
+            {"time_utc": "2026-12-01T00:00:00Z"},
+            {"time_utc": "2026-12-01T00:03:00Z"},
+            {"time_utc": "2026-12-01T00:06:00Z"},
+        ]
+        gaps = missing_intervals(rows, 60)
+        self.assertEqual(len(gaps), 2)
+        self.assertEqual(gaps[0]["start"].isoformat(), "2026-12-01T00:01:00+00:00")
+        self.assertEqual(gaps[0]["end"].isoformat(), "2026-12-01T00:02:00+00:00")
+
+    def test_noaa_nested_object_array_normalization(self):
+        payload = {"metadata": {"provider": "NOAA"},
+                   "data": [{"time_tag": "2026-12-01T00:02:00Z",
+                             "bx_gsm": -1.2, "bz_gsm": 2.4}]}
+        rows = normalize_noaa(payload, "noaa-mag")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["values"]["bx_gsm"], -1.2)
 
     def test_noaa_header_table_normalization(self):
         payload = [
