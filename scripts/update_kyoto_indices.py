@@ -167,7 +167,7 @@ def main():
         "datasets": {},
         "errors": {}
     }
-    for key, dataset in (("ae", "min_ae"), ("asysym", "min_asysym")):
+    for key, dataset in (("ae", "min_ae"), ("asysym", "min_asysym"), ("aeRealtime", "min_ae_realtime")):
         try:
             pack = fetch_dataset(dataset)
             result["datasets"][key] = {k: v for k, v in pack.items() if k != "rows"}
