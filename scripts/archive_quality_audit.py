@@ -118,7 +118,7 @@ def main():
     report = audit_archive(args.root)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_name(args.output.name + ".tmp")
-    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(args.output)
     print(f"Archive quality {report['state']}: {report['archive']['total_samples']} samples, {len(report['sources'])} sources, {len(report['warnings'])} warnings.")
     for warning in report["warnings"]:
