@@ -100,12 +100,14 @@ def normalize_gfz(payload):
         stamp = parse_utc(raw_stamp)
         if stamp is None or value in (None, ""):
             continue
-        row_values = {"Kp": value}
-        if isinstance(statuses, list) and i < len(statuses):
-            row_values["status"] = statuses[i]
-        output.append({"source": "gfz-kp",
-                       "time_utc": stamp.isoformat().replace("+00:00", "Z"),
-                       "values": row_values})
+        time_text = stamp.isoformat().replace("+00:00", "Z")
+        # Match the existing collector's representation: one record per
+        # parallel GFZ field, rather than combining fields into a new shape.
+        output.append({"source": "gfz-kp", "time_utc": time_text,
+                       "values": {"Kp": value}})
+        if isinstance(statuses, list) and i < len(statuses) and statuses[i] not in (None, ""):
+            output.append({"source": "gfz-kp", "time_utc": time_text,
+                           "values": {"status": statuses[i]}})
     return output
 
 
