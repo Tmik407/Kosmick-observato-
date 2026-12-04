@@ -1,0 +1,72 @@
+name: X-5 NASA ACE Level-2 Read-only Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/ace-level2-source-registry
+    paths:
+      - "scripts/validate_ace_hapi.py"
+      - "scripts/ace_historical_dry_run.py"
+      - "scripts/ace_staging_contract.py"
+      - "tests/test_ace_staging_contract.py"
+      - "tests/test_ace_hapi_validation.py"
+      - "tests/test_ace_historical_dry_run.py"
+      - "data/global-archive/ace-level2-sources.json"
+      - ".github/workflows/ace-level2-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/validate_ace_hapi.py"
+      - "scripts/ace_historical_dry_run.py"
+      - "scripts/ace_staging_contract.py"
+      - "tests/test_ace_hapi_validation.py"
+      - "tests/test_ace_historical_dry_run.py"
+      - "tests/test_ace_staging_contract.py"
+      - "data/global-archive/ace-level2-sources.json"
+      - ".github/workflows/ace-level2-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x5-ace-level2-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  read-only-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Python syntax and unit tests
+        run: |
+          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py scripts/ace_staging_contract.py
+          python -m unittest discover -s tests -p 'test_ace_*py'
+
+      - name: Live CDAWeb metadata and sample probe (read-only)
+        id: live_probe
+        shell: bash
+        run: |
+          set +e
+          python scripts/validate_ace_hapi.py
+          result=$?
+          set -e
+          if [ "$result" -eq 2 ]; then
+            echo "ACE_LIVE_PROBE_DEFERRED=true" >> "$GITHUB_ENV"
+            echo "::warning::NASA CDAWeb is temporarily unreachable. Live validation is deferred; no importer preview will run."
+          elif [ "$result" -ne 0 ]; then
+            exit "$result"
+          fi
+
+      - name: Historical ACE importer preview (read-only)
+        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
+        run: python scripts/ace_historical_dry_run.py
+
+      - name: Confirm no archive writes
+        run: |
+          git status --short
+          test -z "$(git status --porcelain -- data/global-archive/timeseries data/global-archive/latest-status.json)"
