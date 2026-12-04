@@ -60,8 +60,25 @@ def cadence_summary(timestamps: list[dt.datetime], nominal: int) -> dict:
         "duplicate_timestamp_count": len(timestamps) - len(set(timestamps)),
         "interval_count": len(intervals),
         "median_interval_seconds": statistics.median(intervals) if intervals else None,
+        "minimum_interval_seconds": min(intervals) if intervals else None,
+        "maximum_interval_seconds": max(intervals) if intervals else None,
+        "gap_count_over_1_5x_nominal": sum(x > nominal * 1.5 for x in intervals),
         "nominal_cadence_seconds": nominal,
         "intervals_over_1_5x_nominal": sum(x > nominal * 1.5 for x in intervals),
+    }
+
+
+def duplicate_summary(records: list[dict]) -> dict:
+    """Count duplicate timestamps and distinguish identical from conflicting values."""
+    grouped = {}
+    for record in records:
+        grouped.setdefault(record["timestamp_utc"], []).append(record["value"])
+    duplicates = [values for values in grouped.values() if len(values) > 1]
+    conflicts = [values for values in duplicates if len(set(values)) > 1]
+    return {
+        "duplicate_timestamp_groups": len(duplicates),
+        "conflicting_duplicate_groups": len(conflicts),
+        "identical_duplicate_groups": len(duplicates) - len(conflicts),
     }
 
 
@@ -156,6 +173,7 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
         "source_id": source_id, "provider": "NASA GSFC SPDF / CDAWeb",
         "dataset_id": dataset_id, "doi": config["doi"], "parameter": parameter,
         "units": params[parameter]["units"], "cadence": cadence_summary(stamps, config["cadence_seconds"]),
+        "duplicates": duplicate_summary(accepted),
         "requested_start_utc": requested_start.isoformat().replace("+00:00", "Z"),
         "requested_end_utc": requested_end.isoformat().replace("+00:00", "Z"),
         "coverage_start_utc": coverage_start.isoformat().replace("+00:00", "Z"),
