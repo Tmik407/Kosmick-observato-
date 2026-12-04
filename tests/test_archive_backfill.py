@@ -26,6 +26,16 @@ class ArchiveBackfillTests(unittest.TestCase):
         self.assertEqual(rows[0]["source"], "noaa-mag")
         self.assertEqual(rows[0]["values"]["bx_gsm"], "1.2")
 
+    def test_noaa_object_array_normalization(self):
+        payload = [
+            {"time_tag": "2026-11-29T00:01:00.000Z", "bx_gsm": 1.2, "by_gsm": -3.4},
+            {"time_tag": "2026-11-29T00:02:00.000Z", "bx_gsm": 1.3, "by_gsm": -3.5},
+        ]
+        rows = normalize_noaa(payload, "noaa-mag")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["time_utc"], "2026-11-29T00:01:00Z")
+        self.assertEqual(rows[0]["values"]["bx_gsm"], 1.2)
+
     def test_gfz_parallel_arrays_normalization(self):
         payload = {
             "datetime": ["2026-11-29T00:00:00Z"],
