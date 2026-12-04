@@ -82,21 +82,50 @@ def persist(rows):
         by_day.setdefault(row["time_utc"][:10], []).append(row)
     added = 0
     for day, incoming in by_day.items():
-        path = ARCHIVE / f"{day}.json"
-        existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-        if not isinstance(existing, list):
-            raise ValueError(f"Existing daily archive is not a JSON list: {path}")
-        known = {(r.get("source"), r.get("time_utc")) for r in existing if isinstance(r, dict)}
+        day_files = sorted(
+            (p for p in ARCHIVE.glob(f"{day}*.json") if p.name != "index.json"),
+            key=lambda p: (0 if p.name == f"{day}.json" else 1, p.name),
+        )
+        target = day_files[-1] if day_files else ARCHIVE / f"{day}.json"
+        target_rows = []
+        known = set()
+        for existing_path in day_files:
+            try:
+                existing = json.loads(existing_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError(f"Cannot merge existing archive file {existing_path}: {exc}") from exc
+            if not isinstance(existing, list):
+                raise ValueError(f"Existing daily archive is not a JSON list: {existing_path}")
+            if existing_path == target:
+                target_rows = existing
+            for old in existing:
+                if isinstance(old, dict):
+                    # Preserve different Kyoto processing-level revisions, but
+                    # do not duplicate an identical source/timestamp/value tuple.
+                    known.add((
+                        old.get("source"), old.get("time_utc"),
+                        json.dumps(old.get("values", {}), sort_keys=True),
+                    ))
+        changed = False
         for row in incoming:
-            key = (row["source"], row["time_utc"])
+            key = (
+                row["source"], row["time_utc"],
+                json.dumps(row.get("values", {}), sort_keys=True),
+            )
             if key not in known:
-                existing.append(row)
+                target_rows.append(row)
                 known.add(key)
                 added += 1
-        existing.sort(key=lambda r: (r.get("time_utc", ""), r.get("source", "")))
-        path.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                changed = True
+        if changed:
+            target_rows.sort(key=lambda r: (r.get("time_utc", ""), r.get("source", "")))
+            temporary = target.with_name(target.name + ".tmp")
+            temporary.write_text(
+                json.dumps(target_rows, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(target)
     return added
-
 
 def rebuild_index():
     grouped = {}
@@ -130,7 +159,10 @@ def rebuild_index():
                 "updated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "days": days, "total_days": len(days),
                 "total_samples": sum(item["samples"] for item in days)}
-    (ARCHIVE / "index.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    index_path = ARCHIVE / "index.json"
+    temporary = index_path.with_name(index_path.name + ".tmp")
+    temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(index_path)
     return manifest
 
 
@@ -177,8 +209,26 @@ def main():
         "archive_samples": index["total_samples"],
         "quality_note": "Best Available hourly Dst; each record retains versionCode and processing_level because quicklook/provisional/final revisions can coexist."
     }
+    # Kyoto runs after the main collector and adds Dst observations to the
+    # shared archive. Synchronize the main status snapshot with the rebuilt
+    # index so the public archive never reports stale totals.
+    latest_status_path = ROOT / "latest-status.json"
+    latest_status = json.loads(latest_status_path.read_text(encoding="utf-8"))
+    archive_status = latest_status.setdefault("timeseries_archive", {})
+    archive_status["total_days"] = index["total_days"]
+    archive_status["total_samples"] = index["total_samples"]
+    archive_status["index_updated_at_utc"] = index["updated_at_utc"]
+    temporary_latest = latest_status_path.with_name(latest_status_path.name + ".tmp")
+    temporary_latest.write_text(
+        json.dumps(latest_status, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary_latest.replace(latest_status_path)
+
     STATUS.parent.mkdir(parents=True, exist_ok=True)
-    STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary_status = STATUS.with_name(STATUS.name + ".tmp")
+    temporary_status.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary_status.replace(STATUS)
     print(json.dumps(status, ensure_ascii=False))
 
 
