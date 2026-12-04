@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "generated_at_utc": "2026-12-04T10:57:18.645810Z",
+  "generated_at_utc": "2026-12-04T10:58:41.361249Z",
   "source": {
     "institution": "World Data Center for Geomagnetism, Kyoto University",
     "dataset_id": "hour_dst",
@@ -11,11 +11,11 @@
   },
   "coverage": {
     "archive_days": 47,
-    "archive_samples": 59745,
+    "archive_samples": 59755,
     "dst_samples": 1094,
     "dst_first_utc": "2026-10-19T21:00:00Z",
     "dst_last_utc": "2026-12-04T10:00:00Z",
-    "dst_status_updated": "2026-12-04T10:57:11.470829Z"
+    "dst_status_updated": "2026-12-04T10:58:37.566794Z"
   },
   "methodology": {
     "storm_threshold_dst_nt": -50,
@@ -57,7 +57,7 @@
   "aligned_correlations": {
     "dst_vs_imf_bz_hourly_mean": {
       "n": 133,
-      "pearson_r": 0.4634,
+      "pearson_r": 0.4635,
       "spearman_rho": 0.4377
     },
     "dst_vs_solar_wind_hourly_mean": {
@@ -2755,7 +2755,7 @@
     {
       "time_utc": "2026-12-04T10:00:00Z",
       "dst_nt": 0.0,
-      "imf_bz_gsm_hourly_mean_nt": 5.564601226993865,
+      "imf_bz_gsm_hourly_mean_nt": 5.486706586826347,
       "solar_wind_speed_hourly_mean_km_s": 573.0394339622642,
       "kp_nearest": 2.333,
       "kp_offset_minutes": -60
@@ -7664,9 +7664,9 @@
     "dataset_title": "Dst Index (Best Available, 1-hour)",
     "endpoint": "https://wdc.kugi.kyoto-u.ac.jp/hapi/data",
     "doi": "10.17593/14515-74000",
-    "checked_at_utc": "2026-12-04T10:57:11.470829Z",
-    "requested_from_utc": "2026-10-20T10:57:11.470829Z",
-    "requested_to_utc": "2026-12-04T10:57:11.470829Z",
+    "checked_at_utc": "2026-12-04T10:58:37.566794Z",
+    "requested_from_utc": "2026-10-20T10:58:37.566794Z",
+    "requested_to_utc": "2026-12-04T10:58:37.566794Z",
     "http_status": 200,
     "records_received": 1080,
     "records_added": 0,
@@ -7680,7 +7680,7 @@
       "2": "final"
     },
     "archive_days": 47,
-    "archive_samples": 36958,
+    "archive_samples": 59755,
     "quality_note": "Best Available hourly Dst; each record retains versionCode and processing_level because quicklook/provisional/final revisions can coexist."
   }
 }

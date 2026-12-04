@@ -135163,6 +135163,30 @@
     }
   },
   {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:53:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 2.9104056942230727e-09,
+      "observed_flux": 7.491167686168865e-09,
+      "electron_correction": 4.580762436035002e-09,
+      "electron_contaminaton": true,
+      "energy": "0.05-0.4nm"
+    }
+  },
+  {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:53:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 5.966613798591425e-07,
+      "observed_flux": 5.990804652356019e-07,
+      "electron_correction": 2.419057620883791e-09,
+      "electron_contaminaton": false,
+      "energy": "0.1-0.8nm"
+    }
+  },
+  {
     "source": "noaa-mag",
     "time_utc": "2026-12-04T10:53:00Z",
     "values": {
@@ -135316,6 +135340,30 @@
     }
   },
   {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:54:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 2.8422362241542487e-09,
+      "observed_flux": 7.2336163725594815e-09,
+      "electron_correction": 4.391380148405233e-09,
+      "electron_contaminaton": true,
+      "energy": "0.05-0.4nm"
+    }
+  },
+  {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:54:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 5.915942438150523e-07,
+      "observed_flux": 5.93833931361587e-07,
+      "electron_correction": 2.2396544618885628e-09,
+      "electron_contaminaton": false,
+      "energy": "0.1-0.8nm"
+    }
+  },
+  {
     "source": "noaa-mag",
     "time_utc": "2026-12-04T10:54:00Z",
     "values": {
@@ -135402,6 +135450,138 @@
       "max_range_flag": 0,
       "max_sample_count_flag": 0,
       "max_telemetry_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-04T10:54:01Z",
+    "values": {
+      "active": false,
+      "source": "IMAP",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 7.38,
+      "bx_gse": 0.94,
+      "by_gse": -7.06,
+      "bz_gse": 1.96,
+      "theta_gse": 15.41,
+      "phi_gse": 277.54,
+      "bx_gsm": 0.94,
+      "by_gsm": -6.15,
+      "bz_gsm": 3.97,
+      "theta_gsm": 32.56,
+      "phi_gsm": 278.64,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:55:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 3.877327348078552e-09,
+      "observed_flux": 8.086771252635572e-09,
+      "electron_correction": 4.20944390455702e-09,
+      "electron_contaminaton": true,
+      "energy": "0.05-0.4nm"
+    }
+  },
+  {
+    "source": "goes-xray",
+    "time_utc": "2026-12-04T10:55:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 5.898364747736196e-07,
+      "observed_flux": 5.916381837778317e-07,
+      "electron_correction": 1.8016749203653148e-09,
+      "electron_contaminaton": false,
+      "energy": "0.1-0.8nm"
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-04T10:55:00Z",
+    "values": {
+      "active": false,
+      "source": "ACE",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 8.07,
+      "bx_gse": 0.39,
+      "by_gse": -8.05,
+      "bz_gse": -0.43,
+      "theta_gse": -3.08,
+      "phi_gse": 272.74,
+      "bx_gsm": 0.33,
+      "by_gsm": -7.78,
+      "bz_gsm": 2.12,
+      "theta_gsm": 15.19,
+      "phi_gsm": 272.45,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-04T10:55:00Z",
+    "values": {
+      "active": true,
+      "source": "SOLAR1",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 7.8,
+      "bx_gse": -0.54,
+      "by_gse": -7.63,
+      "bz_gse": -0.43,
+      "theta_gse": -3.09,
+      "phi_gse": 266.08,
+      "bx_gsm": -0.54,
+      "by_gsm": -7.41,
+      "bz_gsm": 1.87,
+      "theta_gsm": 14.14,
+      "phi_gsm": 266.14,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-04T10:56:00Z",
+    "values": {
+      "active": false,
+      "source": "ACE",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 7.7,
+      "bx_gse": -0.24,
+      "by_gse": -7.61,
+      "bz_gse": -1.15,
+      "theta_gse": -8.59,
+      "phi_gse": 268.2,
+      "bx_gsm": -0.29,
+      "by_gsm": -7.58,
+      "bz_gsm": 1.29,
+      "theta_gsm": 9.67,
+      "phi_gsm": 267.81,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
       "overall_quality": 0
     }
   }
