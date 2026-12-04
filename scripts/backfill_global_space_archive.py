@@ -66,8 +66,14 @@ def normalize_noaa(payload, source):
     for row in payload[1:]:
         if not isinstance(row, list) or time_i >= len(row):
             continue
-        stamp = parse_utc(row[time_i])
-        if stamp is None:
+        raw_stamp = str(row[time_i])
+        try:
+            stamp = dt.datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                # NOAA NCEI daily RTSW files publish UTC timestamps without an offset.
+                stamp = stamp.replace(tzinfo=UTC)
+            stamp = stamp.astimezone(UTC)
+        except ValueError:
             continue
         values = {headers[i]: row[i] for i in range(min(len(headers), len(row)))
                   if i != time_i and isinstance(row[i], (str, int, float, bool))}
