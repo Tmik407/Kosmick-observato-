@@ -7,7 +7,9 @@ on:
       - feature/ace-level2-source-registry
     paths:
       - "scripts/validate_ace_hapi.py"
+      - "scripts/ace_historical_dry_run.py"
       - "tests/test_ace_hapi_validation.py"
+      - "tests/test_ace_historical_dry_run.py"
       - "data/global-archive/ace-level2-sources.json"
       - ".github/workflows/ace-level2-validation.yml"
   pull_request:
@@ -36,11 +38,14 @@ jobs:
 
       - name: Python syntax and unit tests
         run: |
-          python -m py_compile scripts/validate_ace_hapi.py
-          python -m unittest discover -s tests -p 'test_ace_hapi_validation.py'
+          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py
+          python -m unittest discover -s tests -p 'test_ace_*py'
 
       - name: Live CDAWeb metadata and sample probe (read-only)
         run: python scripts/validate_ace_hapi.py
+
+      - name: Historical ACE importer preview (read-only)
+        run: python scripts/ace_historical_dry_run.py
 
       - name: Confirm no archive writes
         run: |
