@@ -1,6 +1,11 @@
 name: Test globální atmosféry X-5 · NOAA GFS
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'global-atmosphere-x5.html'
+      - '.github/workflows/gfs-global-atmosphere-test.yml'
   pull_request:
     paths:
       - 'global-atmosphere-x5.html'
@@ -52,4 +57,46 @@ jobs:
                   key = f"{v}_{p}hPa"
                   assert key in h and h[key] and h[key][0] is not None, f"Chybí {key}"
           print("GFS OK:", h["time"][0], "UTC; 5 hladin × 5 veličin.")
+          PY
+
+      - name: Ověřit globální teplotní pole · 84 bodů × 5 hladin
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
+            'https://api.open-meteo.com/v1/gfs?latitude=-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60,-60,-40,-20,0,20,40,60&longitude=-180,-180,-180,-180,-180,-180,-180,-150,-150,-150,-150,-150,-150,-120,-120,-120,-120,-120,-120,-120,-90,-90,-90,-90,-90,-90,-90,-60,-60,-60,-60,-60,-60,-60,-30,-30,-30,-30,-30,-30,-30,0,0,0,0,0,0,0,30,30,30,30,30,30,30,60,60,60,60,60,60,60,90,90,90,90,90,90,90,120,120,120,120,120,120,120,150,150,150,150,150,150,150&hourly=temperature_850hPa,temperature_500hPa,temperature_200hPa,temperature_50hPa,temperature_10hPa&forecast_days=1&timezone=UTC' \
+            -o /tmp/x5-gfs-temperature-grid.json
+          python - <<'PY'
+          import json
+          payload = json.load(open("/tmp/x5-gfs-temperature-grid.json", encoding="utf-8"))
+          locations = payload if isinstance(payload, list) else [payload]
+          assert len(locations) == 84, f"GFS vrátil {len(locations)} míst, očekáváno 84"
+          levels = (850, 500, 200, 50, 10)
+          valid_time = None
+          for i, location in enumerate(locations):
+              hourly = location.get("hourly", {})
+              assert hourly.get("time"), f"Bod {i}: chybí časová osa"
+              valid_time = valid_time or hourly["time"][0]
+              for level in levels:
+                  key = f"temperature_{level}hPa"
+                  values = hourly.get(key)
+                  assert values and values[0] is not None, f"Bod {i}: chybí {key}"
+          print(f"Globální teplotní pole GFS OK: 84 bodů × 5 hladin = 420 vzorků; {valid_time} UTC.")
+          PY
+      - name: Ověřit mobilní rozhraní a ovládání teplotní vrstvy
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("global-atmosphere-x5.html").read_text(encoding="utf-8")
+          checks = {
+              "viewport pro mobil": 'name="viewport"' in source,
+              "mobilní breakpoint": bool(re.search(r"@media\s*\(max-width:\s*560px\)", source)),
+              "výběr tlakové hladiny": 'id="x5GfsTempLevel"' in source,
+              "přepínač teplotní vrstvy": 'id="x5GfsTempToggle"' in source,
+              "stav načítání": 'id="x5GfsTempStatus"' in source,
+              "přizpůsobitelné ovládací prvky": "flex-wrap:wrap" in source,
+          }
+          for label, ok in checks.items():
+              print(("OK" if ok else "CHYBÍ") + ": " + label)
+          assert all(checks.values()), "Mobilní rozhraní nebo ovládání teplotní vrstvy není kompletní"
           PY
