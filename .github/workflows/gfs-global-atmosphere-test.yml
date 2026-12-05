@@ -119,6 +119,8 @@ jobs:
               "detail vybrané stanice": 'id="x5MetarSelected"' in source,
               "načítání statického METAR JSON": "data/metar-observations.json" in source,
               "vykreslení měřených bodů": "x5MetarHitTargets" in source,
+              "mapování metrik globálního porovnání": all(token in source for token in ["key:'speed'", "key:'temperature'", "key:'humidity'", "key:'height'", "key:'direction'"]),
+              "vykreslení tabulky z normalizovaných profilů": "fmt(row[metric.key],metric.digits)" in source,
               "přizpůsobitelné ovládací prvky": "flex-wrap:wrap" in source,
           }
           for label, ok in checks.items():
