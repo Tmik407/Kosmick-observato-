@@ -71,4 +71,5 @@ const consistent=sampleSum===Number(idx.total_samples);
 document.getElementById('archiveNote').innerHTML=(consistent?'<span class="good"><b>Strukturální součet souhlasí:</b></span> ':'<span class="bad"><b>Nesoulad součtu:</b></span> ')+fmt(sampleSum)+' vzorků v denních položkách oproti '+fmt(idx.total_samples)+' v souhrnu. Toto je kontrola konzistence indexu v prohlížeči, nikoli náhrada CI kontroly unikátnosti vzorků.';
 }catch(e){document.getElementById('summaryNote').innerHTML='<span class="bad"><b>Chyba načtení:</b> '+esc(e.message)+'</span>';document.getElementById('sources').textContent='Data se nepodařilo načíst.';}finally{document.getElementById('refresh').disabled=false;}}
 document.getElementById('refresh').addEventListener('click',load);load();
-</script></body></html>
+</script><footer class="x5-copyright-notice" style="margin:24px auto 16px;padding:12px 16px;max-width:1200px;border-top:1px solid #cbd5e1;color:#526273;font:13px/1.5 Arial,sans-serif;text-align:center">© 2026 <strong>Autor projektu – Kosmická observatoř X-5</strong>. Všechna práva vyhrazena k originálním částem tohoto projektu. Externí data, knihovny a materiály třetích stran podléhají vlastním licenčním podmínkám. <a href="./COPYRIGHT.md" style="color:#176b91">Autorská práva a pravidla používání</a>.</footer>
+</body></html>
