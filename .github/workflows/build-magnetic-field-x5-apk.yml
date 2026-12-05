@@ -2,6 +2,10 @@ name: Build MAGNETIC FIELD X-5 Android test APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-magnetic-field-x5-apk.yml"
 
 permissions:
   contents: read
