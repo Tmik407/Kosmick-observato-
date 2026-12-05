@@ -40,6 +40,18 @@
    <span class="small" style="display:block;margin-left:29px">Zobrazí větrné vektory všech tlakových hladin najednou.</span>
   </div>
   <span id="x5GfsWindStatus" class="small" role="status" aria-live="polite">Načítám globální vzorky větru…</span>
+  <div style="flex:1 0 100%;margin-top:8px;padding:10px 12px;border:1px solid #d5a5a0;border-radius:9px;background:#fff5f2">
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label for="x5GfsTempLevel" style="font-weight:700;color:#7e382e">🌡 Teplotní pole NOAA GFS:</label>
+    <select id="x5GfsTempLevel" style="padding:8px;border:1px solid #d6aaa2;border-radius:8px;background:#fff;color:#743b32;font-weight:700">
+     <option value="850">850 hPa · nižší troposféra</option><option value="500">500 hPa · střední troposféra</option><option value="200">200 hPa · horní troposféra</option><option value="50">50 hPa · stratosféra</option><option value="10">10 hPa · vyšší stratosféra</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:7px;min-height:38px"><input id="x5GfsTempToggle" type="checkbox" checked> Zobrazit teplotní mapu na glóbu</label>
+   </div>
+   <div id="x5GfsTempStatus" class="small" role="status" aria-live="polite" style="margin-top:6px">Načítám globální teplotní pole…</div>
+   <div class="small" style="margin-top:5px">Legenda teploty: <span style="color:#2456c8;font-weight:700">modrá · velmi chladno</span> → <span style="color:#20a9c5;font-weight:700">tyrkysová</span> → <span style="color:#45a65c;font-weight:700">zelená</span> → <span style="color:#e4b43c;font-weight:700">žlutá</span> → <span style="color:#e87932;font-weight:700">oranžová</span> → <span style="color:#bd3038;font-weight:700">červená · teplo</span></div>
+   <div class="small">Teploty jsou modelové hodnoty GFS v °C z globální sítě vzorkovacích bodů; barevné plochy jsou prostorová vizualizace mezi body, nikoli družicové měření.</div>
+  </div>
   <span class="small">Legenda: modrá &lt;10 · zelená 10–25 · žlutá 25–40 · oranžová ≥40 m/s</span>
  </div>
  <div class="metrics">
@@ -399,6 +411,30 @@
   }else if(!window.x5NaturalEarthLand){
    $('x5AtmosphereStatus').textContent='Čekám na geografická data Natural Earth…';
   }
+
+  // NOAA GFS temperature field: interpolated color patches from a regular global sample grid.
+  if(window.x5GfsTempEnabled && window.x5GfsTempLayers && window.x5GfsTempLayers[window.x5GfsTempLevel||'850']){
+   const samples=window.x5GfsTempLayers[window.x5GfsTempLevel||'850'];
+   const stops=[[-85,[36,72,190]],[-55,[38,139,220]],[-30,[32,181,194]],[-10,[65,174,103]],[10,[224,190,57]],[25,[232,119,48]],[40,[183,43,52]]];
+   const colorFor=value=>{
+    const v=Math.max(-85,Math.min(40,value));let i=0;
+    while(i<stops.length-2&&v>stops[i+1][0])i++;
+    const a=stops[i],b=stops[i+1],t=(v-a[0])/(b[0]-a[0]);
+    return a[1].map((c,j)=>Math.round(c+(b[1][j]-c)*t));
+   };
+   ctx.save();spherePath(R);ctx.clip();
+   samples.forEach(sample=>{
+    const temp=Number(sample.temperature);if(!Number.isFinite(temp))return;
+    const p=project(sample.lat,sample.lon);if(p.z<=-.18)return;
+    const rgb=colorFor(temp),radius=R*.34;
+    const gradient=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+    gradient.addColorStop(0,'rgba('+rgb.join(',')+',.82)');
+    gradient.addColorStop(.58,'rgba('+rgb.join(',')+',.60)');
+    gradient.addColorStop(1,'rgba('+rgb.join(',')+',0)');
+    ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();
+   });
+   ctx.restore();
+  }
   // Animated atmospheric flow ribbons, colored by altitude layer.
   particles.forEach(p=>{
    const layer=layers[p.layer];if(!active.includes(layer))return;
@@ -525,6 +561,71 @@
  window.x5GfsCompareAll=compare.checked;
  window.x5GfsWindLevel=level.value;
  loadWind();
+})();
+</script>
+
+<script>
+(function(){
+ const status=document.getElementById('x5GfsTempStatus');
+ const level=document.getElementById('x5GfsTempLevel');
+ const toggle=document.getElementById('x5GfsTempToggle');
+ if(!status||!level||!toggle)return;
+ const points=[];
+ for(let lat=-60;lat<=60;lat+=20)for(let lon=-180;lon<180;lon+=30)points.push({lat,lon});
+ const pressures=['850','500','200','50','10'];
+ let requestId=0;
+ function update(){
+  window.x5GfsTempLevel=level.value;
+  window.x5GfsTempEnabled=toggle.checked;
+  const rows=window.x5GfsTempLayers?.[level.value]||[];
+  const values=rows.map(x=>x.temperature).filter(Number.isFinite);
+  if(values.length){
+   const min=Math.min(...values),max=Math.max(...values);
+   status.textContent='GFS '+level.value+' hPa · '+values.length+'/'+points.length+' globálních bodů · rozsah '+min.toFixed(1)+' až '+max.toFixed(1)+' °C · platnost '+String(window.x5GfsTempValidTime||'—').replace('T',' ')+' UTC';
+  }
+  window.dispatchEvent(new Event('x5gfswindupdated'));
+ }
+ async function load(){
+  const id=++requestId;
+  status.textContent='Načítám teploty pro 84 globálních bodů a 5 tlakových hladin…';
+  try{
+   const variables=pressures.map(p=>'temperature_'+p+'hPa');
+   const url=new URL('https://api.open-meteo.com/v1/gfs');
+   url.search=new URLSearchParams({
+    latitude:points.map(p=>p.lat).join(','),
+    longitude:points.map(p=>p.lon).join(','),
+    hourly:variables.join(','),forecast_days:'1',timezone:'UTC'
+   }).toString();
+   const response=await fetch(url.toString(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const payload=await response.json(),locations=Array.isArray(payload)?payload:[payload];
+   if(locations.length!==points.length)throw new Error('GFS vrátil '+locations.length+' místo '+points.length+' bodů');
+   const layers=Object.fromEntries(pressures.map(p=>[p,[]]));
+   locations.forEach((item,index)=>{
+    const h=item.hourly||{};
+    pressures.forEach(p=>{
+     const values=h['temperature_'+p+'hPa'];
+     if(Array.isArray(values)&&Number.isFinite(Number(values[0])))layers[p].push({...points[index],temperature:Number(values[0])});
+    });
+   });
+   if(id!==requestId)return;
+   const missing=pressures.filter(p=>layers[p].length!==points.length);
+   if(missing.length)throw new Error('Neúplná data pro hladiny '+missing.join(', ')+' hPa');
+   window.x5GfsTempLayers=layers;
+   window.x5GfsTempValidTime=locations[0]?.hourly?.time?.[0]||'—';
+   update();
+   status.textContent='Teplotní pole načteno ✓ · '+points.length*pressures.length+'/'+(points.length*pressures.length)+' vzorků · platnost '+String(window.x5GfsTempValidTime).replace('T',' ')+' UTC';
+  }catch(error){
+   if(id!==requestId)return;
+   window.x5GfsTempLayers=null;
+   status.textContent='Teplotní pole GFS není dostupné: '+error.message+' · ostatní části modelu zůstávají funkční.';
+  }
+ }
+ level.addEventListener('change',update);
+ toggle.addEventListener('change',update);
+ window.x5GfsTempLevel=level.value;
+ window.x5GfsTempEnabled=toggle.checked;
+ load();
 })();
 </script>
 </body></html>
