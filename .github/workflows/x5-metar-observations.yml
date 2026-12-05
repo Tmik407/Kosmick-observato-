@@ -99,4 +99,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/metar-observations.json
           git commit -m "Update real METAR temperature observations"
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push; then
+              exit 0
+            fi
+            echo "Push collision; retrying after fetching main (attempt $attempt)."
+            sleep 3
+          done
+          echo "Unable to publish METAR observations after five retries."
+          exit 1
