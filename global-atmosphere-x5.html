@@ -49,6 +49,17 @@
     <label style="display:flex;align-items:center;gap:7px;min-height:38px"><input id="x5GfsTempToggle" type="checkbox" checked> Zobrazit teplotní mapu na glóbu</label>
    </div>
    <div id="x5GfsTempStatus" class="small" role="status" aria-live="polite" style="margin-top:6px">Načítám globální teplotní pole…</div>
+   <div id="x5GfsTempTimeline" style="margin-top:10px;padding:10px 12px;border:1px solid #e2c2bd;border-radius:9px;background:#fffaf8">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+     <button id="x5GfsTempPlay" type="button" style="padding:8px 12px;border:1px solid #c98e83;border-radius:8px;background:#fff;color:#743b32;font-weight:700;cursor:pointer" disabled>▶ Přehrát teplotní vývoj</button>
+     <button id="x5GfsTempStepBack" type="button" aria-label="Předchozí hodina" style="padding:8px 11px;border:1px solid #d6aaa2;border-radius:8px;background:#fff;color:#743b32;cursor:pointer" disabled>− 1 h</button>
+     <button id="x5GfsTempStepForward" type="button" aria-label="Následující hodina" style="padding:8px 11px;border:1px solid #d6aaa2;border-radius:8px;background:#fff;color:#743b32;cursor:pointer" disabled>+ 1 h</button>
+     <strong id="x5GfsTempTimeLabel" style="color:#743b32">Čekám na předpověď…</strong>
+    </div>
+    <label for="x5GfsTempTime" class="small" style="display:block;margin-top:8px">Čas předpovědi (UTC)</label>
+    <input id="x5GfsTempTime" type="range" min="0" max="0" value="0" step="1" style="width:100%;accent-color:#b65b4d" disabled>
+    <div class="small">Hodinový průběh modelové předpovědi GFS. Posuvníkem vyber čas, tlačítkem spusť nebo pozastav animaci.</div>
+   </div>
    <div class="small" style="margin-top:5px">Legenda teploty: <span style="color:#2456c8;font-weight:700">modrá · velmi chladno</span> → <span style="color:#20a9c5;font-weight:700">tyrkysová</span> → <span style="color:#45a65c;font-weight:700">zelená</span> → <span style="color:#e4b43c;font-weight:700">žlutá</span> → <span style="color:#e87932;font-weight:700">oranžová</span> → <span style="color:#bd3038;font-weight:700">červená · teplo</span></div>
    <div class="small">Teploty jsou modelové hodnoty GFS v °C z globální sítě vzorkovacích bodů; barevné plochy jsou prostorová vizualizace mezi body, nikoli družicové měření.</div>
   </div>
@@ -569,60 +580,107 @@
  const status=document.getElementById('x5GfsTempStatus');
  const level=document.getElementById('x5GfsTempLevel');
  const toggle=document.getElementById('x5GfsTempToggle');
- if(!status||!level||!toggle)return;
+ const slider=document.getElementById('x5GfsTempTime');
+ const play=document.getElementById('x5GfsTempPlay');
+ const back=document.getElementById('x5GfsTempStepBack');
+ const forward=document.getElementById('x5GfsTempStepForward');
+ const timeLabel=document.getElementById('x5GfsTempTimeLabel');
+ if(!status||!level||!toggle||!slider||!play||!back||!forward||!timeLabel)return;
  const points=[];
  for(let lat=-60;lat<=60;lat+=20)for(let lon=-180;lon<180;lon+=30)points.push({lat,lon});
  const pressures=['850','500','200','50','10'];
- let requestId=0;
+ let requestId=0,forecastTimes=[],forecastData=null,currentIndex=0,timer=null;
+ function stop(){
+  if(timer){clearInterval(timer);timer=null;}
+  play.textContent='▶ Přehrát teplotní vývoj';
+  play.setAttribute('aria-pressed','false');
+ }
+ function formatTime(value){
+  if(!value)return'—';
+  return value.replace('T',' ')+' UTC';
+ }
+ function renderIndex(index){
+  if(!forecastTimes.length||!forecastData)return;
+  currentIndex=Math.max(0,Math.min(forecastTimes.length-1,index));
+  slider.value=String(currentIndex);
+  const validTime=forecastTimes[currentIndex];
+  const layers=Object.fromEntries(pressures.map(p=>[p,forecastData[p][currentIndex]]));
+  window.x5GfsTempLayers=layers;
+  window.x5GfsTempValidTime=validTime;
+  window.x5GfsTempLevel=level.value;
+  window.x5GfsTempEnabled=toggle.checked;
+  const rows=layers[level.value]||[];
+  const values=rows.map(x=>x.temperature).filter(Number.isFinite);
+  const min=values.length?Math.min(...values):NaN,max=values.length?Math.max(...values):NaN;
+  timeLabel.textContent=formatTime(validTime);
+  status.textContent='Teplotní pole načteno ✓ · '+(points.length*pressures.length)+'/'+(points.length*pressures.length)+' vzorků · '+(currentIndex+1)+'/'+forecastTimes.length+' hodin · '+level.value+' hPa'+(values.length?' · '+min.toFixed(1)+' až '+max.toFixed(1)+' °C':'');
+  window.dispatchEvent(new Event('x5gfswindupdated'));
+ }
  function update(){
   window.x5GfsTempLevel=level.value;
   window.x5GfsTempEnabled=toggle.checked;
-  const rows=window.x5GfsTempLayers?.[level.value]||[];
-  const values=rows.map(x=>x.temperature).filter(Number.isFinite);
-  if(values.length){
-   const min=Math.min(...values),max=Math.max(...values);
-   status.textContent='GFS '+level.value+' hPa · '+values.length+'/'+points.length+' globálních bodů · rozsah '+min.toFixed(1)+' až '+max.toFixed(1)+' °C · platnost '+String(window.x5GfsTempValidTime||'—').replace('T',' ')+' UTC';
-  }
-  window.dispatchEvent(new Event('x5gfswindupdated'));
+  if(forecastTimes.length)renderIndex(currentIndex);
+ }
+ function start(){
+  if(!forecastTimes.length)return;
+  if(currentIndex>=forecastTimes.length-1)renderIndex(0);
+  if(timer)return;
+  play.textContent='Ⅱ Pozastavit animaci';
+  play.setAttribute('aria-pressed','true');
+  timer=setInterval(()=>{
+   if(currentIndex>=forecastTimes.length-1){stop();return;}
+   renderIndex(currentIndex+1);
+  },900);
  }
  async function load(){
   const id=++requestId;
-  status.textContent='Načítám teploty pro 84 globálních bodů a 5 tlakových hladin…';
+  status.textContent='Načítám hodinovou předpověď teplot pro 84 bodů a 5 tlakových hladin…';
   try{
    const variables=pressures.map(p=>'temperature_'+p+'hPa');
    const url=new URL('https://api.open-meteo.com/v1/gfs');
    url.search=new URLSearchParams({
     latitude:points.map(p=>p.lat).join(','),
     longitude:points.map(p=>p.lon).join(','),
-    hourly:variables.join(','),forecast_days:'1',timezone:'UTC'
+    hourly:variables.join(','),forecast_days:'2',timezone:'UTC'
    }).toString();
    const response=await fetch(url.toString(),{cache:'no-store'});
    if(!response.ok)throw new Error('HTTP '+response.status);
    const payload=await response.json(),locations=Array.isArray(payload)?payload:[payload];
-   if(locations.length!==points.length)throw new Error('GFS vrátil '+locations.length+' místo '+points.length+' bodů');
-   const layers=Object.fromEntries(pressures.map(p=>[p,[]]));
+   if(locations.length!==points.length)throw new Error('GFS vrátil '+locations.length+' místo '+points.length+' očekávaných bodů');
+   const times=locations[0]?.hourly?.time||[];
+   if(!times.length)throw new Error('GFS nevrátil hodinovou časovou osu');
+   const data=Object.fromEntries(pressures.map(p=>[p,Array.from({length:times.length},()=>[])]));
    locations.forEach((item,index)=>{
     const h=item.hourly||{};
     pressures.forEach(p=>{
      const values=h['temperature_'+p+'hPa'];
-     if(Array.isArray(values)&&Number.isFinite(Number(values[0])))layers[p].push({...points[index],temperature:Number(values[0])});
+     if(!Array.isArray(values))return;
+     times.forEach((timeIndex,t)=>{
+      const value=Number(values[t]);
+      if(Number.isFinite(value))data[p][t].push({...points[index],temperature:value});
+     });
     });
    });
    if(id!==requestId)return;
-   const missing=pressures.filter(p=>layers[p].length!==points.length);
-   if(missing.length)throw new Error('Neúplná data pro hladiny '+missing.join(', ')+' hPa');
-   window.x5GfsTempLayers=layers;
-   window.x5GfsTempValidTime=locations[0]?.hourly?.time?.[0]||'—';
-   update();
-   status.textContent='Teplotní pole načteno ✓ · '+points.length*pressures.length+'/'+(points.length*pressures.length)+' vzorků · platnost '+String(window.x5GfsTempValidTime).replace('T',' ')+' UTC';
+   const missing=pressures.filter(p=>data[p].some(rows=>rows.length!==points.length));
+   if(missing.length)throw new Error('Neúplná hodinová data pro hladiny '+missing.join(', ')+' hPa');
+   forecastTimes=times;forecastData=data;
+   slider.min='0';slider.max=String(times.length-1);slider.value='0';slider.disabled=false;
+   play.disabled=back.disabled=forward.disabled=false;
+   renderIndex(0);
   }catch(error){
    if(id!==requestId)return;
-   window.x5GfsTempLayers=null;
-   status.textContent='Teplotní pole GFS není dostupné: '+error.message+' · ostatní části modelu zůstávají funkční.';
+   stop();forecastData=null;window.x5GfsTempLayers=null;
+   status.textContent='Hodinová předpověď teplot GFS není dostupná: '+error.message+' · ostatní části modelu zůstávají funkční.';
   }
  }
  level.addEventListener('change',update);
  toggle.addEventListener('change',update);
+ slider.addEventListener('input',()=>{stop();renderIndex(Number(slider.value));});
+ play.addEventListener('click',()=>timer?stop():start());
+ back.addEventListener('click',()=>{stop();renderIndex(currentIndex-1);});
+ forward.addEventListener('click',()=>{stop();renderIndex(currentIndex+1);});
+ window.addEventListener('beforeunload',stop);
  window.x5GfsTempLevel=level.value;
  window.x5GfsTempEnabled=toggle.checked;
  load();
