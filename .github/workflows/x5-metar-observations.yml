@@ -1,0 +1,102 @@
+name: X-5 real METAR temperature observations
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/x5-metar-observations.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x5-metar-observations
+  cancel-in-progress: false
+
+jobs:
+  update-observations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download and prepare latest worldwide METAR observations
+        run: |
+          python - <<'PY'
+          import csv, datetime as dt, gzip, io, json, os, urllib.request, xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          url = "https://aviationweather.gov/data/cache/metars.cache.xml.gz"
+          request = urllib.request.Request(url, headers={"User-Agent": "KosmickaObservatorX5/1.0 contact: public-data-dashboard"})
+          with urllib.request.urlopen(request, timeout=90) as response:
+              compressed = response.read()
+          root = ET.fromstring(gzip.decompress(compressed))
+          now = dt.datetime.now(dt.timezone.utc)
+          latest = {}
+          def value(node, name):
+              item = node.find(name)
+              return item.text.strip() if item is not None and item.text else None
+
+          for item in root.findall(".//METAR"):
+              station = value(item, "station_id")
+              when = value(item, "observation_time")
+              lat, lon, temp = value(item, "latitude"), value(item, "longitude"), value(item, "temp_c")
+              if not all((station, when, lat, lon, temp)):
+                  continue
+              try:
+                  observed = dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
+                  latitude, longitude, temperature = float(lat), float(lon), float(temp)
+              except (ValueError, TypeError):
+                  continue
+              age = (now - observed).total_seconds()
+              if age < -600 or age > 10800 or not (-90 <= latitude <= 90 and -180 <= longitude <= 180 and -90 <= temperature <= 65):
+                  continue
+              dew = value(item, "dewpoint_c")
+              try: dew = float(dew) if dew is not None else None
+              except ValueError: dew = None
+              record = {
+                  "id": station, "lat": round(latitude, 4), "lon": round(longitude, 4),
+                  "temp": round(temperature, 1), "dew": round(dew, 1) if dew is not None else None,
+                  "time": observed.isoformat().replace("+00:00", "Z"),
+                  "elev": float(value(item, "elevation_m")) if value(item, "elevation_m") else None
+              }
+              if station not in latest or observed > latest[station][0]:
+                  latest[station] = (observed, record)
+
+          records = [entry[1] for entry in latest.values()]
+          records.sort(key=lambda x: (x["lat"], x["lon"], x["id"]))
+          if len(records) < 100:
+              raise SystemExit(f"Too few valid current observations: {len(records)}; refusing to replace published data")
+          payload = {
+              "source": "NOAA Aviation Weather Center METAR",
+              "updated_at": max(x["time"] for x in records),
+              "count": len(records),
+              "observations": records
+          }
+          path = Path("data/metar-observations.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          new_text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\\n"
+          if path.exists():
+              try:
+                  old = json.loads(path.read_text(encoding="utf-8"))
+                  if old.get("observations") == payload["observations"]:
+                      print(f"No change: {len(records)} current station observations; keeping existing published file.")
+                      raise SystemExit(0)
+              except json.JSONDecodeError:
+                  pass
+          path.write_text(new_text, encoding="utf-8")
+          print(f"Prepared {len(records)} current measured station temperatures; latest report {payload['updated_at']}.")
+          PY
+      - name: Commit updated observations
+        run: |
+          if git diff --quiet -- data/metar-observations.json; then
+            echo "No observation changes to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/metar-observations.json
+          git commit -m "Update real METAR temperature observations"
+          git push
