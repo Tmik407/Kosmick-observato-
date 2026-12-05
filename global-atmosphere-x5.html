@@ -66,7 +66,7 @@
      <label style="display:flex;align-items:center;gap:7px;min-height:36px"><input id="x5MetarToggle" type="checkbox" checked> Zobrazit měření na glóbu</label>
     </div>
     <div id="x5MetarStatus" class="small" role="status" aria-live="polite" style="margin-top:5px">Načítám skutečná měření meteorologických stanic…</div>
-    <div id="x5MetarSelected" class="small" aria-live="polite" style="margin-top:6px;padding:8px 10px;border-radius:7px;background:#fff;border:1px solid #d5e6da">Klepnutím na barevný bod měřicí stanice zobrazíš její teplotu a čas pozorování.</div>
+    <div id="x5MetarSelected" class="small" aria-live="polite" style="margin-top:6px;padding:8px 10px;border-radius:7px;background:#fff;border:1px solid #d5e6da">Teploty jsou přímo napsané u měřicích stanic; klepnutím na štítek zobrazíš detail a čas pozorování.</div>
     <div class="small" style="margin-top:5px">Barva bodu vyjadřuje naměřenou teplotu vzduchu u země. Jde o jednotlivá letištní pozorování METAR, nikoli o souvislou globální mapu ani měření ve výškových hladinách.</div>
    </div>
    <div class="small" style="margin-top:5px">Legenda teploty: <span style="color:#2456c8;font-weight:700">modrá · velmi chladno</span> → <span style="color:#20a9c5;font-weight:700">tyrkysová</span> → <span style="color:#45a65c;font-weight:700">zelená</span> → <span style="color:#e4b43c;font-weight:700">žlutá</span> → <span style="color:#e87932;font-weight:700">oranžová</span> → <span style="color:#bd3038;font-weight:700">červená · teplo</span></div>
@@ -492,7 +492,7 @@
    });
   }
   // Real measured surface-air temperatures from worldwide METAR stations.
-  window.x5MetarHitTargets=[];
+  window.x5MetarHitTargets=[];window.x5MetarLabelCells=new Set();
   if(window.x5MetarEnabled&&Array.isArray(window.x5MetarObservations)){
    const metarColor=value=>{
     const stops=[[-40,[45,92,205]],[-20,[45,164,215]],[0,[67,177,125]],[15,[229,195,66]],[30,[235,126,49]],[45,[190,48,55]]];
@@ -506,10 +506,18 @@
     const p=project(Number(station.lat),Number(station.lon));
     if(p.z<=0)return;
     const rgb=metarColor(temp),color='rgb('+rgb.join(',')+')';
-    ctx.globalAlpha=.98;ctx.fillStyle=color;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.15;
-    ctx.beginPath();ctx.arc(p.x,p.y,3.7,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.arc(p.x,p.y,6.1,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=.8;ctx.stroke();
     window.x5MetarHitTargets.push({x:p.x,y:p.y,station});
+    // Teplotní štítky místo bodů; kolizní mřížka potlačí překrývání na mobilu.
+    const label=(temp>0?'+':'')+Math.round(temp)+'°';
+    const cellX=Math.floor(p.x/34),cellY=Math.floor(p.y/18),cell=cellX+':'+cellY;
+    if(!window.x5MetarLabelCells)window.x5MetarLabelCells=new Set();
+    if(window.x5MetarLabelCells.has(cell))return;
+    window.x5MetarLabelCells.add(cell);
+    ctx.globalAlpha=.96;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=ctx.measureText(label).width+8,th=15;
+    ctx.fillStyle='rgba(5,20,34,.88)';ctx.strokeStyle=color;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(p.x-tw/2,p.y-th/2,tw,th,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffffff';ctx.fillText(label,p.x,p.y+.3);
    });
    ctx.globalAlpha=1;
   }
