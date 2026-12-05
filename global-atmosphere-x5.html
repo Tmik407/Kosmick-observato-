@@ -14,6 +14,7 @@
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
   <div id="x5AtmoGeoStatus" style="position:absolute;left:10px;top:42px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px">Geografie: načítám data…</div>
   <div id="x5AtmoMetarLegend" style="position:absolute;left:10px;top:72px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px;border:1px solid #65bd91">🌡 SKUTEČNÁ MĚŘENÍ METAR · teplota °C</div>
+  <div id="x5AtmoPolarLegend" style="position:absolute;left:10px;top:102px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px;border:1px solid #e6c46b">N / J · polární měřicí stanice</div>
   <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · atmosférické vrstvy</div>
  </div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
@@ -68,7 +69,7 @@
     </div>
     <div id="x5MetarStatus" class="small" role="status" aria-live="polite" style="margin-top:5px">Načítám skutečná měření meteorologických stanic…</div>
     <div id="x5MetarSelected" class="small" aria-live="polite" style="margin-top:6px;padding:8px 10px;border-radius:7px;background:#fff;border:1px solid #d5e6da">Teploty jsou přímo napsané u měřicích stanic; klepnutím na štítek zobrazíš detail a čas pozorování.</div>
-    <div class="small" style="margin-top:5px">Barva bodu vyjadřuje naměřenou teplotu vzduchu u země. Jde o jednotlivá letištní pozorování METAR, nikoli o souvislou globální mapu ani měření ve výškových hladinách.</div>
+    <div class="small" style="margin-top:5px">Barva a číselný štítek vyjadřují skutečně naměřenou teplotu vzduchu u země. Značky N a J zvýrazňují nejsevernější a nejjižnější dostupné polární stanice METAR; jsou v polárních oblastech, nikoli přímo na geografických pólech. Jde o jednotlivá pozorování, nikoli o souvislou globální mapu.</div>
    </div>
    <div class="small" style="margin-top:5px">Legenda teploty: <span style="color:#2456c8;font-weight:700">modrá · velmi chladno</span> → <span style="color:#20a9c5;font-weight:700">tyrkysová</span> → <span style="color:#45a65c;font-weight:700">zelená</span> → <span style="color:#e4b43c;font-weight:700">žlutá</span> → <span style="color:#e87932;font-weight:700">oranžová</span> → <span style="color:#bd3038;font-weight:700">červená · teplo</span></div>
    <div class="small">Teploty jsou modelové hodnoty GFS v °C z globální sítě vzorkovacích bodů; barevné plochy jsou prostorová vizualizace mezi body, nikoli družicové měření.</div>
@@ -508,15 +509,16 @@
     if(p.z<=0)return;
     const rgb=metarColor(temp),color='rgb('+rgb.join(',')+')';
     window.x5MetarHitTargets.push({x:p.x,y:p.y,station});
-    // Teplotní štítky místo bodů; kolizní mřížka potlačí překrývání na mobilu.
-    const label=(temp>0?'+':'')+Math.round(temp)+'°';
+    // Teplotní štítky; polární stanice mají přednost před běžnými štítky v okolí.
+    const tempLabel=(temp>0?'+':'')+Math.round(temp)+'°';
+    const label=station.polarLabel?station.polarLabel+' '+tempLabel:tempLabel;
     const cellX=Math.floor(p.x/34),cellY=Math.floor(p.y/18),cell=cellX+':'+cellY;
-    if(!window.x5MetarLabelCells)window.x5MetarLabelCells=new Set();
-    if(window.x5MetarLabelCells.has(cell))return;
+    if(window.x5MetarLabelCells.has(cell)&&!station.polarLabel)return;
     window.x5MetarLabelCells.add(cell);
-    ctx.globalAlpha=.96;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-    const tw=ctx.measureText(label).width+8,th=15;
-    ctx.fillStyle='rgba(5,20,34,.88)';ctx.strokeStyle=color;ctx.lineWidth=1.5;
+    ctx.globalAlpha=.98;ctx.font=station.polarLabel?'bold 11px Arial':'bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=ctx.measureText(label).width+(station.polarLabel?14:8),th=station.polarLabel?19:15;
+    if(station.polarLabel){ctx.beginPath();ctx.arc(p.x,p.y,8.5,0,Math.PI*2);ctx.strokeStyle='#ffffff';ctx.lineWidth=2.2;ctx.stroke();}
+    ctx.fillStyle='rgba(5,20,34,.92)';ctx.strokeStyle=color;ctx.lineWidth=station.polarLabel?2:1.5;
     ctx.beginPath();ctx.roundRect(p.x-tw/2,p.y-th/2,tw,th,5);ctx.fill();ctx.stroke();
     ctx.fillStyle='#ffffff';ctx.fillText(label,p.x,p.y+.3);
    });
@@ -544,7 +546,8 @@
    if(nearest){
     const card=document.getElementById('x5MetarSelected');
     const time=nearest.time?new Date(nearest.time).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas neuveden';
-    card.textContent=nearest.id+' · '+(nearest.temp>0?'+':'')+Number(nearest.temp).toFixed(1)+' °C'+(nearest.dew!==null&&nearest.dew!==undefined?' · rosný bod '+Number(nearest.dew).toFixed(1)+' °C':'')+' · měření '+time+' · výška '+(nearest.elev!==null&&nearest.elev!==undefined?Math.round(nearest.elev)+' m':'neuvedena');
+    const polarInfo=nearest.polarLabel?' · '+(nearest.polarLabel==='N'?'polární oblast severu':'polární oblast jihu')+' · přibližně '+Math.round(nearest.poleDistanceKm)+' km od geografického pólu':'';
+    card.textContent=nearest.id+' · '+(nearest.temp>0?'+':'')+Number(nearest.temp).toFixed(1)+' °C'+(nearest.dew!==null&&nearest.dew!==undefined?' · rosný bod '+Number(nearest.dew).toFixed(1)+' °C':'')+' · měření '+time+' · výška '+(nearest.elev!==null&&nearest.elev!==undefined?Math.round(nearest.elev)+' m':'neuvedena')+polarInfo;
    }
   }
   drag=null;
@@ -759,9 +762,16 @@
     const previous=display.get(key);
     if(!previous||String(station.time)>String(previous.time))display.set(key,station);
    });
-   window.x5MetarDisplayObservations=Array.from(display.values());
+   const polarNorth=valid.filter(x=>Number(x.lat)>=66.5).sort((a,b)=>Number(b.lat)-Number(a.lat))[0]||null;
+   const polarSouth=valid.filter(x=>Number(x.lat)<=-60).sort((a,b)=>Number(a.lat)-Number(b.lat))[0]||null;
+   const polarStations=[];
+   if(polarNorth)polarStations.push({...polarNorth,polarLabel:'N',poleDistanceKm:(90-Number(polarNorth.lat))*111.195});
+   if(polarSouth)polarStations.push({...polarSouth,polarLabel:'J',poleDistanceKm:(90-Math.abs(Number(polarSouth.lat)))*111.195});
+   const displayIds=new Set(display.values().map(x=>x.id));
+   window.x5MetarDisplayObservations=[...polarStations.filter(x=>!displayIds.has(x.id)),...display.values()];
+   const polarSummary=' · polární měření: '+(polarNorth?polarNorth.id+' (sever)':'sever nedostupný')+' / '+(polarSouth?polarSouth.id+' (jih)':'jih nedostupný');
    const updated=payload.updated_at?new Date(payload.updated_at).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas neuveden';
-   status.textContent='Přijato '+valid.length+' měření · na glóbu '+window.x5MetarDisplayObservations.length+' prostorově rozložených stanic · poslední pozorování '+updated+' · NOAA Aviation Weather Center METAR';
+   status.textContent='Přijato '+valid.length+' měření · na glóbu '+window.x5MetarDisplayObservations.length+' stanic'+polarSummary+' · poslední pozorování '+updated+' · NOAA Aviation Weather Center METAR';
    window.dispatchEvent(new Event('x5gfswindupdated'));
   }catch(error){
    status.textContent='Skutečná měření METAR nejsou právě dostupná: '+error.message+' · modelové GFS zůstává samostatně funkční.';
