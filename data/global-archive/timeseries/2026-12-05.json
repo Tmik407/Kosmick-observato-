@@ -144629,6 +144629,30 @@
     }
   },
   {
+    "source": "goes-xray",
+    "time_utc": "2026-12-05T13:09:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 0.0,
+      "observed_flux": 0.0,
+      "electron_correction": 0.0,
+      "electron_contaminaton": false,
+      "energy": "0.05-0.4nm"
+    }
+  },
+  {
+    "source": "goes-xray",
+    "time_utc": "2026-12-05T13:09:00Z",
+    "values": {
+      "satellite": 18,
+      "flux": 0.0,
+      "observed_flux": 0.0,
+      "electron_correction": 0.0,
+      "electron_contaminaton": false,
+      "energy": "0.1-0.8nm"
+    }
+  },
+  {
     "source": "noaa-mag",
     "time_utc": "2026-12-05T13:09:00Z",
     "values": {
@@ -144751,6 +144775,60 @@
       "max_range_flag": 0,
       "max_sample_count_flag": 0,
       "max_telemetry_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-05T13:09:01Z",
+    "values": {
+      "active": false,
+      "source": "IMAP",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 6.01,
+      "bx_gse": 3.9,
+      "by_gse": -4.28,
+      "bz_gse": -1.6,
+      "theta_gse": -15.49,
+      "phi_gse": 312.36,
+      "bx_gsm": 3.9,
+      "by_gsm": -4.55,
+      "bz_gsm": -0.47,
+      "theta_gsm": -4.46,
+      "phi_gsm": 310.63,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
+      "overall_quality": 0
+    }
+  },
+  {
+    "source": "noaa-mag",
+    "time_utc": "2026-12-05T13:10:00Z",
+    "values": {
+      "active": false,
+      "source": "ACE",
+      "range": null,
+      "scale": null,
+      "sensitivity": null,
+      "manual_mode": false,
+      "sample_size": 60,
+      "bt": 6.07,
+      "bx_gse": 2.99,
+      "by_gse": -5.29,
+      "bz_gse": 0.03,
+      "theta_gse": 0.3,
+      "phi_gse": 299.46,
+      "bx_gsm": 2.95,
+      "by_gsm": -5.11,
+      "bz_gsm": 1.43,
+      "theta_gsm": 13.64,
+      "phi_gsm": 300.01,
+      "max_telemetry_flag": 0,
+      "max_data_flag": 0,
       "overall_quality": 0
     }
   }
