@@ -6,6 +6,8 @@ on:
     paths:
       - 'global-atmosphere-x5.html'
       - '.github/workflows/gfs-global-atmosphere-test.yml'
+      - '.github/workflows/x5-metar-observations.yml'
+      - 'data/metar-observations.json'
   pull_request:
     paths:
       - 'global-atmosphere-x5.html'
@@ -112,6 +114,11 @@ jobs:
               "tlačítko přehrávání": 'id="x5GfsTempPlay"' in source,
               "krokování po hodinách": 'id="x5GfsTempStepBack"' in source and 'id="x5GfsTempStepForward"' in source,
               "hodinová předpověď": "forecast_days:'2'" in source,
+              "vrstva skutečných METAR měření": 'id="x5MetarToggle"' in source,
+              "stav skutečných měření": 'id="x5MetarStatus"' in source,
+              "detail vybrané stanice": 'id="x5MetarSelected"' in source,
+              "načítání statického METAR JSON": "data/metar-observations.json" in source,
+              "vykreslení měřených bodů": "x5MetarHitTargets" in source,
               "přizpůsobitelné ovládací prvky": "flex-wrap:wrap" in source,
           }
           for label, ok in checks.items():
