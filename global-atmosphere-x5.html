@@ -204,11 +204,11 @@
  }
  const globalProfiles={};
  const globalMetrics={
-  speed:{label:'Rychlost větru',unit:'m/s',key:'wind_speed',color:'#1688bf',digits:1},
+  speed:{label:'Rychlost větru',unit:'m/s',key:'speed',color:'#1688bf',digits:1},
   temperature:{label:'Teplota',unit:'°C',key:'temperature',color:'#d47735',digits:1},
-  humidity:{label:'Relativní vlhkost',unit:'%',key:'relative_humidity',color:'#26956d',digits:0},
-  height:{label:'Geopotenciální výška',unit:'m',key:'geopotential_height',color:'#8b65c7',digits:0},
-  direction:{label:'Směr větru',unit:'°',key:'wind_direction',color:'#b45b91',digits:0}
+  humidity:{label:'Relativní vlhkost',unit:'%',key:'humidity',color:'#26956d',digits:0},
+  height:{label:'Geopotenciální výška',unit:'m',key:'height',color:'#8b65c7',digits:0},
+  direction:{label:'Směr větru',unit:'°',key:'direction',color:'#b45b91',digits:0}
  };
  function renderGlobalComparison(){
   const metric=globalMetrics[$('x5GfsGlobalMetric').value]||globalMetrics.speed;
