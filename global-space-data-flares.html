@@ -63,4 +63,9 @@ function draw(events){
  keys.forEach((k,i)=>{const v=days[k],bh=(h-pad*2)*v/max,x=pad+i*slot+(slot-bw)/2,y=h-pad-bh;ctx.fillStyle='#1685b5';ctx.fillRect(x,y,bw,bh);if(keys.length<22){ctx.fillStyle='#526b80';ctx.fillText(k.slice(5),x-5,h-10)}})
 }
 window.addEventListener('resize',()=>init());init();
-</script></body></html>
+</script><footer class="x5-copyright-notice" style="margin:24px auto 16px;padding:12px 16px;max-width:1200px;border-top:1px solid #cbd5e1;color:#526273;font:13px/1.5 Arial,sans-serif;text-align:center">
+  © 2026 <strong>Autor projektu – Kosmická observatoř X-5</strong>. Všechna práva vyhrazena k originálním částem tohoto projektu.
+  Externí data, knihovny a materiály třetích stran podléhají vlastním licenčním podmínkám.
+  <a href="./COPYRIGHT.md" style="color:#176b91">Autorská práva a pravidla používání</a>.
+</footer>
+</body></html>
