@@ -2,15 +2,15 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "GOES X-ray flare events derived from archived samples",
-  "generated_at_utc": "2026-12-04T21:38:06.455497Z",
+  "generated_at_utc": "2026-12-05T03:03:41.239415Z",
   "source": "NOAA GOES X-ray flux, 0.1–0.8 nm long channel",
   "source_endpoint": "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
   "archive_coverage": {
     "first_sample_utc": "2026-11-27T12:07:00Z",
-    "last_sample_utc": "2026-12-04T21:34:00Z",
-    "archived_days": 47,
-    "total_archive_samples": 72384,
-    "clean_long_channel_samples": 5316
+    "last_sample_utc": "2026-12-05T02:59:00Z",
+    "archived_days": 48,
+    "total_archive_samples": 74898,
+    "clean_long_channel_samples": 5641
   },
   "methodology": {
     "threshold_w_m2": 1e-06,
@@ -31,18 +31,18 @@
   "satellite_selection": {
     "selected_satellite": "18",
     "satellites_seen": {
-      "18": 5316
+      "18": 5641
     },
     "electron_contamination_rejected": 0
   },
   "summary": {
-    "events_total": 27,
+    "events_total": 29,
     "class_counts": {
-      "C": 25,
+      "C": 27,
       "M": 2,
       "X": 0
     },
-    "events_c_or_higher": 27
+    "events_c_or_higher": 29
   },
   "events": [
     {
@@ -446,6 +446,36 @@
       "class_group": "C",
       "duration_minutes": 57.0,
       "samples_above_c1": 58,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261204T2236Z-18",
+      "start_utc": "2026-12-04T22:36:00Z",
+      "peak_time_utc": "2026-12-04T22:38:00Z",
+      "end_utc": "2026-12-04T22:42:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.5425164292537374e-06,
+      "peak_class": "C1.5",
+      "class_group": "C",
+      "duration_minutes": 6.0,
+      "samples_above_c1": 7,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261205T0005Z-18",
+      "start_utc": "2026-12-05T00:05:00Z",
+      "peak_time_utc": "2026-12-05T00:06:00Z",
+      "end_utc": "2026-12-05T00:11:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.1354194384693983e-06,
+      "peak_class": "C1.1",
+      "class_group": "C",
+      "duration_minutes": 6.0,
+      "samples_above_c1": 7,
       "max_gap_seconds_within_event": 60,
       "detection_threshold_w_m2": 1e-06,
       "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
