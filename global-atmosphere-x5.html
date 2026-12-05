@@ -60,6 +60,15 @@
     <input id="x5GfsTempTime" type="range" min="0" max="0" value="0" step="1" style="width:100%;accent-color:#b65b4d" disabled>
     <div class="small">Hodinový průběh modelové předpovědi GFS. Posuvníkem vyber čas, tlačítkem spusť nebo pozastav animaci.</div>
    </div>
+   <div id="x5MetarPanel" style="margin-top:10px;padding:10px 12px;border:1px solid #9fc8ad;border-radius:9px;background:#f3fbf5">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+     <strong style="color:#23613a">🌡 Skutečně naměřená teplota · METAR</strong>
+     <label style="display:flex;align-items:center;gap:7px;min-height:36px"><input id="x5MetarToggle" type="checkbox" checked> Zobrazit měření na glóbu</label>
+    </div>
+    <div id="x5MetarStatus" class="small" role="status" aria-live="polite" style="margin-top:5px">Načítám skutečná měření meteorologických stanic…</div>
+    <div id="x5MetarSelected" class="small" aria-live="polite" style="margin-top:6px;padding:8px 10px;border-radius:7px;background:#fff;border:1px solid #d5e6da">Klepnutím na barevný bod měřicí stanice zobrazíš její teplotu a čas pozorování.</div>
+    <div class="small" style="margin-top:5px">Barva bodu vyjadřuje naměřenou teplotu vzduchu u země. Jde o jednotlivá letištní pozorování METAR, nikoli o souvislou globální mapu ani měření ve výškových hladinách.</div>
+   </div>
    <div class="small" style="margin-top:5px">Legenda teploty: <span style="color:#2456c8;font-weight:700">modrá · velmi chladno</span> → <span style="color:#20a9c5;font-weight:700">tyrkysová</span> → <span style="color:#45a65c;font-weight:700">zelená</span> → <span style="color:#e4b43c;font-weight:700">žlutá</span> → <span style="color:#e87932;font-weight:700">oranžová</span> → <span style="color:#bd3038;font-weight:700">červená · teplo</span></div>
    <div class="small">Teploty jsou modelové hodnoty GFS v °C z globální sítě vzorkovacích bodů; barevné plochy jsou prostorová vizualizace mezi body, nikoli družicové měření.</div>
   </div>
@@ -482,6 +491,28 @@
     });
    });
   }
+  // Real measured surface-air temperatures from worldwide METAR stations.
+  window.x5MetarHitTargets=[];
+  if(window.x5MetarEnabled&&Array.isArray(window.x5MetarObservations)){
+   const metarColor=value=>{
+    const stops=[[-40,[45,92,205]],[-20,[45,164,215]],[0,[67,177,125]],[15,[229,195,66]],[30,[235,126,49]],[45,[190,48,55]]];
+    const v=Math.max(-40,Math.min(45,value));let k=0;
+    while(k<stops.length-2&&v>stops[k+1][0])k++;
+    const a=stops[k],b=stops[k+1],t=(v-a[0])/(b[0]-a[0]);
+    return a[1].map((n,i)=>Math.round(n+(b[1][i]-n)*t));
+   };
+   window.x5MetarObservations.forEach(station=>{
+    const temp=Number(station.temp);if(!Number.isFinite(temp))return;
+    const p=project(Number(station.lat),Number(station.lon));
+    if(p.z<=0)return;
+    const rgb=metarColor(temp),color='rgb('+rgb.join(',')+')';
+    ctx.globalAlpha=.98;ctx.fillStyle=color;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.15;
+    ctx.beginPath();ctx.arc(p.x,p.y,3.7,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(p.x,p.y,6.1,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=.8;ctx.stroke();
+    window.x5MetarHitTargets.push({x:p.x,y:p.y,station});
+   });
+   ctx.globalAlpha=1;
+  }
   ctx.restore();
   // Rim and labels.
   ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;spherePath(R);ctx.stroke();
@@ -494,9 +525,21 @@
   $('x5AtmosphereStatus').textContent='Atmosféra X-5 · '+(playing?'animace aktivní':'animace pozastavena')+' · '+active.length+' vrstev';
  }
  function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
- canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));});
- canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));});
+ canvas.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved&&window.x5MetarEnabled&&Array.isArray(window.x5MetarHitTargets)){
+   const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width,py=(e.clientY-rect.top)*h/rect.height;
+   let nearest=null,distance=18;
+   window.x5MetarHitTargets.forEach(target=>{const d=Math.hypot(target.x-px,target.y-py);if(d<distance){distance=d;nearest=target.station;}});
+   if(nearest){
+    const card=document.getElementById('x5MetarSelected');
+    const time=nearest.time?new Date(nearest.time).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas neuveden';
+    card.textContent=nearest.id+' · '+(nearest.temp>0?'+':'')+Number(nearest.temp).toFixed(1)+' °C'+(nearest.dew!==null&&nearest.dew!==undefined?' · rosný bod '+Number(nearest.dew).toFixed(1)+' °C':'')+' · měření '+time+' · výška '+(nearest.elev!==null&&nearest.elev!==undefined?Math.round(nearest.elev)+' m':'neuvedena');
+   }
+  }
+  drag=null;
+ });canvas.addEventListener('pointercancel',()=>drag=null);
  canvas.addEventListener('keydown',e=>{const step=.12;if(e.key==='ArrowLeft')yaw-=step;else if(e.key==='ArrowRight')yaw+=step;else if(e.key==='ArrowUp')pitch=Math.max(-1.15,pitch-step);else if(e.key==='ArrowDown')pitch=Math.min(1.15,pitch+step);else return;e.preventDefault();});
  if('ResizeObserver' in window){new ResizeObserver(resize).observe(canvas);}else{window.addEventListener('resize',resize);}
  $('x5AtmoPlay').addEventListener('click',()=>{playing=!playing;$('x5AtmoPlay').textContent=playing?'⏸ Pozastavit animaci':'▶ Spustit animaci';$('x5AtmoPlay').setAttribute('aria-pressed',String(playing));});
@@ -684,6 +727,32 @@
  window.x5GfsTempLevel=level.value;
  window.x5GfsTempEnabled=toggle.checked;
  load();
+})();
+</script>
+<script>
+(function(){
+ const status=document.getElementById('x5MetarStatus'),toggle=document.getElementById('x5MetarToggle');
+ if(!status||!toggle)return;
+ window.x5MetarEnabled=toggle.checked;
+ toggle.addEventListener('change',()=>{window.x5MetarEnabled=toggle.checked;window.dispatchEvent(new Event('x5gfswindupdated'));});
+ async function load(){
+  try{
+   const response=await fetch('./data/metar-observations.json?v='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const payload=await response.json();
+   if(!Array.isArray(payload.observations)||!payload.observations.length)throw new Error('Zatím nejsou publikována měření');
+   const valid=payload.observations.filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))&&Number.isFinite(Number(x.temp))&&x.id);
+   if(!valid.length)throw new Error('Soubor neobsahuje platná měření');
+   window.x5MetarObservations=valid;
+   const updated=payload.updated_at?new Date(payload.updated_at).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas neuveden';
+   status.textContent='Přijato '+valid.length+' skutečných staničních měření · poslední pozorování '+updated+' · zdroj NOAA Aviation Weather Center METAR';
+   window.dispatchEvent(new Event('x5gfswindupdated'));
+  }catch(error){
+   status.textContent='Skutečná měření METAR nejsou právě dostupná: '+error.message+' · modelové GFS zůstává samostatně funkční.';
+  }
+ }
+ load();
+ setInterval(load,15*60*1000);
 })();
 </script>
 </body></html>
