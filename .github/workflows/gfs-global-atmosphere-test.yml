@@ -108,6 +108,10 @@ jobs:
               "výběr tlakové hladiny": 'id="x5GfsTempLevel"' in source,
               "přepínač teplotní vrstvy": 'id="x5GfsTempToggle"' in source,
               "stav načítání": 'id="x5GfsTempStatus"' in source,
+              "časový posuvník": 'id="x5GfsTempTime"' in source,
+              "tlačítko přehrávání": 'id="x5GfsTempPlay"' in source,
+              "krokování po hodinách": 'id="x5GfsTempStepBack"' in source and 'id="x5GfsTempStepForward"' in source,
+              "hodinová předpověď": "forecast_days:'2'" in source,
               "přizpůsobitelné ovládací prvky": "flex-wrap:wrap" in source,
           }
           for label, ok in checks.items():
