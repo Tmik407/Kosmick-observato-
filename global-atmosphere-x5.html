@@ -501,7 +501,7 @@
     const a=stops[k],b=stops[k+1],t=(v-a[0])/(b[0]-a[0]);
     return a[1].map((n,i)=>Math.round(n+(b[1][i]-n)*t));
    };
-   window.x5MetarObservations.forEach(station=>{
+   (window.x5MetarDisplayObservations||window.x5MetarObservations).forEach(station=>{
     const temp=Number(station.temp);if(!Number.isFinite(temp))return;
     const p=project(Number(station.lat),Number(station.lon));
     if(p.z<=0)return;
@@ -744,8 +744,15 @@
    const valid=payload.observations.filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))&&Number.isFinite(Number(x.temp))&&x.id);
    if(!valid.length)throw new Error('Soubor neobsahuje platná měření');
    window.x5MetarObservations=valid;
+   const display=new Map();
+   valid.forEach(station=>{
+    const key=Math.floor((Number(station.lat)+90)/4)+':'+Math.floor((Number(station.lon)+180)/4);
+    const previous=display.get(key);
+    if(!previous||String(station.time)>String(previous.time))display.set(key,station);
+   });
+   window.x5MetarDisplayObservations=Array.from(display.values());
    const updated=payload.updated_at?new Date(payload.updated_at).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas neuveden';
-   status.textContent='Přijato '+valid.length+' skutečných staničních měření · poslední pozorování '+updated+' · zdroj NOAA Aviation Weather Center METAR';
+   status.textContent='Přijato '+valid.length+' měření · na glóbu '+window.x5MetarDisplayObservations.length+' prostorově rozložených stanic · poslední pozorování '+updated+' · NOAA Aviation Weather Center METAR';
    window.dispatchEvent(new Event('x5gfswindupdated'));
   }catch(error){
    status.textContent='Skutečná měření METAR nejsou právě dostupná: '+error.message+' · modelové GFS zůstává samostatně funkční.';
