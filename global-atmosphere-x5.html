@@ -8,12 +8,12 @@
 
 <section class="panel" id="x5Atmosphere3D" style="margin:14px 0;border-top:5px solid #1688bf">
  <h2>🌐 Atmosféra X-5 · interaktivní 3D globus</h2>
- <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Základní animované proudnice jsou schematické. Volitelná barevná šipková pole jsou skutečné modelové vektory větru NOAA GFS z 30 globálních vzorkovacích bodů; nejde o přímé měření ani souvislou analýzu každého místa. Skutečná povrchová měření METAR jsou na glóbu označena štítky s teplotou ve °C; klepnutím na štítek otevřeš detail stanice. Barevné zóny pevniny jsou orientační.</p>
+ <p class="small">Nový samostatný model celé Země. Otáčej glóbem tažením prstu nebo myší, přibližuj posuvníkem a zapínej výškové vrstvy. Klávesy se šipkami také otáčejí glóbem. Základní animované proudnice jsou schematické. Volitelná barevná šipková pole jsou skutečné modelové vektory větru NOAA GFS z 30 globálních vzorkovacích bodů; nejde o přímé měření ani souvislou analýzu každého místa. Globus zobrazuje skutečná povrchová měření teploty z meteorologických stanic METAR (°C); štítky označují naměřené hodnoty, klepnutím otevřeš detail stanice. Nejde o modelovou předpověď. Barevné zóny pevniny jsou orientační.</p>
  <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
   <canvas id="x5AtmosphereCanvas" aria-label="Interaktivní 3D model Země a vrstev atmosféry" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
   <div id="x5AtmosphereStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Model atmosféry X-5 · připraven</div>
   <div id="x5AtmoGeoStatus" style="position:absolute;left:10px;top:42px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px">Geografie: načítám data…</div>
-  <div id="x5AtmoMetarLegend" style="position:absolute;left:10px;top:72px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px;border:1px solid #65bd91">🌡 METAR · štítky = naměřená teplota °C</div>
+  <div id="x5AtmoMetarLegend" style="position:absolute;left:10px;top:72px;padding:6px 8px;border-radius:7px;background:#061526d9;color:#e8f5ff;font-size:10px;border:1px solid #65bd91">🌡 SKUTEČNÁ MĚŘENÍ METAR · teplota °C</div>
   <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · atmosférické vrstvy</div>
  </div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
