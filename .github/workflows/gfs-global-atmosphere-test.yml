@@ -107,6 +107,7 @@ jobs:
           checks = {
               "viewport pro mobil": 'name="viewport"' in source,
               "mobilní breakpoint": bool(re.search(r"@media\s*\(max-width:\s*560px\)", source)),
+              "omezené přiblížení pro celý globus": 'id="x5AtmoZoom" type="range" min="0.75" max="1.2"' in source and source.count("Math.min(w*.34,h*.34)*zoom") == 2,
               "výběr tlakové hladiny": 'id="x5GfsTempLevel"' in source,
               "přepínač teplotní vrstvy": 'id="x5GfsTempToggle"' in source,
               "stav načítání": 'id="x5GfsTempStatus"' in source,
