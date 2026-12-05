@@ -29,6 +29,12 @@ Následující seznam je počáteční přehled projektů a modulů, které jsou
 
 Tento seznam není potvrzením, že každá jednotlivá komponenta nebo každý datový bod je vlastním autorským dílem. Další projekty lze do evidence doplňovat po kontrole jejich zdrojových souborů a původu jednotlivých součástí.
 
+### Další webové moduly a prototypy
+
+Autorské označení je rovněž vloženo do dalších HTML modulů a experimentálních stránek v kořenové části repozitáře, včetně analytických panelů GLOBAL SPACE DATA, mapových modulů ČR, meteorologických prototypů, offline stránky a nástrojů X-5. Přítomnost doložky identifikuje projekt a jeho vlastní originální části; neznamená automaticky, že každý podklad nebo knihovna v daném souboru patří autorovi.
+
+V okamžiku této aktualizace nebyly v kořenové části repozitáře nalezeny samostatné distribuční balíčky APK, AAB nebo ZIP, do kterých by bylo možné vložit autorskou doložku. Při vytvoření distribučních balíčků je třeba doložku a licenční přehled připojit také k jejich dokumentaci a obrazovce O aplikaci, pokud to formát umožňuje.
+
 ## 3. Co může být chráněno
 
 V rozsahu, v jakém splňují zákonné podmínky ochrany, mohou mezi vlastní originální části patřit zejména:
