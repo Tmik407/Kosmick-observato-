@@ -74,6 +74,16 @@ The ACE Science Center SWEPAM Level 2 documentation identifies `-9999.9` as a ba
 
 See `docs/ACE_QUALITY_FLAGS_REVIEW.md` for source references, observed HAPI behavior, and the decision record.
 
+## SWEPAM completeness review (2026-12-06)
+
+A bounded 24-hour HAPI preview for `AC_H0_SWE` was evaluated separately from MAG. Of 1,350 returned rows, 483 were accepted and 867 matched the live HAPI-declared `Np` fill value. This is 35.78% accepted and 64.22% fill-coded rows in this one-day sample. The longest contiguous fill-coded run contained 685 rows from `2024-07-09T11:48:33Z` through `2024-07-09T23:58:09Z` (43,776 seconds / 12 h 9 min 36 s). The last accepted sample was `2024-07-09T11:47:29Z`, leaving 43,904 seconds (12 h 11 min 44 s) between the last accepted sample and the requested interval end.
+
+This indicates a substantial contiguous data-availability/validity gap in the tested day, not merely scattered invalid samples. The dry-run does not identify why the provider encoded these rows as fill values; no cause (instrument outage, telemetry issue, processing rule, or other) is inferred. No values are interpolated or reconstructed. The overall advertised dataset stop time must not be interpreted as proof that valid measurements exist at every timestamp up to that stop time.
+
+The dry-run now emits a machine-readable `data_completeness` summary with accepted/fill percentages, the longest rejection run, and the trailing interval from the latest accepted sample to the requested end. These are sample-level diagnostics, not a dataset-wide completeness guarantee. See `docs/ACE_SWEPAM_COMPLETENESS_REVIEW.md` for the detailed decision record.
+
+**Gate decision:** do not approve historical SWEPAM import from this single-day evidence. Before any future import proposal, inspect additional bounded windows on different dates, establish whether long fill runs recur, and obtain provider clarification/documentation for the fill-coded intervals. Continue to keep SWEPAM separate and historical-only.
+
 ## Current gate
 
 The read-only live validation has confirmed sample availability for both datasets, but the latest advertised coverage is historical (MAG through 2026-09-27; SWEPAM through 2024-07-09, as checked on 2026-12-04). The quality-field review is documentary only and does not authorize new interpretation, real-time use, or production ingestion. Keep PR #177 in draft until a separately reviewed importer and its tests satisfy this contract.
