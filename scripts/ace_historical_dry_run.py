@@ -13,6 +13,8 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
+from scripts.ace_staging_contract import build_staging_preview
+
 BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
 UTC = dt.timezone.utc
 DEFAULT_WINDOW = dt.timedelta(hours=24)
@@ -272,14 +274,29 @@ def main() -> int:
             results.append(preview_source(source_id, config, start, end, now))
         except Exception as exc:
             errors.append({"source_id": source_id, "error": f"{type(exc).__name__}: {exc}"})
-    print(json.dumps({
+    report = {
         "checked_at_utc": now.isoformat().replace("+00:00", "Z"),
         "mode": "read-only dry-run; no files written",
         "archive_write_enabled": False,
         "protected_paths": ["data/global-archive/timeseries/", "data/global-archive/latest-status.json"],
         "results": results, "errors": errors,
-    }, ensure_ascii=False, indent=2))
-    return 1 if errors else 0
+    }
+    # Build a bounded, in-memory staging sample from the first five accepted
+    # observations per source. This does not create files or touch archive paths.
+    staging = build_staging_preview(report, now.isoformat().replace("+00:00", "Z"))
+    report["staging_preview"] = {
+        "mode": staging["mode"],
+        "archive_write_enabled": staging["archive_write_enabled"],
+        "target": staging["target"],
+        "record_count": staging["record_count"],
+        "records": staging["records"],
+        "duplicate_group_count": staging["duplicate_group_count"],
+        "conflict_group_count": staging["conflict_group_count"],
+        "errors": staging["errors"],
+        "quality_limitation": staging["quality_limitation"],
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if errors or staging["errors"] else 0
 
 
 if __name__ == "__main__":
