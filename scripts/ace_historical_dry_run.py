@@ -108,6 +108,27 @@ def rejection_timeline_summary(rejections: list[dict], nominal: int) -> dict:
     }
 
 
+def data_completeness_summary(rows_seen: int, rows_accepted: int, rows_rejected: dict,
+                               requested_end: dt.datetime, latest_accepted: dt.datetime | None,
+                               rejection_timeline: dict) -> dict:
+    """Quantify sample validity and the accepted-data tail without imputing values."""
+    fill_rejected = int(rows_rejected.get("declared_fill_value", 0))
+    rejected_total = sum(int(value) for value in rows_rejected.values())
+    return {
+        "rows_seen": rows_seen,
+        "rows_accepted": rows_accepted,
+        "rows_rejected_total": rejected_total,
+        "accepted_fraction_percent": round(rows_accepted / rows_seen * 100, 2) if rows_seen else None,
+        "declared_fill_rows": fill_rejected,
+        "declared_fill_fraction_percent": round(fill_rejected / rows_seen * 100, 2) if rows_seen else None,
+        "latest_accepted_to_requested_end_seconds": (
+            round((requested_end - latest_accepted).total_seconds(), 3) if latest_accepted else None
+        ),
+        "longest_rejection_run": rejection_timeline.get("longest_rejection_run"),
+        "interpretation": "sample validity only; no interpolation or inferred observations",
+    }
+
+
 def duplicate_summary(records: list[dict]) -> dict:
     """Count duplicate timestamps and distinguish identical from conflicting values."""
     grouped = {}
@@ -233,13 +254,18 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
                          "provider_quality_fields": raw_quality})
 
     stamps = [r["timestamp_utc"] for r in accepted]
+    rejection_summary = rejection_timeline_summary(rejected_timeline, config["cadence_seconds"])
+    completeness = data_completeness_summary(
+        len(rows), len(accepted), dict(rejected), requested_end,
+        max(stamps) if stamps else None, rejection_summary,
+    )
     age_days = max(0.0, (now - coverage_end).total_seconds() / 86400)
     return {
         "source_id": source_id, "provider": "NASA GSFC SPDF / CDAWeb",
         "dataset_id": dataset_id, "doi": config["doi"], "parameter": parameter,
         "units": params[parameter]["units"], "cadence": cadence_summary(stamps, config["cadence_seconds"]),
         "duplicates": duplicate_summary(accepted),
-        "rejection_timeline": rejection_timeline_summary(rejected_timeline, config["cadence_seconds"]),
+        "rejection_timeline": rejection_summary,\n        "data_completeness": completeness,
         "requested_start_utc": requested_start.isoformat().replace("+00:00", "Z"),
         "requested_end_utc": requested_end.isoformat().replace("+00:00", "Z"),
         "coverage_start_utc": coverage_start.isoformat().replace("+00:00", "Z"),
