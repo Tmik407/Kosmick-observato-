@@ -5,9 +5,10 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-from scripts.ace_historical_dry_run import (
-    SOURCES, hapi_info, parse_utc, preview_source,
-)
+try:
+    from scripts.ace_historical_dry_run import (SOURCES, hapi_info, parse_utc, preview_source)
+except ModuleNotFoundError:  # direct execution from scripts/
+    from ace_historical_dry_run import (SOURCES, hapi_info, parse_utc, preview_source)
 
 UTC = dt.timezone.utc
 WINDOW = dt.timedelta(hours=24)
