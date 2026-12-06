@@ -164,11 +164,16 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
     except ValueError as exc:
         raise ValueError(f"{dataset_id}: {exc}") from exc
 
+    # Fetch quality/flag fields alongside the measurement. Preserve their raw
+    # provider values; their meaning is dataset-specific and is not inferred here.
+    quality_params = [name for name in params
+                      if name != parameter and ("quality" in name.lower() or "flag" in name.lower())]
+    requested_parameters = [parameter, *quality_params]
     query = urllib.parse.urlencode({
         "id": dataset_id,
         "time.min": requested_start.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "time.max": requested_end.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-        "format": "csv", "parameters": parameter,
+        "format": "csv", "parameters": ",".join(requested_parameters),
     })
     body = get_text(BASE + "/data?" + query).strip()
     if not body:
@@ -185,7 +190,7 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
     rejected = Counter()
     rejected_timeline = []
     for row in rows:
-        if len(row) < 2:
+        if len(row) < 1 + len(requested_parameters):
             rejected["malformed_row"] += 1
             continue
         try:
@@ -201,11 +206,29 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
             rejected[category] += 1
             rejected_timeline.append({"timestamp_utc": stamp, "category": category})
             continue
-        accepted.append({"timestamp_utc": stamp, "value": value})
+        raw_quality = {}
+        for index, name in enumerate(quality_params, start=2):
+            raw = row[index].strip()
+            metadata = params[name]
+            fill = metadata.get("fill")
+            is_fill = False
+            if fill is not None:
+                try:
+                    is_fill = float(raw) == float(fill)
+                except (TypeError, ValueError):
+                    is_fill = raw == str(fill)
+            raw_quality[name] = {
+                "raw_value": raw,
+                "units": metadata.get("units"),
+                "fill_value": fill,
+                "is_fill_value": is_fill,
+                "description": metadata.get("description"),
+            }
+        accepted.append({"timestamp_utc": stamp, "value": value,
+                         "provider_quality_fields": raw_quality})
 
     stamps = [r["timestamp_utc"] for r in accepted]
     age_days = max(0.0, (now - coverage_end).total_seconds() / 86400)
-    quality_params = [name for name in params if "quality" in name.lower() or "flag" in name.lower()]
     return {
         "source_id": source_id, "provider": "NASA GSFC SPDF / CDAWeb",
         "dataset_id": dataset_id, "doi": config["doi"], "parameter": parameter,
@@ -221,11 +244,13 @@ def preview_source(source_id: str, config: dict, start: dt.datetime | None,
         "earliest_accepted_utc": min(stamps).isoformat().replace("+00:00", "Z") if stamps else None,
         "latest_accepted_utc": max(stamps).isoformat().replace("+00:00", "Z") if stamps else None,
         "provider_quality_parameters_discovered": quality_params,
-        "provider_quality_status": "available_in_metadata" if quality_params else "not_exposed_as_named_parameter",
+        "provider_quality_status": "raw_values_fetched_not_interpreted" if quality_params else "not_exposed_as_named_parameter",
+        "provider_quality_interpretation": "not_interpreted; preserve raw provider values pending dataset documentation",
         "coverage_age_days": round(age_days, 2),
         "historical_only": age_days > 2, "realtime_eligible": age_days <= 2,
         "sample_preview": [{"timestamp_utc": r["timestamp_utc"].isoformat().replace("+00:00", "Z"),
-                            "value": r["value"]} for r in accepted[:5]],
+                            "value": r["value"],
+                            "provider_quality_fields": r["provider_quality_fields"]} for r in accepted[:5]],
     }
 
 
