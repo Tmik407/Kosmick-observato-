@@ -13,7 +13,10 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
-from scripts.ace_staging_contract import build_staging_preview
+try:
+    from scripts.ace_staging_contract import build_staging_preview
+except ModuleNotFoundError:  # direct execution: python scripts/ace_historical_dry_run.py
+    from ace_staging_contract import build_staging_preview
 
 BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
 UTC = dt.timezone.utc
