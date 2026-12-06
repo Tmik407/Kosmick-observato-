@@ -80,11 +80,12 @@ def build_staging_preview(report: dict, ingested_at_utc: str) -> dict:
                 "units": units,
                 "cadence_seconds": expected["cadence_seconds"],
                 "quality": {
-                    "provider_fields": [],
+                    "provider_fields": sample.get("provider_quality_fields", {}),
                     "provider_quality_parameters_discovered": quality_parameters,
                     "provider_quality_status": quality_status,
                     "local_validation": "finite_numeric_value_and_timezone_valid",
-                    "note": "Provider quality flags are not fetched or applied by this preview.",
+                    "interpretation": "raw provider values preserved; no pass/fail meaning inferred",
+                    "note": "Provider quality fields are preserved verbatim and not interpreted by this preview.",
                 },
                 "ingested_at_utc": ingested_at,
             })
@@ -113,5 +114,5 @@ def build_staging_preview(report: dict, ingested_at_utc: str) -> dict:
         "duplicate_group_count": len(duplicates),
         "conflict_group_count": sum(bool(x["conflicting_values"]) for x in duplicates),
         "errors": errors,
-        "quality_limitation": "Provider quality fields are not fetched/applied; no flags are synthesized.",
+        "quality_limitation": "Raw provider quality fields are preserved when supplied; semantic interpretation is pending dataset documentation. No flags are synthesized.",
     }
