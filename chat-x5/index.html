@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f8fc"><meta name="description" content="CHAT X-5 – jednoduchá komunikace, veřejné místnosti a soukromé zprávy.">
+<link rel="manifest" href="manifest.json"><title>CHAT X-5</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17243a;--muted:#718096;--line:#e6ebf2;--blue:#2563eb;--soft:#eaf1ff;--green:#16a36a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:2}
+.brand{display:flex;gap:11px;align-items:center;font-weight:800;font-size:19px;letter-spacing:.3px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#2563eb,#60a5fa);display:grid;place-items:center;color:white;font-size:20px}
+.status{font-size:12px;color:var(--green);display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.wrap{max-width:1120px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;min-height:calc(100vh - 112px)}
+aside,.chat{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #1d35570a}
+aside{padding:18px}.section{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1px;margin:8px 0 12px}.room{width:100%;border:0;background:transparent;text-align:left;padding:11px 12px;border-radius:10px;color:var(--ink);font:inherit;cursor:pointer;margin:2px 0}.room.active{background:var(--soft);color:var(--blue);font-weight:700}.room span{float:right;color:var(--muted);font-size:12px}
+.profile{margin-top:24px;padding-top:17px;border-top:1px solid var(--line)}label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;outline:none}input:focus{border-color:#8bb2ff;box-shadow:0 0 0 3px #2563eb15}
+.chat{display:flex;flex-direction:column;min-height:620px;overflow:hidden}.chathead{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chathead h1{font-size:17px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.notice{margin:14px 18px 0;padding:10px 12px;background:#fff8e8;color:#815b13;border:1px solid #f5e6bf;border-radius:10px;font-size:12px}
+.messages{padding:18px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:13px}.empty{text-align:center;color:var(--muted);margin:auto;max-width:280px}.empty .bubbleicon{font-size:35px;margin-bottom:8px}.msg{max-width:78%;align-self:flex-start}.msg.mine{align-self:flex-end}.meta{font-size:11px;color:var(--muted);margin:0 5px 4px}.mine .meta{text-align:right}.bubble{padding:10px 13px;border-radius:14px 14px 14px 4px;background:#f0f3f8;overflow-wrap:anywhere}.mine .bubble{background:var(--blue);color:#fff;border-radius:14px 14px 4px 14px}.composer{border-top:1px solid var(--line);padding:14px;display:flex;gap:10px}.composer input{flex:1}.send{border:0;border-radius:10px;background:var(--blue);color:white;padding:0 20px;font:700 14px system-ui;cursor:pointer}.send:disabled{opacity:.45;cursor:not-allowed}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
+@media(max-width:700px){.wrap{grid-template-columns:1fr;margin:12px auto;gap:12px}aside{padding:12px}.roomlist{display:flex;gap:5px;overflow:auto}.room{white-space:nowrap;width:auto}.profile{display:flex;align-items:end;gap:10px;margin-top:12px;padding-top:12px}.profile>div{flex:1}.chat{min-height:58vh}.msg{max-width:90%}header{padding:0 14px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">✉</div>CHAT X-5</div><div class="status"><i class="dot"></i> Ukázkový režim</div></header>
+<main class="wrap">
+<aside><div class="section">MÍSTNOSTI</div><div class="roomlist">
+<button class="room active" data-room="obecny"># Obecný chat</button><button class="room" data-room="novinky"># Novinky</button><button class="room" data-room="technika"># Technika</button>
+</div><div class="profile"><div><label for="nickname">Tvoje přezdívka</label><input id="nickname" maxlength="24" placeholder="Např. Tomáš"></div></div></aside>
+<section class="chat"><div class="chathead"><div><h1 id="roomtitle"># Obecný chat</h1><div class="sub">Zprávy se ukládají pouze v tomto zařízení</div></div><div class="status"><i class="dot"></i> Připraveno</div></div>
+<div class="notice">Toto je první funkční prototyp. Zatím jde o místní ukázku – zprávy se nepřenášejí ostatním uživatelům. Pro skutečný online chat bude potřeba připojit databázi a přihlášení.</div>
+<div class="messages" id="messages" aria-live="polite"><div class="empty"><div class="bubbleicon">💬</div><b>Vítej v CHAT X-5</b><br>Začni konverzaci odesláním první zprávy.</div></div>
+<form class="composer" id="form"><input id="message" maxlength="1000" autocomplete="off" placeholder="Napiš zprávu…" aria-label="Text zprávy"><button class="send" id="send" type="submit">Odeslat</button></form></section>
+</main><footer>CHAT X-5 · Samostatný projekt · © 2026</footer>
+<script>
+const $=s=>document.querySelector(s), rooms=[...document.querySelectorAll('.room')];let current='obecny';
+const key=()=> 'chat-x5-'+current;const safe=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const data=JSON.parse(localStorage.getItem(key())||'[]'),box=$('#messages');box.innerHTML='';if(!data.length){box.innerHTML='<div class="empty"><div class="bubbleicon">💬</div><b>Zatím tu nejsou žádné zprávy</b><br>Začni konverzaci odesláním první zprávy.</div>';return}for(const m of data){const el=document.createElement('div');el.className='msg mine';el.innerHTML='<div class="meta">'+safe(m.name)+' · '+safe(m.time)+'</div><div class="bubble">'+safe(m.text).replace(/\n/g,'<br>')+'</div>';box.append(el)}box.scrollTop=box.scrollHeight}
+rooms.forEach(b=>b.addEventListener('click',()=>{current=b.dataset.room;rooms.forEach(x=>x.classList.toggle('active',x===b));$('#roomtitle').textContent=b.textContent.trim();render()}));
+$('#nickname').value=localStorage.getItem('chat-x5-name')||'';$('#nickname').addEventListener('change',e=>localStorage.setItem('chat-x5-name',e.target.value.trim().slice(0,24)));
+$('#form').addEventListener('submit',e=>{e.preventDefault();const text=$('#message').value.trim(),name=$('#nickname').value.trim();if(!text)return;if(!name){$('#nickname').focus();$('#nickname').placeholder='Nejdřív zadej přezdívku';return}const data=JSON.parse(localStorage.getItem(key())||'[]');data.push({name,text,time:new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})});localStorage.setItem(key(),JSON.stringify(data.slice(-300)));$('#message').value='';render()});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
+</script></body></html>
