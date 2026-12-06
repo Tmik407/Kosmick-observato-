@@ -84,6 +84,19 @@ The dry-run now emits a machine-readable `data_completeness` summary with accept
 
 **Gate decision:** do not approve historical SWEPAM import from this single-day evidence. Before any future import proposal, inspect additional bounded windows on different dates, establish whether long fill runs recur, and obtain provider clarification/documentation for the fill-coded intervals. A reproducible read-only diagnostic now selects three 24-hour windows from the live advertised coverage (beginning, midpoint, and end) and is run by the ACE validation workflow. Its output is diagnostic only; it does not persist data. Continue to keep SWEPAM separate and historical-only.
 
+## SWEPAM multi-window diagnostic (2026-12-06)
+
+A live read-only comparison queried three separate 24-hour windows selected from current HAPI coverage (`1998-02-04T00:00:31Z` through `2024-07-09T23:59:13Z`):
+- Early 1998: 1/1,350 accepted (0.07%); 1,349 declared-fill rows (99.93%).
+- Middle 2011: 0/1,350 in-window rows accepted (0.00%); all 1,350 were declared fill. One additional returned row was outside the requested interval.
+- Late 2024: 483/1,350 accepted (35.78%); 867 declared-fill rows (64.22%), with a 685-row fill run lasting 43,776 seconds and a 43,904-second trailing gap.
+
+No duplicate groups or named provider quality/flag parameters were exposed. These three samples show poor validity in all selected windows, but they are sparse diagnostic samples and cannot establish dataset-wide completeness or explain the cause of fill-coded periods. No interpolation or reconstruction is permitted.
+
+The reproducible implementation is `scripts/ace_swepam_completeness_windows.py`; tests and live validation passed in X-5 NASA ACE Level-2 Read-only Validation #63. Global Archive CI #171 and Guardian phase 2 #77 also passed on code commit `3c6c2bacb1276cd73d843c0a65ba69f100b2ba28`. The detailed live measurements are in `docs/ACE_SWEPAM_MULTIWINDOW_REVIEW.md`.
+
+**Updated gate decision:** do not approve historical SWEPAM import. The three windows strengthen the evidence that the sampled portions contain extensive fill-coded periods, but provider clarification and a separately reviewed persistence design remain prerequisites. Keep the source separate and historical-only.
+
 ## Current gate
 
 The read-only live validation has confirmed sample availability for both datasets, but the latest advertised coverage is historical (MAG through 2026-09-27; SWEPAM through 2024-07-09, as checked on 2026-12-04). The quality-field review is documentary only and does not authorize new interpretation, real-time use, or production ingestion. Keep PR #177 in draft until a separately reviewed importer and its tests satisfy this contract.
