@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chat-x5-ci-${{ github.ref }}
+  group: chat-x5-ci-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,7 +41,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("chat-x5/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>", html, re.I | re.S)
+          scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>", html, re.I | re.S)
           if not scripts:
               raise SystemExit("No inline JavaScript blocks found.")
           for index, script in enumerate(scripts, 1):
@@ -58,8 +58,8 @@ jobs:
           grep -Fq "persistSession:true" chat-x5/index.html
           grep -Fq "autoRefreshToken:true" chat-x5/index.html
           grep -Fq "storage:window.localStorage" chat-x5/index.html
-          if grep -Eiq "SUPABASE_SERVICE_ROLE_KEY|service_role[=:][[:space:]]*['\\"]" chat-x5/index.html; then
-            echo "A service-role credential pattern was found in the client file."
+          if grep -Eiq 'SUPABASE_SERVICE_ROLE_KEY|service_role[=:]' chat-x5/index.html; then
+            echo "A service-role credential assignment was found in the client file."
             exit 1
           fi
           echo "Auth persistence settings are present; no service-role credential assignment found."
