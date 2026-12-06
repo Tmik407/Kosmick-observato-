@@ -19,9 +19,25 @@ The reproducible implementation is `scripts/ace_swepam_completeness_windows.py`;
 
 ## Results
 
-The live three-window measurements are emitted in the GitHub Actions run log for the commit that adds this review. They are intentionally not hard-coded here: the workflow derives the three dates from current HAPI coverage metadata at execution time. A successful code/test run alone is not evidence that the remote HAPI data requests succeeded; inspect the dedicated workflow step and its JSON output before drawing a data-quality conclusion.
+Live HAPI comparison completed: 2026-12-06 22:18:43 UTC. The provider advertised coverage from `1998-02-04T00:00:31Z` through `2024-07-09T23:59:13Z`. The workflow selected all three windows from that live metadata.
 
-The earlier late-window diagnostic for 2024-07-08/09 returned 1,350 rows, of which 483 were accepted (35.78%) and 867 matched the HAPI-declared fill value (64.22%). It contained a 685-row contiguous fill run spanning 43,776 seconds, and a 43,904-second tail gap after the latest accepted sample. This prior result is one diagnostic observation and must not be substituted for the new live three-window comparison.
+| Window | Requested UTC interval | Rows seen | Accepted | Declared fill | Accepted share | Fill share |
+|---|---|---:|---:|---:|---:|---:|
+| Early | 1998-02-04 00:00:31 – 1998-02-05 00:00:31 | 1,350 | 1 | 1,349 | 0.07% | 99.93% |
+| Middle | 2011-04-22 23:59:52 – 2011-04-23 23:59:52 | 1,351 | 0 | 1,350 | 0.00% | 99.93% |
+| Late | 2024-07-08 23:59:13 – 2024-07-09 23:59:13 | 1,350 | 483 | 867 | 35.78% | 64.22% |
+
+The middle window contained one additional row outside the requested interval; it was rejected as `outside_requested_window`. Its other 1,350 rows matched the live HAPI-declared fill value.
+
+### Per-window details
+
+- **Early (1998):** the only accepted sample was `1998-02-04T23:59:27Z`. The longest contiguous fill run contained 1,349 rows from `1998-02-04T00:00:31Z` through `1998-02-04T23:58:23Z` (86,272 s). The tail from the last accepted sample to requested end was 64 s. A cadence distribution cannot be estimated from one valid point.
+- **Middle (2011):** no accepted sample. The longest contiguous fill run contained all 1,350 in-window rows from `2011-04-23T00:00:03Z` through `2011-04-23T23:58:59Z` (86,336 s). No tail gap or accepted cadence can be calculated because there was no valid point.
+- **Late (2024):** 483 accepted samples; median accepted-sample interval 64 s, maximum interval 5,760 s, and 67 intervals exceeded 1.5× nominal cadence. The longest fill run contained 685 rows from `2024-07-09T11:48:33Z` through `2024-07-09T23:58:09Z` (43,776 s). The trailing gap after the latest accepted sample was 43,904 s.
+
+No duplicate timestamp groups or conflicting duplicate groups were reported in any window. No named quality/flag parameter was exposed in any window.
+
+These live measurements replace the prior single-window-only evidence as the current three-window diagnostic. They do not identify why rows are fill-coded.
 
 ## Interpretation and decision gate
 
