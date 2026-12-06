@@ -82,7 +82,7 @@ This indicates a substantial contiguous data-availability/validity gap in the te
 
 The dry-run now emits a machine-readable `data_completeness` summary with accepted/fill percentages, the longest rejection run, and the trailing interval from the latest accepted sample to the requested end. These are sample-level diagnostics, not a dataset-wide completeness guarantee. See `docs/ACE_SWEPAM_COMPLETENESS_REVIEW.md` for the detailed decision record.
 
-**Gate decision:** do not approve historical SWEPAM import from this single-day evidence. Before any future import proposal, inspect additional bounded windows on different dates, establish whether long fill runs recur, and obtain provider clarification/documentation for the fill-coded intervals. Continue to keep SWEPAM separate and historical-only.
+**Gate decision:** do not approve historical SWEPAM import from this single-day evidence. Before any future import proposal, inspect additional bounded windows on different dates, establish whether long fill runs recur, and obtain provider clarification/documentation for the fill-coded intervals. A reproducible read-only diagnostic now selects three 24-hour windows from the live advertised coverage (beginning, midpoint, and end) and is run by the ACE validation workflow. Its output is diagnostic only; it does not persist data. Continue to keep SWEPAM separate and historical-only.
 
 ## Current gate
 
