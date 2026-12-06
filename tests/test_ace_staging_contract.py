@@ -14,8 +14,8 @@ def report(samples=None):
             "doi": "https://doi.org/10.48322/e0dc-0h53",
             "units": "nT",
             "provider_quality_parameters_discovered": ["QUALITY_FLAG"],
-            "provider_quality_status": "available_in_metadata",
-            "sample_preview": samples or [
+            "provider_quality_status": "raw_values_fetched_not_interpreted",
+            "sample_preview": samples if samples is not None else [
                 {"timestamp_utc": "2026-09-27T23:59:32Z", "value": 4.2}
             ],
         }],
@@ -31,8 +31,31 @@ class AceStagingContractTests(unittest.TestCase):
         self.assertEqual(row["provider"], "NASA GSFC SPDF / CDAWeb")
         self.assertEqual(row["source_id"], "ace-mag-level2")
         self.assertEqual(row["cadence_seconds"], 16)
-        self.assertEqual(row["quality"]["provider_fields"], [])
-        self.assertIn("not fetched or applied", row["quality"]["note"])
+        self.assertEqual(row["quality"]["provider_fields"], {})
+        self.assertIn("preserved verbatim", row["quality"]["note"])
+        self.assertIn("no pass/fail meaning inferred", row["quality"]["interpretation"])
+
+    def test_preserves_raw_provider_quality_values_without_interpretation(self):
+        raw_quality = {
+            "QUALITY_FLAG": {
+                "raw_value": "0",
+                "units": "",
+                "fill_value": "-1",
+                "is_fill_value": False,
+                "description": "Provider-supplied quality field",
+            }
+        }
+        result = build_staging_preview(report([{
+            "timestamp_utc": "2026-09-27T23:59:32Z",
+            "value": 4.2,
+            "provider_quality_fields": raw_quality,
+        }]), "2026-12-04T13:00:00Z")
+        quality = result["records"][0]["quality"]
+        self.assertEqual(quality["provider_fields"], raw_quality)
+        self.assertEqual(
+            quality["interpretation"],
+            "raw provider values preserved; no pass/fail meaning inferred",
+        )
 
     def test_preserves_duplicate_and_conflicting_values(self):
         samples = [
