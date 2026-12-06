@@ -33,7 +33,7 @@ Do not synthesize quality flags when CDAWeb does not provide them. Record their 
 ## Validation and rejection rules
 
 1. Fetch live HAPI `/info` before each retrieval. Require a valid HAPI status, a timezone-bearing Time parameter, requested parameter metadata, units, fill values, and advertised coverage.
-2. Reject timestamps without timezone, malformed timestamps, timestamps outside the requested interval, non-finite numbers, declared fill values, and rows with invalid provider quality flags.
+2. Reject timestamps without timezone, malformed timestamps, timestamps outside the requested interval, non-finite numbers, and provider-declared fill values. Apply a provider quality flag as an acceptance/rejection rule only when the exact field and its value semantics are exposed by the selected CDAWeb dataset and confirmed by the corresponding ACE instrument documentation. If the documentation defines a field that HAPI does not expose, record the discrepancy; do not infer, synthesize, or substitute a flag.
 3. Preserve duplicate timestamps in the dry-run report. Before any future persistent write, define a deterministic duplicate key (`source_id + dataset_id + parameter + timestamp_utc`) and report conflicting values; never silently overwrite.
 4. Check cadence using observed adjacent timestamps. Gaps are reported, not interpolated. Do not compare 16 s or 64 s samples directly with one-minute NOAA cadence.
 5. Keep MAG and SWEPAM in separate source namespaces and separate time-series partitions. No cross-source merge, substitution, time shifting, or inferred L1-to-Earth arrival time.
@@ -66,6 +66,14 @@ A persistent-write mode must not exist until the dry-run and all tests pass, and
 - dry-run filesystem test proving no writes to `data/global-archive/timeseries/` or `latest-status.json`;
 - regression run of the existing Global Archive CI and X-5 Guardian checks.
 
+## Quality-field review (2026-12-06)
+
+The ACE Science Center MAG Level 2 documentation defines `Quality` as an int32 period-quality field: `0` normal data, `1` spacecraft maneuver and subsequent high-nutation period, and `2` bad/missing data (excised and replaced with fill data). It also documents `fraction_good` and `N_vectors` as quality-related context. However, the successful CDAWeb HAPI dry-run on 2026-12-06 discovered no named quality/flag parameters for `AC_H0_MFI`; the current HAPI preview therefore preserves no such raw field. Do not treat this as proof that the MAG product has no quality information. A future adapter may only use `Quality` if CDAWeb exposes the field in live metadata/data or a separately validated provider product supplies it with exact provenance.
+
+The ACE Science Center SWEPAM Level 2 documentation identifies `-9999.9` as a bad/missing data value. The current HAPI metadata for the selected `Np` parameter advertises fill `-1.0E31`; the importer must use the live HAPI `fill` value for HAPI responses and must not apply the documentation sentinel to a differently encoded HAPI stream without an explicit mapping. No separate SWEPAM quality flag was confirmed in the reviewed Level 2 documentation. The current HAPI dry-run likewise discovered no named quality/flag parameter for `AC_H0_SWE`.
+
+See `docs/ACE_QUALITY_FLAGS_REVIEW.md` for source references, observed HAPI behavior, and the decision record.
+
 ## Current gate
 
-The read-only live validation has confirmed sample availability for both datasets, but the latest advertised coverage is historical (MAG through 2026-09-27; SWEPAM through 2024-07-09, as checked on 2026-12-04). Therefore this design does not authorize real-time use or production ingestion. Keep PR #177 in draft until a separately reviewed importer and its tests satisfy this contract.
+The read-only live validation has confirmed sample availability for both datasets, but the latest advertised coverage is historical (MAG through 2026-09-27; SWEPAM through 2024-07-09, as checked on 2026-12-04). The quality-field review is documentary only and does not authorize new interpretation, real-time use, or production ingestion. Keep PR #177 in draft until a separately reviewed importer and its tests satisfy this contract.
