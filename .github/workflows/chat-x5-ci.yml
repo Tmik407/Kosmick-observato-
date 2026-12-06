@@ -2,6 +2,7 @@ name: CHAT X-5 automated checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "chat-x5/**"
       - ".github/workflows/chat-x5-ci.yml"
