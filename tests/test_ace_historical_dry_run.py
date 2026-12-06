@@ -3,7 +3,7 @@ import math
 import unittest
 
 from scripts.ace_historical_dry_run import (
-    SOURCES, cadence_summary, classify_numeric_value, duplicate_summary, finite_value, parse_utc, rejection_timeline_summary, resolve_window,
+    SOURCES, cadence_summary, classify_numeric_value, data_completeness_summary, duplicate_summary, finite_value, parse_utc, rejection_timeline_summary, resolve_window,
 )
 
 
@@ -67,6 +67,26 @@ class AceHistoricalDryRunTests(unittest.TestCase):
         self.assertEqual(summary["rejection_run_count"], 3)
         self.assertEqual(summary["longest_rejection_run"]["rows"], 3)
         self.assertEqual(summary["longest_rejection_run"]["span_seconds"], 128.0)
+
+    def test_data_completeness_reports_fill_fraction_tail_gap_and_longest_run(self):
+        end = dt.datetime(2024, 7, 9, 23, 59, 13, tzinfo=dt.timezone.utc)
+        latest = dt.datetime(2024, 7, 9, 11, 47, 29, tzinfo=dt.timezone.utc)
+        timeline = {
+            "longest_rejection_run": {
+                "category": "declared_fill_value",
+                "first_timestamp_utc": "2024-07-09T03:22:57Z",
+                "last_timestamp_utc": "2024-07-09T04:56:49Z",
+                "rows": 89,
+                "span_seconds": 5632.0,
+            }
+        }
+        summary = data_completeness_summary(
+            1350, 483, {"declared_fill_value": 867}, end, latest, timeline
+        )
+        self.assertEqual(summary["accepted_fraction_percent"], 35.78)
+        self.assertEqual(summary["declared_fill_fraction_percent"], 64.22)
+        self.assertEqual(summary["latest_accepted_to_requested_end_seconds"], 43904.0 )
+        self.assertEqual(summary["longest_rejection_run"]["rows"], 89)
 
     def test_quality_flag_fields_are_requested_and_preserved_without_interpretation(self):
         import inspect
