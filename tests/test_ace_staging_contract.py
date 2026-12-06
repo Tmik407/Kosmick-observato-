@@ -57,6 +57,35 @@ class AceStagingContractTests(unittest.TestCase):
             "raw provider values preserved; no pass/fail meaning inferred",
         )
 
+    def test_keeps_mag_and_swepam_as_separate_staging_sources(self):
+        second = {
+            "source_id": "ace-swepam-level2",
+            "dataset_id": "AC_H0_SWE",
+            "parameter": "Np",
+            "doi": "https://doi.org/10.48322/tsfn-6v47",
+            "units": "cm^-3",
+            "provider_quality_parameters_discovered": [],
+            "provider_quality_status": "not_exposed_as_named_parameter",
+            "sample_preview": [
+                {"timestamp_utc": "2024-07-09T23:58:56Z", "value": 3.1,
+                 "provider_quality_fields": {}}
+            ],
+        }
+        combined = report()
+        combined["results"].append(second)
+        result = build_staging_preview(combined, "2026-12-06T00:00:00Z")
+        self.assertEqual(result["record_count"], 2)
+        self.assertEqual(
+            {row["source_id"] for row in result["records"]},
+            {"ace-mag-level2", "ace-swepam-level2"},
+        )
+        self.assertEqual(
+            {row["dataset_id"] for row in result["records"]},
+            {"AC_H0_MFI", "AC_H0_SWE"},
+        )
+        self.assertFalse(result["archive_write_enabled"])
+        self.assertEqual(result["target"], "staging-only; no production archive destination")
+
     def test_preserves_duplicate_and_conflicting_values(self):
         samples = [
             {"timestamp_utc": "2026-09-27T23:59:32Z", "value": 4.2},
