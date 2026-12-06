@@ -68,6 +68,14 @@ class AceHistoricalDryRunTests(unittest.TestCase):
         self.assertEqual(summary["longest_rejection_run"]["rows"], 3)
         self.assertEqual(summary["longest_rejection_run"]["span_seconds"], 128.0)
 
+    def test_quality_flag_fields_are_requested_and_preserved_without_interpretation(self):
+        import inspect
+        from scripts import ace_historical_dry_run
+        source = inspect.getsource(ace_historical_dry_run.preview_source)
+        self.assertIn('"parameters": ",".join(requested_parameters)', source)
+        self.assertIn('"provider_quality_fields": raw_quality', source)
+        self.assertIn('"raw_values_fetched_not_interpreted"', source)
+
     def test_duplicate_summary_distinguishes_conflicts(self):
         t0 = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
         t1 = t0 + dt.timedelta(seconds=16)
