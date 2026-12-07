@@ -31,6 +31,7 @@ on:
       - "scripts/ace_mag_completeness_windows.py"
       - "scripts/ace_staging_contract.py"
       - "scripts/ace_mag_pilot_contract.py"
+      - "scripts/ace_mag_qflag_live_probe.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
       - "tests/test_ace_swepam_completeness_windows.py"
@@ -79,7 +80,11 @@ jobs:
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_historical_dry_run.py
 
-      - name: ACE MAG bounded Q_FLAG live reconciliation (read-only)\n        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'\n        run: python scripts/ace_mag_qflag_live_probe.py\n\n      - name: SWEPAM early-middle-late completeness comparison (read-only)
+      - name: ACE MAG bounded Q_FLAG live reconciliation (read-only)
+        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
+        run: python scripts/ace_mag_qflag_live_probe.py
+
+      - name: SWEPAM early-middle-late completeness comparison (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_swepam_completeness_windows.py
 
