@@ -3,8 +3,6 @@
 from __future__ import annotations
 import datetime as dt, json, math, tempfile, urllib.request
 from pathlib import Path
-import numpy as np
-from cdflib import CDF, cdfepoch
 
 DATASET = "AC_H0_MFI"
 SOURCE_ID = "ace-mag-level2"
@@ -33,28 +31,36 @@ def fill_values(attributes):
                 pass
     return result
 
+def parse_time(value):
+    if hasattr(value, "isoformat"):
+        value = value.isoformat()
+    parsed = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc)
+
 def validate_records(records):
-    start, end = np.datetime64(START.replace("Z", ""), "ms"), np.datetime64(END.replace("Z", ""), "ms")
+    start, end = parse_time(START), parse_time(END)
     accepted = []
     rejected = {"outside_window": 0, "q_flag_nonzero_or_fill": 0, "magnitude_fill_or_nonfinite": 0}
     for row in records:
-        epoch = np.datetime64(row["epoch"], "ms")
+        epoch = parse_time(row["epoch"])
         if epoch < start or epoch >= end:
             rejected["outside_window"] += 1
             continue
         qflag = row["q_flag"]
-        if isinstance(qflag, bool) or not isinstance(qflag, (int, np.integer)) or int(qflag) != 0:
+        if isinstance(qflag, bool) or not isinstance(qflag, int) or qflag != 0:
             rejected["q_flag_nonzero_or_fill"] += 1
             continue
         value = row["magnitude"]
-        if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
             rejected["magnitude_fill_or_nonfinite"] += 1
             continue
         value = float(value)
         if not math.isfinite(value) or value <= -1e30 or value == -999.9:
             rejected["magnitude_fill_or_nonfinite"] += 1
             continue
-        stamp = np.datetime_as_string(epoch, unit="ms") + "Z"
+        stamp = epoch.isoformat(timespec="milliseconds").replace("+00:00", "Z")
         accepted.append({"timestamp_utc": stamp, "value": value, "units": "nT",
             "source_id": SOURCE_ID, "dataset_id": DATASET, "dataset_doi": DOI,
             "parameter": "Magnitude", "quality": {"field": "Q_FLAG", "value": 0, "meaning": "good"}})
@@ -64,9 +70,9 @@ def validate_records(records):
         grouped.setdefault(item["timestamp_utc"], []).append(item["value"])
     duplicates = [{"timestamp_utc": t, "values": v, "kind": "conflict" if len(set(v)) > 1 else "identical_duplicate"}
                   for t, v in grouped.items() if len(v) > 1]
-    stamps = [np.datetime64(x["timestamp_utc"].replace("Z", ""), "ms") for x in accepted]
-    deltas = np.diff(np.asarray(stamps, dtype="datetime64[ms]")).astype("timedelta64[ms]").astype(int) if len(stamps) > 1 else np.array([], dtype=int)
-    cadence_ok = len(accepted) == 5400 and len(grouped) == 5400 and len(deltas) == 5399 and bool(np.all(deltas == CADENCE_MS))
+    stamps = [parse_time(x["timestamp_utc"]) for x in accepted]
+    deltas = [int((b - a).total_seconds() * 1000) for a, b in zip(stamps, stamps[1:])]
+    cadence_ok = len(accepted) == 5400 and len(grouped) == 5400 and len(deltas) == 5399 and all(x == CADENCE_MS for x in deltas)
     return {
       "requested_window": {"start_inclusive_utc": START, "end_exclusive_utc": END},
       "source": {"source_id": SOURCE_ID, "provider": "NASA GSFC SPDF / CDAWeb", "dataset_id": DATASET,
@@ -74,8 +80,8 @@ def validate_records(records):
       "mode": "read-only original-CDF preview; no persistent writes", "archive_write_enabled": False,
       "records_seen": len(records), "accepted_good_records": len(accepted), "rejected_counts": rejected,
       "unique_accepted_timestamps": len(grouped), "duplicate_groups": duplicates,
-      "cadence_validation": {"passed": cadence_ok, "min_ms": int(np.min(deltas)) if len(deltas) else None,
-        "median_ms": int(np.median(deltas)) if len(deltas) else None, "max_ms": int(np.max(deltas)) if len(deltas) else None,
+      "cadence_validation": {"passed": cadence_ok, "min_ms": min(deltas) if deltas else None,
+        "median_ms": sorted(deltas)[len(deltas)//2] if deltas else None, "max_ms": max(deltas) if deltas else None,
         "expected_ms": CADENCE_MS},
       "quality_validation": {"field": "Q_FLAG", "accepted_code": 0,
         "rejected_nonzero_or_fill_count": rejected["q_flag_nonzero_or_fill"],
@@ -85,6 +91,8 @@ def validate_records(records):
     }
 
 def main():
+    import numpy as np
+    from cdflib import CDF, cdfepoch
     base = f"https://cdaweb.gsfc.nasa.gov/WS/cdasr/1/dataviews/sp_phys/datasets/{DATASET}"
     metadata = json.loads(request(f"{base}/orig_data/{START_CDA},{END_CDA}"))
     urls = [x["Name"] for x in metadata.get("FileDescription", []) if isinstance(x.get("Name"), str) and x["Name"].startswith("https://")]
@@ -102,7 +110,7 @@ def main():
             required = {"Epoch", "Magnitude", "Q_FLAG"}
             if not required.issubset(variables):
                 raise RuntimeError(f"Missing CDF variables: {sorted(required - variables)}")
-            epochs = np.asarray(cdfepoch.to_datetime(cdf.varget("Epoch")), dtype="datetime64[ms]")
+            epochs = list(cdfepoch.to_datetime(cdf.varget("Epoch")) )
             mags, flags = np.asarray(cdf.varget("Magnitude")).reshape(-1), np.asarray(cdf.varget("Q_FLAG")).reshape(-1)
             if not (len(epochs) == len(mags) == len(flags)):
                 raise RuntimeError("Epoch/Magnitude/Q_FLAG record counts do not align")
