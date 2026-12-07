@@ -87,7 +87,9 @@ jobs:
 
       - name: ACE MAG direct CDAWeb quality-variable probe (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
-        run: python scripts/ace_mag_cdas_quality_probe.py
+        run: |
+          python -m pip install --disable-pip-version-check --quiet cdflib
+          python scripts/ace_mag_cdas_quality_probe.py
 
       - name: SWEPAM early-middle-late completeness comparison (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
