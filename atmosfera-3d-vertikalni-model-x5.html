@@ -48,7 +48,8 @@
 (()=>{const c=document.getElementById('scene'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
 const pressures=['850','500','200','50','10'],colors={'850':[55,190,220],'500':[85,205,164],'200':[244,211,107],'50':[242,154,100],'10':[197,155,234]};
 const heights={'850':1.035,'500':1.075,'200':1.12,'50':1.17,'10':1.22};
-let yaw=-.45,pitch=.22,zoom=1,drag=null,wind=[],temps=[],valid='—',busy=false,w=0,h=0,dpr=1;\nconst layerOn=level=>document.querySelector('.atmo-layer[data-layer="'+level+'"]').checked;
+let yaw=-.45,pitch=.22,zoom=1,drag=null,wind=[],temps=[],valid='—',busy=false,w=0,h=0,dpr=1;
+const layerOn=level=>document.querySelector('.atmo-layer[data-layer="'+level+'"]').checked;
 function resize(){const r=c.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
 function project(lat,lon,scale=1){const la=lat*Math.PI/180,lo=lon*Math.PI/180+yaw,x=Math.cos(la)*Math.sin(lo),y=Math.sin(la)*Math.cos(pitch)-Math.cos(la)*Math.cos(lo)*Math.sin(pitch),z=Math.sin(la)*Math.sin(pitch)+Math.cos(la)*Math.cos(lo)*Math.cos(pitch),R=Math.min(w*.34,h*.34)*zoom*scale;return{x:w/2+x*R,y:h/2-y*R,z,R};}
 function spherePath(R){ctx.beginPath();ctx.arc(w/2,h/2,R,0,Math.PI*2);}
