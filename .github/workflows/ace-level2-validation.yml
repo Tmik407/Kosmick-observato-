@@ -14,12 +14,14 @@ on:
       - "scripts/ace_mag_pilot_contract.py"
       - "scripts/ace_mag_qflag_live_probe.py"
       - "scripts/ace_mag_cdas_quality_probe.py"
+      - "scripts/ace_mag_cdf_preview.py"
       - "tests/test_ace_staging_contract.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
       - "tests/test_ace_swepam_completeness_windows.py"
       - "tests/test_ace_mag_completeness_windows.py"
       - "tests/test_ace_mag_pilot_contract.py"
+      - "tests/test_ace_mag_cdf_preview.py"
       - "data/global-archive/ace-level2-sources.json"
       - ".github/workflows/ace-level2-validation.yml"
   pull_request:
@@ -90,6 +92,12 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --quiet cdflib
           python scripts/ace_mag_cdas_quality_probe.py
+
+      - name: ACE MAG original-CDF import preview (read-only; no archive writes)
+        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
+        run: |
+          python -m pip install --disable-pip-version-check --quiet cdflib numpy
+          python scripts/ace_mag_cdf_preview.py
 
       - name: SWEPAM early-middle-late completeness comparison (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
