@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "generated_at_utc": "2026-12-07T08:54:52.528767Z",
+  "generated_at_utc": "2026-12-07T08:55:43.649593Z",
   "source": {
     "institution": "World Data Center for Geomagnetism, Kyoto University",
     "dataset_id": "hour_dst",
@@ -11,11 +11,11 @@
   },
   "coverage": {
     "archive_days": 50,
-    "archive_samples": 99921,
+    "archive_samples": 99928,
     "dst_samples": 1164,
     "dst_first_utc": "2026-10-19T21:00:00Z",
     "dst_last_utc": "2026-12-07T08:00:00Z",
-    "dst_status_updated": "2026-12-07T08:54:21.424983Z"
+    "dst_status_updated": "2026-12-07T08:55:09.869584Z"
   },
   "methodology": {
     "storm_threshold_dst_nt": -50,
@@ -57,7 +57,7 @@
   "aligned_correlations": {
     "dst_vs_imf_bz_hourly_mean": {
       "n": 227,
-      "pearson_r": 0.4391,
+      "pearson_r": 0.4393,
       "spearman_rho": 0.4209
     },
     "dst_vs_solar_wind_hourly_mean": {
@@ -2755,8 +2755,8 @@
     {
       "time_utc": "2026-12-07T08:00:00Z",
       "dst_nt": -17.0,
-      "imf_bz_gsm_hourly_mean_nt": 2.628030303030303,
-      "solar_wind_speed_hourly_mean_km_s": 545.2660638297872,
+      "imf_bz_gsm_hourly_mean_nt": 2.5604444444444443,
+      "solar_wind_speed_hourly_mean_km_s": 545.4989583333333,
       "kp_nearest": null,
       "kp_offset_minutes": null
     }
@@ -7862,12 +7862,12 @@
     "dataset_title": "Dst Index (Best Available, 1-hour)",
     "endpoint": "https://wdc.kugi.kyoto-u.ac.jp/hapi/data",
     "doi": "10.17593/14515-74000",
-    "checked_at_utc": "2026-12-07T08:54:21.424983Z",
-    "requested_from_utc": "2026-10-23T08:54:21.424983Z",
-    "requested_to_utc": "2026-12-07T08:54:21.424983Z",
+    "checked_at_utc": "2026-12-07T08:55:09.869584Z",
+    "requested_from_utc": "2026-10-23T08:55:09.869584Z",
+    "requested_to_utc": "2026-12-07T08:55:09.869584Z",
     "http_status": 200,
     "records_received": 1080,
-    "records_added": 9,
+    "records_added": 0,
     "valid_numeric_records": 1080,
     "latest_data_time_utc": "2026-12-07T08:29:30Z",
     "latest_dst_nt": -17.0,
@@ -7878,7 +7878,7 @@
       "2": "final"
     },
     "archive_days": 50,
-    "archive_samples": 99921,
+    "archive_samples": 99928,
     "quality_note": "Best Available hourly Dst; each record retains versionCode and processing_level because quicklook/provisional/final revisions can coexist."
   }
 }
