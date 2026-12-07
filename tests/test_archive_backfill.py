@@ -95,6 +95,27 @@ class ArchiveBackfillTests(unittest.TestCase):
             self.assertEqual(status["timeseries_archive"]["total_samples"], 2)
             self.assertEqual(status["timeseries_archive"]["historical_backfill_samples_added"], 1)
 
+    def test_missing_intervals_separate_noaa_spacecraft(self):
+        rows = [
+            {"source":"noaa-mag","time_utc":"2026-12-01T00:00:00Z","values":{"source":"ACE","bt":1}},
+            {"source":"noaa-mag","time_utc":"2026-12-01T00:00:00Z","values":{"source":"SOLAR1","bt":2}},
+            {"source":"noaa-mag","time_utc":"2026-12-01T00:01:00Z","values":{"source":"ACE","bt":1.1}},
+            {"source":"noaa-mag","time_utc":"2026-12-01T00:02:00Z","values":{"source":"SOLAR1","bt":2.1}},
+        ]
+        gaps = missing_intervals(rows, 60)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["series"], "noaa-mag/SOLAR1")
+        self.assertEqual(gaps[0]["start"].isoformat(), "2026-12-01T00:01:00+00:00")
+
+    def test_missing_intervals_separate_goes_energy_channels(self):
+        rows = [
+            {"source":"goes-xray","time_utc":"2026-12-01T00:00:00Z","values":{"satellite":18,"energy":"0.05-0.4nm"}},
+            {"source":"goes-xray","time_utc":"2026-12-01T00:00:00Z","values":{"satellite":18,"energy":"0.1-0.8nm"}},
+            {"source":"goes-xray","time_utc":"2026-12-01T00:01:00Z","values":{"satellite":18,"energy":"0.1-0.8nm"}},
+        ]
+        gaps = missing_intervals(rows, 60)
+        self.assertEqual(gaps, [])
+
 
 if __name__ == "__main__":
     unittest.main()
