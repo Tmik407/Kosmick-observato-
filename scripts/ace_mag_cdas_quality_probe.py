@@ -5,6 +5,8 @@ import datetime as dt
 import json
 import urllib.error
 import urllib.request
+import tempfile
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 BASE = "https://cdaweb.gsfc.nasa.gov/WS/cdasr/1/dataviews/sp_phys/datasets/AC_H0_MFI"
@@ -104,7 +106,7 @@ def main():
         "selected_variables_for_data": selected,
         "original_data_http_status": orig_status,
         "original_data_urls": orig_urls[:20],
-        "original_data_response_excerpt": orig_excerpt,
+        "original_data_response_excerpt": orig_excerpt,\n        "original_cdf_file_inspection": cdf_file_inspection,
         "data_http_status": data_status,
         "data_rows_excluding_header": data_rows,
         "expected_rows": EXPECTED,
