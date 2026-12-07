@@ -90,7 +90,7 @@ def main():
                     epoch_times = np.asarray(__import__("cdflib").cdfepoch.to_datetime(epochs), dtype="datetime64[ms]")
                     start_time = np.datetime64("2026-09-26T23:59:48", "ms")
                     end_time = np.datetime64("2026-09-27T23:59:48", "ms")
-                    in_pilot = (epoch_times >= start_time) & (epoch_times <= end_time)
+                    in_pilot = (epoch_times >= start_time) & (epoch_times < end_time)
                     pilot_epochs.extend(epoch_times[in_pilot].astype(str).tolist())
                     if "Q_FLAG" in variables:
                         pilot_q_flags.extend(np.asarray(cdf.varget("Q_FLAG")).reshape(-1)[in_pilot].astype(int).tolist())
@@ -126,7 +126,7 @@ def main():
         "dataset_id": "AC_H0_MFI",
         "mode": "read-only; bounded pilot; no archive writes",
         "pilot_window_start_utc": "2026-09-26T23:59:48Z",
-        "pilot_window_end_utc": "2026-09-27T23:59:48Z",
+        "pilot_window_end_exclusive_utc": "2026-09-27T23:59:48Z",
         "variables_http_status": status,
         "metadata_format": parsed_as,
         "published_variable_names": sorted(names),
@@ -148,8 +148,8 @@ def main():
             "blocked_cdas_variables_endpoint_failed" if status != 200 else
             "blocked_original_data_endpoint_failed" if orig_status != 200 else
             "blocked_original_cdf_download_or_parse_failed" if cdf_error else
-            "original_cdf_quality_variables_present" if cdf_inspection and len(pilot_epochs) == 5400 and len(pilot_q_flags) == 5400 and len(pilot_magnitudes) == 5400 else
-            "original_cdf_quality_variables_absent" if cdf_inspection else
+            "original_cdf_quality_validation_passed" if cdf_inspection and len(pilot_epochs) == 5400 and len(set(pilot_epochs)) == 5400 and len(pilot_q_flags) == 5400 and set(q_counts) == {"0"} and len(pilot_magnitudes) == 5400 and mag_fill_count == 0 and len(pilot_epoch_deltas) == 5399 and np.all(pilot_epoch_deltas == 16000) else
+            "original_cdf_quality_validation_failed_or_incomplete" if cdf_inspection else
             "blocked_no_original_cdf_files_returned"
         ),
     }
