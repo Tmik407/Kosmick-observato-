@@ -9,11 +9,13 @@ on:
       - "scripts/validate_ace_hapi.py"
       - "scripts/ace_historical_dry_run.py"
       - "scripts/ace_swepam_completeness_windows.py"
+      - "scripts/ace_mag_completeness_windows.py"
       - "scripts/ace_staging_contract.py"
       - "tests/test_ace_staging_contract.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
       - "tests/test_ace_swepam_completeness_windows.py"
+      - "tests/test_ace_mag_completeness_windows.py"
       - "data/global-archive/ace-level2-sources.json"
       - ".github/workflows/ace-level2-validation.yml"
   pull_request:
@@ -73,6 +75,10 @@ jobs:
       - name: SWEPAM early-middle-late completeness comparison (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_swepam_completeness_windows.py
+
+      - name: ACE MAG early-middle-late completeness comparison (read-only)
+        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
+        run: python scripts/ace_mag_completeness_windows.py
 
       - name: Confirm no archive writes
         run: |
