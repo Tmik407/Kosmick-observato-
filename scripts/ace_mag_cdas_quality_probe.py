@@ -57,6 +57,24 @@ def main():
                 parsed_as = "xml"
             except ET.ParseError:
                 parsed_as = "unparsed"
+    orig_status, orig_body = request(f"/orig_data/{START},{END}")
+    orig_excerpt = orig_body[:12000]
+    orig_urls = []
+    if orig_status == 200:
+        try:
+            orig_obj = json.loads(orig_body)
+            def collect_urls(value):
+                if isinstance(value, dict):
+                    for k, v in value.items():
+                        if isinstance(v, str) and ("http://" in v or "https://" in v):
+                            orig_urls.append(v)
+                        collect_urls(v)
+                elif isinstance(value, list):
+                    for v in value:
+                        collect_urls(v)
+            collect_urls(orig_obj)
+        except json.JSONDecodeError:
+            pass
     selected = [v for v in WANTED if v in names]
     data_status = None
     data_rows = 0
@@ -84,6 +102,9 @@ def main():
         "variable_names": sorted(names),
         "wanted_variable_presence": {v: v in names for v in WANTED},
         "selected_variables_for_data": selected,
+        "original_data_http_status": orig_status,
+        "original_data_urls": orig_urls[:20],
+        "original_data_response_excerpt": orig_excerpt,
         "data_http_status": data_status,
         "data_rows_excluding_header": data_rows,
         "expected_rows": EXPECTED,
