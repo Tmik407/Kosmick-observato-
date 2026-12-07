@@ -10,6 +10,7 @@
 <div class="controls"><button id="reset">↺ Výchozí pohled</button><label for="zoom">Přiblížení</label><input id="zoom" type="range" min=".75" max="1.25" step=".05" value="1" style="flex:1;min-width:110px"><label><input id="rotate" type="checkbox" checked> Automatické otáčení</label></div>
 <canvas id="scene" role="img" aria-label="Prostorová vizualizace Země a pěti tlakových hladin atmosféry"></canvas>
 <div class="legend" style="margin-top:9px"><span><i class="swatch" style="background:#5fc5ef"></i>850 hPa</span><span><i class="swatch" style="background:#63d5a4"></i>500 hPa</span><span><i class="swatch" style="background:#f4d36b"></i>200 hPa</span><span><i class="swatch" style="background:#f29a64"></i>50 hPa</span><span><i class="swatch" style="background:#c59bea"></i>10 hPa</span></div>
+<div class="temp-legend" style="margin-top:10px;padding:9px 10px;background:#f4f8fb;border:1px solid #dce7ee;border-radius:9px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#405b70;margin-bottom:6px"><strong id="tempLegendTitle">Teplotní škála · vybraná hladina</strong><span>Modelová teplota (°C)</span></div><div style="height:12px;border-radius:8px;background:linear-gradient(90deg,#2448be,#268bdc,#20b5c2,#41ae67,#e0be39,#e87730,#b72b34)"></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#536b80;margin-top:4px"><span>−85 °C</span><span>−55 °C</span><span>−30 °C</span><span>−10 °C</span><span>+10 °C</span><span>+25 °C</span><span>+40 °C</span></div></div>
 </div>
 <div class="card">
 <h2>🎛 Rozšířený ovládací panel atmosféry X-5</h2>
@@ -71,7 +72,36 @@ if(window.x5NaturalEarthLand&&Array.isArray(window.x5NaturalEarthLand.features))
 // Tlakové vrstvy jsou soustředné s glóbem a používají totožnou projekci a střed.
 pressures.slice().reverse().filter(layerOn).forEach(level=>{const rr=R*heights[level],col=colors[level];ctx.save();ctx.globalAlpha=.12;const g=ctx.createRadialGradient(w/2,h/2,R*.92,w/2,h/2,rr*1.06);g.addColorStop(0,'rgba('+col.join(',')+',0)');g.addColorStop(.55,'rgba('+col.join(',')+',.28)');g.addColorStop(1,'rgba('+col.join(',')+',0)');ctx.fillStyle=g;spherePath(rr);ctx.fill();ctx.restore();ctx.beginPath();ctx.strokeStyle='rgba('+col.join(',')+',.86)';ctx.lineWidth=2;ctx.ellipse(w/2,h/2,rr,rr*.43,0,0,Math.PI*2);ctx.stroke();const label=project(0,70,heights[level]);if(label.z>0){ctx.fillStyle='rgb('+col.join(',')+')';ctx.font='bold 11px Arial';ctx.fillText(level+' hPa',label.x+4,label.y);}});
 const selected=$('level').value;
-if($('temp').checked&&temps.length){const rows=temps.filter(s=>s.level===selected&&layerOn(s.level));rows.forEach(s=>{const p=project(s.lat,s.lon,heights[selected]);if(p.z<=0)return;const t=Math.max(-85,Math.min(40,s.t)),stops=[[-85,[36,72,190]],[-55,[38,139,220]],[-30,[32,181,194]],[-10,[65,174,103]],[10,[224,190,57]],[25,[232,119,48]],[40,[183,43,52]]];let i=0;while(i<stops.length-2&&t>stops[i+1][0])i++;const aa=stops[i],bb=stops[i+1],q=(t-aa[0])/(bb[0]-aa[0]),rgb=aa[1].map((v,j)=>Math.round(v+(bb[1][j]-v)*q));ctx.fillStyle='rgb('+rgb.join(',')+')';ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;});}
+if($('temp').checked&&temps.length){
+const rows=temps.filter(sample=>sample.level===selected&&layerOn(sample.level));
+const colorAt=value=>{
+const t=Math.max(-85,Math.min(40,value));
+const stops=[[-85,[36,72,190]],[-55,[38,139,220]],[-30,[32,181,194]],[-10,[65,174,103]],[10,[224,190,57]],[25,[232,119,48]],[40,[183,43,52]]];
+let j=0;while(j<stops.length-2&&t>stops[j+1][0])j++;
+const a=stops[j],b=stops[j+1],q=(t-a[0])/(b[0]-a[0]);
+return a[1].map((v,k)=>Math.round(v+(b[1][k]-v)*q));
+};
+// Teplotní pole je vizuálně interpolované mezi diskrétními body GFS.
+ctx.save();spherePath(R);ctx.clip();
+rows.forEach(sample=>{
+const p=project(sample.lat,sample.lon,heights[selected]);if(p.z<=0)return;
+const rgb=colorAt(sample.t),radius=Math.max(22,Math.min(46,R*.19));
+const gradient=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,radius);
+gradient.addColorStop(0,'rgba('+rgb.join(',')+',.68)');
+gradient.addColorStop(.55,'rgba('+rgb.join(',')+',.34)');
+gradient.addColorStop(1,'rgba('+rgb.join(',')+',0)');
+ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();
+});
+ctx.restore();
+// Jemné značky zachovávají informaci o skutečných bodech modelového vzorkování.
+rows.forEach(sample=>{
+const p=project(sample.lat,sample.lon,heights[selected]);if(p.z<=0)return;
+const rgb=colorAt(sample.t);ctx.fillStyle='rgb('+rgb.join(',')+')';
+ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=1.2;
+ctx.beginPath();ctx.arc(p.x,p.y,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+});
+$('tempLegendTitle').textContent='Teplotní škála · '+selected+' hPa';
+}else{$('tempLegendTitle').textContent='Teplotní škála · vypnuto';}
 if($('wind').checked&&wind.length){
 const flowTime=performance.now()/1000;
 wind.filter(sample=>(document.getElementById('compareWind').checked?true:sample.level===selected)&&layerOn(sample.level)).forEach((sample,index)=>{
