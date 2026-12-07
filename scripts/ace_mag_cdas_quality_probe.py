@@ -94,7 +94,7 @@ def main():
                         except Exception as exc:
                             summary[var] = {"present": True, "read_error": str(exc)}
                     cdf_inspection.append({"url": url, "downloaded_bytes": len(raw), "variables": variables, "quality_variable_summary": summary})
-                    cdf.close()
+
         except Exception as exc:
             cdf_error = f"{type(exc).__name__}: {exc}"
 
