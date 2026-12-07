@@ -64,7 +64,7 @@ def audit_archive(root: Path) -> dict:
     sources = {}
     for source, stamps in sorted(groups.items()):
         unique = sorted(set(stamps))
-        cadence = DEFAULT_CADENCE.get(source)
+        cadence = DEFAULT_CADENCE.get(source.split('/', 1)[0])
         gap_count = missing = max_gap = 0
         if cadence and len(unique) > 1:
             for left, right in zip(unique, unique[1:]):
