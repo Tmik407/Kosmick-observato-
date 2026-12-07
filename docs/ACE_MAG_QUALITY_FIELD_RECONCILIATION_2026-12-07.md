@@ -92,3 +92,37 @@ Bounded pilot result:
 The first exploratory boundary test returned 5,401 rows because its maximum was extended by one second. The corrected exact-end query returned the expected 5,400 rows. The final workflow completed successfully, including syntax/unit tests, existing read-only diagnostics, and the protected-archive no-write check.
 
 **Decision remains blocked:** the HAPI quality-field reconciliation is not passed. The SPASE metadata listing of `Q_FLAG` is not proof that the current HAPI endpoint exposes it. No quality code was fabricated, no persistent import occurred, and no production archive path changed.
+
+
+## 8. Original CDF inspection and bounded pilot result (2026-12-07 10:01 UTC)
+
+The official CDAWeb `orig_data` service returned the two original daily CDF files covering the pilot boundary:
+- `ac_h0_mfi_20260926_v07.cdf` (248,591 bytes)
+- `ac_h0_mfi_20260927_v07.cdf` (240,376 bytes)
+
+Both original files were downloaded read-only in a temporary CI directory and inspected with `cdflib`. Their variable inventories include `Epoch`, `Magnitude`, `BGSEc`, `BGSM`, `dBrms`, `Q_FLAG`, and spacecraft-position variables. They do **not** contain variables named `Quality`, `fraction_good`, or `N_vectors`.
+
+The actual original CDF quality field is `Q_FLAG`. Its CDF attributes identify it as a support-data quality flag, with valid range 0–2, fill value `-2147483648`, and notes:
+- 0 = good
+- 1 = spacecraft maneuver and subsequent high-nutation period (~4 hours)
+- 2 = bad data/missing data
+
+The pilot interval is now explicitly treated as a half-open interval:
+`[2026-09-26T23:59:48Z, 2026-09-27T23:59:48Z)`.
+This avoids counting the end boundary as an extra 5,401st sample. The original CDF files contribute 1 sample from the first file and 5,399 from the second.
+
+Final live CDF validation:
+- 5,400 combined records and 5,400 unique timestamps;
+- 5,400 `Q_FLAG` records, all code 0 (good);
+- 5,400 `Magnitude` records, zero declared fill values;
+- cadence minimum/median/maximum all exactly 16,000 ms;
+- no timestamp duplicates in the bounded interval.
+
+Result: `original_cdf_quality_validation_passed` for the one-day pilot window. This is a bounded sample-level validation, not proof of quality across the full mission archive.
+
+The HAPI and CDAWeb virtual-variable catalogue still does not expose `Q_FLAG`, `Quality`, `fraction_good`, or `N_vectors`; the original CDF download path is required to retrieve `Q_FLAG`. The old descriptive documentation's `Quality`/fraction-good/vector-count terminology should not be assumed to map one-to-one to the actual 16-second CDF variable inventory. The verified mapping for this product file is `Q_FLAG` and its own CDF attributes.
+
+Workflow run #92 completed successfully:
+https://github.com/Tmik407/Kosmick-observato-/actions/runs/47795778472
+
+No persistent archive write, interpolation, or production deployment occurred. The proposed import remains unapproved and unexecuted.
