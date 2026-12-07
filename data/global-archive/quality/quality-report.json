@@ -1,17 +1,17 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "generated_at_utc": "2026-12-07T01:09:11.046173Z",
+  "generated_at_utc": "2026-12-07T08:54:24.488925Z",
   "archive": {
     "total_days": 50,
-    "total_samples": 97330,
-    "sources_assessed": 6,
+    "total_samples": 99921,
+    "sources_assessed": 13,
     "invalid_samples": 0
   },
   "methodology": {
-    "duplicate_definition": "Exact match of source, UTC timestamp, and complete values object.",
+    "duplicate_definition": "Exact match of logical series, UTC timestamp, and complete values object; NOAA spacecraft and GOES energy channels are separated.",
     "gap_definition": "Gap greater than 1.5 times configured nominal cadence; missing count estimated between observed endpoints.",
-    "limitations": "No missing samples are inferred before the first or after the last observation. Cadence is not assumed for product-dependent or metadata sources.",
+    "limitations": "NOAA MAG/WIND are grouped by values.source spacecraft; GOES X-ray is grouped by satellite and energy channel. No missing samples are inferred before the first or after the last observation. Cadence is not assumed for product-dependent or metadata sources.",
     "cadence_seconds": {
       "noaa-wind": 60,
       "noaa-mag": 60,
@@ -22,8 +22,8 @@
   },
   "sources": {
     "gfz-kp": {
-      "samples": 125,
-      "unique_timestamps": 89,
+      "samples": 128,
+      "unique_timestamps": 91,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 10800,
       "gap_count": 0,
@@ -31,12 +31,12 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 10800,
       "first_time_utc": "2026-11-26T00:00:00Z",
-      "last_time_utc": "2026-12-07T00:00:00Z",
+      "last_time_utc": "2026-12-07T06:00:00Z",
       "assessment": "assessed"
     },
-    "goes-xray": {
-      "samples": 19688,
-      "unique_timestamps": 8406,
+    "goes-xray/18/0.05-0.4nm": {
+      "samples": 8872,
+      "unique_timestamps": 8872,
       "exact_duplicate_samples": 0,
       "cadence_seconds": null,
       "gap_count": null,
@@ -44,12 +44,51 @@
       "completeness_percent_estimate": null,
       "max_gap_seconds": null,
       "first_time_utc": "2026-11-27T12:07:00Z",
-      "last_time_utc": "2026-12-07T01:05:00Z",
+      "last_time_utc": "2026-12-07T08:51:00Z",
+      "assessment": "cadence_unknown"
+    },
+    "goes-xray/18/0.1-0.8nm": {
+      "samples": 8872,
+      "unique_timestamps": 8872,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": null,
+      "gap_count": null,
+      "missing_samples_estimate": null,
+      "completeness_percent_estimate": null,
+      "max_gap_seconds": null,
+      "first_time_utc": "2026-11-27T12:07:00Z",
+      "last_time_utc": "2026-12-07T08:51:00Z",
+      "assessment": "cadence_unknown"
+    },
+    "goes-xray/19/0.05-0.4nm": {
+      "samples": 1438,
+      "unique_timestamps": 1438,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": null,
+      "gap_count": null,
+      "missing_samples_estimate": null,
+      "completeness_percent_estimate": null,
+      "max_gap_seconds": null,
+      "first_time_utc": "2026-12-04T20:22:00Z",
+      "last_time_utc": "2026-12-05T20:19:00Z",
+      "assessment": "cadence_unknown"
+    },
+    "goes-xray/19/0.1-0.8nm": {
+      "samples": 1438,
+      "unique_timestamps": 1438,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": null,
+      "gap_count": null,
+      "missing_samples_estimate": null,
+      "completeness_percent_estimate": null,
+      "max_gap_seconds": null,
+      "first_time_utc": "2026-12-04T20:22:00Z",
+      "last_time_utc": "2026-12-05T20:19:00Z",
       "assessment": "cadence_unknown"
     },
     "kyoto-dst": {
-      "samples": 1169,
-      "unique_timestamps": 1156,
+      "samples": 1178,
+      "unique_timestamps": 1164,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 3600,
       "gap_count": 0,
@@ -57,12 +96,12 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 3600,
       "first_time_utc": "2026-10-19T21:29:30Z",
-      "last_time_utc": "2026-12-07T00:29:30Z",
+      "last_time_utc": "2026-12-07T08:29:30Z",
       "assessment": "assessed"
     },
     "noaa-kp": {
-      "samples": 148,
-      "unique_timestamps": 128,
+      "samples": 150,
+      "unique_timestamps": 130,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 10800,
       "gap_count": 0,
@@ -70,39 +109,95 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 10800,
       "first_time_utc": "2026-11-21T00:00:00Z",
-      "last_time_utc": "2026-12-06T21:00:00Z",
+      "last_time_utc": "2026-12-07T03:00:00Z",
       "assessment": "assessed"
     },
-    "noaa-mag": {
-      "samples": 38667,
-      "unique_timestamps": 23685,
+    "noaa-mag/ACE": {
+      "samples": 13297,
+      "unique_timestamps": 12082,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 60,
-      "gap_count": 3,
-      "missing_samples_estimate": 710,
-      "completeness_percent_estimate": 94.83,
-      "max_gap_seconds": 42542,
+      "gap_count": 321,
+      "missing_samples_estimate": 2122,
+      "completeness_percent_estimate": 85.06,
+      "max_gap_seconds": 42780,
+      "first_time_utc": "2026-11-27T12:07:00Z",
+      "last_time_utc": "2026-12-07T08:50:00Z",
+      "assessment": "assessed"
+    },
+    "noaa-mag/IMAP": {
+      "samples": 11812,
+      "unique_timestamps": 11034,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": 60,
+      "gap_count": 44,
+      "missing_samples_estimate": 3183,
+      "completeness_percent_estimate": 77.59,
+      "max_gap_seconds": 42660,
       "first_time_utc": "2026-11-27T12:06:02Z",
-      "last_time_utc": "2026-12-07T01:05:00Z",
+      "last_time_utc": "2026-12-07T08:49:01Z",
       "assessment": "assessed"
     },
-    "noaa-wind": {
-      "samples": 37533,
-      "unique_timestamps": 15443,
+    "noaa-mag/SOLAR1": {
+      "samples": 14535,
+      "unique_timestamps": 13321,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 60,
-      "gap_count": 3,
-      "missing_samples_estimate": 713,
-      "completeness_percent_estimate": 94.81,
+      "gap_count": 9,
+      "missing_samples_estimate": 882,
+      "completeness_percent_estimate": 93.79,
+      "max_gap_seconds": 42600,
+      "first_time_utc": "2026-11-27T12:07:00Z",
+      "last_time_utc": "2026-12-07T08:49:00Z",
+      "assessment": "assessed"
+    },
+    "noaa-wind/ACE": {
+      "samples": 13121,
+      "unique_timestamps": 12006,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": 60,
+      "gap_count": 450,
+      "missing_samples_estimate": 2197,
+      "completeness_percent_estimate": 84.53,
       "max_gap_seconds": 42660,
       "first_time_utc": "2026-11-27T12:07:00Z",
-      "last_time_utc": "2026-12-07T01:05:00Z",
+      "last_time_utc": "2026-12-07T08:49:00Z",
+      "assessment": "assessed"
+    },
+    "noaa-wind/IMAP": {
+      "samples": 10230,
+      "unique_timestamps": 9504,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": 60,
+      "gap_count": 272,
+      "missing_samples_estimate": 4693,
+      "completeness_percent_estimate": 66.93,
+      "max_gap_seconds": 42720,
+      "first_time_utc": "2026-11-27T12:07:00Z",
+      "last_time_utc": "2026-12-07T08:36:11Z",
+      "assessment": "assessed"
+    },
+    "noaa-wind/SOLAR1": {
+      "samples": 14850,
+      "unique_timestamps": 13293,
+      "exact_duplicate_samples": 0,
+      "cadence_seconds": 60,
+      "gap_count": 29,
+      "missing_samples_estimate": 910,
+      "completeness_percent_estimate": 93.59,
+      "max_gap_seconds": 42660,
+      "first_time_utc": "2026-11-27T12:07:00Z",
+      "last_time_utc": "2026-12-07T08:49:00Z",
       "assessment": "assessed"
     }
   },
   "warnings": [
-    "cadence_gaps:noaa-mag",
-    "cadence_gaps:noaa-wind"
+    "cadence_gaps:noaa-mag/ACE",
+    "cadence_gaps:noaa-mag/IMAP",
+    "cadence_gaps:noaa-mag/SOLAR1",
+    "cadence_gaps:noaa-wind/ACE",
+    "cadence_gaps:noaa-wind/IMAP",
+    "cadence_gaps:noaa-wind/SOLAR1"
   ],
   "state": "warning"
 }
