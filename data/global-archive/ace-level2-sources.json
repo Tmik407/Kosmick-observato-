@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
+  "registry_type": "independent_provider_source_registry",
+  "status": "registered_not_yet_ingested",
+  "created_at_utc": "2026-12-04",
+  "provenance_note": "ACE is a spacecraft/instrument data source served by NASA GSFC Space Physics Data Facility (SPDF/CDAWeb), separate from NOAA SWPC operational RTSW products. These records must remain separate from noaa-mag and noaa-wind; no timestamp alignment or source substitution is implied.",
+  "access": {
+    "provider": "NASA GSFC Space Physics Data Facility (SPDF) / CDAWeb",
+    "service": "CDAWeb HAPI 2.0",
+    "base_url": "https://cdaweb.gsfc.nasa.gov/hapi",
+    "endpoints": {
+      "capabilities": "/capabilities",
+      "catalog": "/catalog",
+      "info": "/info?id=<dataset_id>",
+      "data": "/data?id=<dataset_id>&time.min=<UTC>&time.max=<UTC>&format=csv"
+    },
+    "format": "CSV preferred for ingestion; variable names and metadata must be discovered from /info at runtime",
+    "official_documentation": "https://cdaweb.gsfc.nasa.gov/hapi",
+    "service_documentation": "https://cdaweb.gsfc.nasa.gov/WebServices/REST/"
+  },
+  "sources": [
+    {
+      "id": "ace-mag-level2",
+      "institution": "NASA ACE MAG / NASA GSFC SPDF",
+      "spacecraft": "ACE (Advanced Composition Explorer)",
+      "instrument": "MAG magnetometer",
+      "dataset_id": "AC_H0_MFI",
+      "dataset_name": "ACE Magnetic Field 16-Second Level 2 Data",
+      "doi": "https://doi.org/10.48322/e0dc-0h53",
+      "cadence_seconds": 16,
+      "nominal_resolution": "16-second averages",
+      "coordinate_products": ["GSE", "GSM"],
+      "units": "nT",
+      "quality_level": "Level 2",
+      "registry_status": "registered_not_yet_ingested",
+      "ingestion_constraints": [
+        "Keep as source ace-mag-level2; never relabel as NOAA or merge into noaa-mag.",
+        "Read actual variable names, units, fill values, and time coverage from the live CDAWeb /info response before parsing.",
+        "Preserve the provider timestamp exactly in UTC and retain source dataset ID and DOI in provenance metadata.",
+        "Do not infer missing data outside the returned inventory/time coverage.",
+        "Do not treat ACE spacecraft measurements as ground-observatory measurements or as a time-shifted L1-to-Earth product."
+      ]
+    },
+    {
+      "id": "ace-swepam-level2",
+      "institution": "NASA ACE SWEPAM / NASA GSFC SPDF",
+      "spacecraft": "ACE (Advanced Composition Explorer)",
+      "instrument": "SWEPAM solar-wind plasma analyzer",
+      "dataset_id": "AC_H0_SWE",
+      "dataset_name": "ACE/SWEPAM Solar Wind Experiment 64-Second Level 2 Data",
+      "doi": "https://doi.org/10.48322/tsfn-6v47",
+      "cadence_seconds": 64,
+      "nominal_resolution": "64-second averages",
+      "parameters_of_interest": ["proton density", "solar-wind speed", "proton temperature"],
+      "units": "discover from live CDAWeb /info metadata",
+      "quality_level": "Level 2",
+      "registry_status": "registered_not_yet_ingested",
+      "ingestion_constraints": [
+        "Keep as source ace-swepam-level2; never relabel as NOAA or merge into noaa-wind.",
+        "Read actual variable names, units, fill values, and time coverage from the live CDAWeb /info response before parsing.",
+        "Preserve the provider timestamp exactly in UTC and retain source dataset ID and DOI in provenance metadata.",
+        "Do not infer missing data outside the returned inventory/time coverage.",
+        "Do not compare 64-second cadence directly to one-minute NOAA cadence without explicit time-window aggregation."
+      ]
+    }
+  ],
+  "validation_gate": [
+    "Fetch and validate CDAWeb /info for both dataset IDs.",
+    "Confirm live time coverage through the desired archive interval using the provider inventory endpoint.",
+    "Run read-only dry-run retrieval and verify CSV header, UTC timestamps, numeric parsing, fill values, and provider quality flags.",
+    "Add separate cadence rules (16 seconds and 64 seconds) only after confirming the returned sample cadence.",
+    "Add unit tests for metadata parsing, fill-value rejection, duplicate handling, and no-cross-source-merging.",
+    "Only then enable persistent ingestion in a separate workflow step and run the full archive integrity audit."
+  ]
+}
