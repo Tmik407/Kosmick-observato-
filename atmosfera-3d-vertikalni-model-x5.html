@@ -81,7 +81,7 @@ const ts=temps.filter(sample=>sample.level===level).map(sample=>sample.t).filter
 const ws=wind.filter(sample=>sample.level===level).map(sample=>sample.speed).filter(Number.isFinite);
 lines.push([level,ts.length?Math.min(...ts).toFixed(2):'',avg(ts)?.toFixed(2)??'',ts.length?Math.max(...ts).toFixed(2):'',avg(ws)?.toFixed(2)??'',ts.length,ws.length]);
 });
-const csv='\\uFEFF'+lines.map(row=>row.map(quote).join(';')).join('\\r\\n');
+const csv='\uFEFF'+lines.map(row=>row.map(quote).join(';')).join('\r\n');
 const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
 const url=URL.createObjectURL(blob),a=document.createElement('a');
 a.href=url;a.download='X5_analytika_atmosfery_'+(valid==='—'?'bez_casu':valid.replace(/[:]/g,'-'))+'.csv';
