@@ -104,7 +104,6 @@ def main():
                         try:
                             values = cdf.varget(var)
                             flat = values.reshape(-1) if hasattr(values, "reshape") else list(values)
-                            import numpy as np
                             unique, counts = np.unique(values, return_counts=True)
                             try:
                                 attributes = cdf.varattsget(var)
