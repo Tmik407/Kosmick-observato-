@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 BASE = "https://cdaweb.gsfc.nasa.gov/WS/cdasr/1/dataviews/sp_phys/datasets/AC_H0_MFI"
 START = "20260926T235948Z"
 END = "20260927T235948Z"
-WANTED = ["Magnitude", "Quality", "fraction_good", "N_vectors"]
+WANTED = ["Magnitude", "Q_FLAG", "Quality", "fraction_good", "N_vectors"]
 
 def request(url: str, accept: str = "application/json"):
     req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "X5-ACE-MAG-CDF-ReadOnly/1.0"})
@@ -90,7 +90,7 @@ def main():
                         try:
                             values = cdf.varget(var)
                             flat = values.reshape(-1) if hasattr(values, "reshape") else list(values)
-                            summary[var] = {"present": True, "record_count": len(flat), "sample_values": [str(v) for v in flat[:6]]}
+                            import numpy as np\n                            unique, counts = np.unique(values, return_counts=True)\n                            try:\n                                attributes = cdf.varattsget(var)\n                            except Exception:\n                                attributes = {}\n                            summary[var] = {"present": True, "record_count": len(flat), "sample_values": [str(v) for v in flat[:6]], "value_counts": {str(k): int(v) for k, v in zip(unique[:50], counts[:50])}, "attributes": {k: str(v) for k, v in attributes.items()}}
                         except Exception as exc:
                             summary[var] = {"present": True, "read_error": str(exc)}
                     cdf_inspection.append({"url": url, "downloaded_bytes": len(raw), "variables": variables, "quality_variable_summary": summary})
