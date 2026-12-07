@@ -11,11 +11,13 @@ on:
       - "scripts/ace_swepam_completeness_windows.py"
       - "scripts/ace_mag_completeness_windows.py"
       - "scripts/ace_staging_contract.py"
+      - "scripts/ace_mag_pilot_contract.py"
       - "tests/test_ace_staging_contract.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
       - "tests/test_ace_swepam_completeness_windows.py"
       - "tests/test_ace_mag_completeness_windows.py"
+      - "tests/test_ace_mag_pilot_contract.py"
       - "data/global-archive/ace-level2-sources.json"
       - ".github/workflows/ace-level2-validation.yml"
   pull_request:
@@ -27,11 +29,13 @@ on:
       - "scripts/ace_swepam_completeness_windows.py"
       - "scripts/ace_mag_completeness_windows.py"
       - "scripts/ace_staging_contract.py"
+      - "scripts/ace_mag_pilot_contract.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
       - "tests/test_ace_swepam_completeness_windows.py"
       - "tests/test_ace_mag_completeness_windows.py"
       - "tests/test_ace_staging_contract.py"
+      - "tests/test_ace_mag_pilot_contract.py"
       - "data/global-archive/ace-level2-sources.json"
       - ".github/workflows/ace-level2-validation.yml"
 
@@ -52,7 +56,7 @@ jobs:
 
       - name: Python syntax and unit tests
         run: |
-          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py scripts/ace_swepam_completeness_windows.py scripts/ace_mag_completeness_windows.py scripts/ace_staging_contract.py
+          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py scripts/ace_swepam_completeness_windows.py scripts/ace_mag_completeness_windows.py scripts/ace_staging_contract.py scripts/ace_mag_pilot_contract.py
           python -m unittest discover -s tests -p 'test_ace_*py'
 
       - name: Live CDAWeb metadata and sample probe (read-only)
