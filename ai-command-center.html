@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1628">
+<meta name="description" content="X-5 AI COMMAND CENTER – pracovní komunikační panel odborných rolí projektu X-5.">
+<title>X-5 AI COMMAND CENTER – Komunikační panel</title>
+<style>
+:root{color-scheme:dark;--bg:#081426;--panel:#12243a;--panel2:#172d47;--line:#294662;--text:#edf5ff;--muted:#a9bfd5;--cyan:#67d8f4;--blue:#27618c;--green:#9de4b5;--amber:#ffd18b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#153252 0,#081426 48%);color:var(--text);font:16px/1.5 Arial,sans-serif;padding:18px}
+.wrap{max-width:1120px;margin:auto}header{text-align:center;padding:20px 8px 14px}h1{font-size:clamp(25px,5vw,38px);margin:0 0 8px}header p{color:var(--muted);margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;min-width:0}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 7px}.muted,.help{color:var(--muted);font-size:13px}
+.notice{border-left:4px solid var(--amber);background:#302a20;padding:12px 14px;border-radius:8px;color:#ffe5bd;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.role{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;text-align:left;color:var(--text);cursor:pointer;min-height:100px}
+.role[aria-pressed=true]{border:2px solid var(--cyan);background:#1b3c58}
+.role strong{display:block;margin-bottom:5px}.role span{display:block;color:var(--muted);font-size:12px}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
+input,textarea,select{width:100%;background:#08182b;color:var(--text);border:1px solid #41617e;border-radius:9px;padding:12px;font:inherit}
+textarea{min-height:112px;resize:vertical}
+button,.button{border:1px solid #477ba2;border-radius:9px;padding:11px 15px;background:#1e527b;color:white;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.button.secondary{background:#21364c;border-color:#49627a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#071321;border:1px solid #294662;border-radius:10px;padding:13px;min-height:80px;font:13px/1.5 ui-monospace,monospace}
+.chat-entry{border-top:1px solid var(--line);padding:12px 0}.chat-entry:first-child{border-top:0}
+.tag{display:inline-block;border:1px solid #52718d;border-radius:99px;padding:3px 9px;font-size:11px;color:var(--cyan);margin-right:6px}
+.status{padding:10px;border-radius:9px;background:#0b1c2f;color:var(--green);font-size:13px;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(max-width:720px){body{padding:10px}.grid,.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}}
+@media(max-width:430px){.roles{grid-template-columns:1fr 1fr}.role{min-height:110px;padding:10px}.actions button,.actions a{flex:1 1 100%;text-align:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="tag">PROJEKT X-5</div><div class="tag">VERZE 1.0</div>
+ <h1>🛰️ X-5 AI COMMAND CENTER</h1>
+ <p>Komunikační panel odborných rolí a hlavního koordinátora</p>
+</header>
+
+<div class="notice"><strong>Důležité – jak panel funguje:</strong> Toto je pracovní rozhraní pro šest definovaných odborných rolí, nikoli šest samostatných běžících AI účtů. Tlačítko „Otevřít ChatGPT“ připraví předání zadání do ChatGPT. Odpověď vložíš zpět do panelu. Historie se ukládá pouze v tomto prohlížeči na tomto zařízení.</div>
+
+<section class="panel">
+ <h2>1. Vyber odbornou roli</h2>
+ <div class="roles" id="roles">
+  <button class="role" data-agent="0" aria-pressed="true"><strong>👨‍💻 Agent 01</strong><span>Vývojář X-5</span><span>Weby, aplikace, kód, API</span></button>
+  <button class="role" data-agent="1" aria-pressed="false"><strong>🔬 Agent 02</strong><span>Vědecký analytik</span><span>Fyzika, kosmické počasí, interpretace</span></button>
+  <button class="role" data-agent="2" aria-pressed="false"><strong>📊 Agent 03</strong><span>Datový specialista</span><span>NOAA, ČHMÚ, archivy, datové toky</span></button>
+  <button class="role" data-agent="3" aria-pressed="false"><strong>🧪 Agent 04</strong><span>Tester a kontrolor kvality</span><span>Testy, chyby, nasazení, bezpečnost</span></button>
+  <button class="role" data-agent="4" aria-pressed="false"><strong>🎨 Agent 05</strong><span>Grafik a 3D specialista</span><span>Mapy, grafy, modely, mobilní vzhled</span></button>
+  <button class="role" data-agent="5" aria-pressed="false"><strong>🗂️ Agent 06</strong><span>Archivář a dokumentarista</span><span>Dokumentace, verze, historie, zálohy</span></button>
+ </div>
+ <p class="help" id="roleInfo">Agent 01 – Vývojář X-5. Připravuje technická řešení a návrhy změn.</p>
+</section>
+
+<section class="panel">
+ <h2>2. Napiš zadání</h2>
+ <div class="grid">
+  <div><label for="project">Projekt</label><select id="project"><option>GLOBAL SPACE DATA ARCHIVE</option><option>POLAR VORTEX 3D X-5</option><option>Kosmická observatoř X-5</option><option>MAGNETIC FIELD X-5</option><option>OPERATION X-5</option><option>Jiný projekt X-5</option></select></div>
+  <div><label for="priority">Priorita</label><select id="priority"><option>Normální</option><option>Vysoká</option><option>Urgentní</option></select></div>
+  <div><label for="mode">Typ práce</label><select id="mode"><option>Analýza a doporučení</option><option>Návrh řešení</option><option>Kontrola a testování</option><option>Příprava změny ve vývojové větvi</option><option>Dokumentace</option></select></div>
+ </div>
+ <label for="task">Zpráva pro vybraného agenta</label>
+ <textarea id="task" placeholder="Napiš, co má agent prověřit, navrhnout nebo připravit…"></textarea>
+ <div class="actions">
+  <button id="prepare">Připravit zadání</button>
+  <button class="secondary" id="team">Připravit společné zadání pro celý tým</button>
+ </div>
+ <label for="prompt">Připravené zadání pro ChatGPT</label>
+ <div class="output" id="prompt" aria-live="polite">Zde se zobrazí zadání po stisknutí tlačítka.</div>
+ <div class="actions">
+  <button id="copy" class="secondary" disabled>Kopírovat zadání</button>
+  <a class="button" id="openChat" href="https://chatgpt.com/" target="_blank" rel="noopener">Otevřít ChatGPT</a>
+ </div>
+ <div class="help">Postup: připrav zadání → zkopíruj ho → otevři ChatGPT a vlož ho do zprávy. Odpověď potom vlož do části níže.</div>
+ <div class="status" id="status" role="status">Panel je připraven. Vyber agenta a napiš zadání.</div>
+</section>
+
+<section class="panel">
+ <h2>3. Vlož odpověď agenta</h2>
+ <label for="response">Odpověď z ChatGPT</label>
+ <textarea id="response" placeholder="Sem vlož skutečnou odpověď, kterou jsi dostal v ChatGPT…"></textarea>
+ <div class="actions"><button id="save">Uložit do historie</button></div>
+ <p class="help">Panel odpověď pouze uloží do místní historie. Neověřuje její správnost a nevydává ji za výsledek autonomního agenta.</p>
+</section>
+
+<section class="panel">
+ <h2>4. Historie komunikace</h2>
+ <div class="actions">
+  <button id="export" class="secondary">Exportovat historii (.txt)</button>
+  <button id="clear" class="secondary">Vymazat historii</button>
+ </div>
+ <div id="history" aria-live="polite"><p class="muted">Zatím zde nejsou uložené zprávy.</p></div>
+</section>
+
+<section class="panel">
+ <h2>Pravidla velení X-5</h2>
+ <ul class="muted">
+  <li>Vlastník projektu má konečné slovo.</li>
+  <li>Koordinátor rozděluje práci, sjednocuje výstupy a hlídá rozpory.</li>
+  <li>Agent předkládá zdroje, předpoklady, nejistoty a rizika.</li>
+  <li>Produkční změny, mazání dat a nasazení vyžadují výslovné schválení vlastníka.</li>
+  <li>Test se označí jako úspěšný pouze tehdy, když skutečně proběhl.</li>
+ </ul>
+ <p><a href="https://github.com/Tmik407/Kosmick-observato-/blob/x5-ai-command-center-foundation/AI-TEAM/CHARTA-A-VYCVIK.md" target="_blank" rel="noopener">Otevřít úplnou chartu AI týmu na GitHubu</a></p>
+</section>
+<footer>X-5 AI COMMAND CENTER · Pracovní panel · Historie zůstává v tomto prohlížeči</footer>
+</div>
+<script>
+(function(){
+"use strict";
+var agents=[
+ {name:"Agent 01 – Vývojář X-5",role:"Vývojář X-5",desc:"Připravuje technická řešení, změny HTML/CSS/JavaScriptu, aplikací, API a PWA.",focus:"Navrhni technické řešení, určete dotčené soubory, zachování stávajících funkcí, rizika, mobilní/tabletovou kompatibilitu a testovací postup."},
+ {name:"Agent 02 – Vědecký analytik",role:"Vědecký analytik",desc:"Prověřuje fyzikální a vědeckou správnost kosmických a atmosférických analýz.",focus:"Odděl pozorovaná data od interpretace. Uveď zdroje, časové značky, jednotky, metodiku, nejistoty a limity závěrů."},
+ {name:"Agent 03 – Datový specialista",role:"Datový specialista",desc:"Prověřuje datové zdroje, API, časové řady, archivaci a kvalitu dat.",focus:"Popiš zdroje a schéma dat, časové pokrytí, kadenci, chybějící vzorky, duplicity, časová pásma a bezpečný postup obnovy."},
+ {name:"Agent 04 – Tester a kontrolor kvality",role:"Tester a kontrolor kvality",desc:"Připravuje testy a nezávisle ověřuje funkčnost, bezpečnost a nasazení.",focus:"Připrav reprodukovatelné testy s očekávaným a skutečným výsledkem. Rozliš, co bylo skutečně otestováno a co zůstává neověřeno."},
+ {name:"Agent 05 – Grafik a 3D specialista",role:"Grafik a 3D specialista",desc:"Navrhuje mapy, grafy, 3D modely a přehledné rozhraní.",focus:"Navrhni vizuální řešení s českými popisky, čitelnou legendou, správným měřítkem a kontrolou zobrazení na mobilu a tabletu."},
+ {name:"Agent 06 – Archivář a dokumentarista",role:"Archivář a dokumentarista",desc:"Hlídá dokumentaci, verze, historii změn, metadata a obnovitelnost.",focus:"Navrhni dokumentaci, evidenci verzí a zdrojů, changelog, zálohování a ověřitelný postup obnovy."}
+];
+var selected=0, prepared="", history=[];
+var $=function(id){return document.getElementById(id);};
+var storeKey="x5-ai-command-center-history-v1";
+try{history=JSON.parse(localStorage.getItem(storeKey)||"[]");if(!Array.isArray(history))history=[];}catch(e){history=[];}
+function setStatus(message){$("status").textContent=message;}
+function renderRole(){
+ var buttons=document.querySelectorAll(".role");
+ buttons.forEach(function(b){var active=Number(b.getAttribute("data-agent"))===selected;b.setAttribute("aria-pressed",active?"true":"false");});
+ $("roleInfo").textContent=agents[selected].name+". "+agents[selected].desc;
+}
+function makePrompt(team){
+ var project=$("project").value, priority=$("priority").value, mode=$("mode").value, task=$("task").value.trim();
+ if(!task){setStatus("Nejdříve napiš zadání.");$("task").focus();return "";}
+ var intro="Jsi odborná pracovní role v projektu X-5. Vlastník projektu je nejvyšší autorita. Pracuj podle těchto pravidel: nepředstírej přístup k souborům, webu ani nástrojům; neuváděj neprovedené testy jako úspěšné; neprováděj produkční změny ani nasazení bez výslovného souhlasu vlastníka. Pokud něco nevíš, přiznej to.";
+ var body="";
+ if(team){
+  body="ZADÁNÍ PRO CELÝ ODBORNÝ TÝM X-5\n\nKoordinátor: rozděl práci mezi šest rolí, sjednoť závěry a označ rozpory.\n";
+  agents.forEach(function(a,i){body+="\n"+a.name+": "+a.focus;});
+ }else{
+  body="PŘIDĚLENÁ ROLE: "+agents[selected].name+"\nODPOVĚDNOST: "+agents[selected].desc+"\nPOŽADOVANÝ ODBORNÝ POSTUP: "+agents[selected].focus;
+ }
+ prepared=intro+"\n\nPROJEKT: "+project+"\nPRIORITA: "+priority+"\nTYP PRÁCE: "+mode+"\n\n"+body+"\n\nZADÁNÍ VLASTNÍKA:\n"+task+"\n\nPOŽADOVANÝ FORMÁT ODPOVĚDI:\n1. Shrnutí výsledku.\n2. Konkrétní zjištění a podklady.\n3. Doporučený postup a dotčené soubory, pokud jsou známy.\n4. Rizika a nevyřešené otázky.\n5. Co bylo skutečně provedeno nebo ověřeno a co nikoli.\n6. Co vyžaduje souhlas vlastníka.";
+ $("prompt").textContent=prepared;$("copy").disabled=false;
+ setStatus(team?"Připraveno společné zadání pro šest odborných rolí.":"Připraveno zadání pro "+agents[selected].role+".");
+ return prepared;
+}
+function persist(){try{localStorage.setItem(storeKey,JSON.stringify(history));}catch(e){setStatus("Historii se nepodařilo uložit – úložiště prohlížeče může být plné.");}}
+function renderHistory(){
+ var root=$("history");root.innerHTML="";
+ if(!history.length){root.innerHTML='<p class="muted">Zatím zde nejsou uložené zprávy.</p>';return;}
+ history.slice().reverse().forEach(function(item){
+  var box=document.createElement("article");box.className="chat-entry";
+  var title=document.createElement("h3");title.textContent=item.agent+" · "+item.project;
+  var meta=document.createElement("div");meta.className="muted";meta.textContent=item.date+" · "+item.mode;
+  var q=document.createElement("p");q.textContent="Zadání: "+item.task;
+  var a=document.createElement("p");a.textContent="Odpověď: "+item.response;
+  box.appendChild(title);box.appendChild(meta);box.appendChild(q);box.appendChild(a);root.appendChild(box);
+ });
+}
+document.querySelectorAll(".role").forEach(function(b){b.addEventListener("click",function(){selected=Number(b.getAttribute("data-agent"));renderRole();setStatus("Vybrán "+agents[selected].role+".");});});
+$("prepare").addEventListener("click",function(){makePrompt(false);});
+$("team").addEventListener("click",function(){makePrompt(true);});
+$("copy").addEventListener("click",async function(){
+ if(!prepared)return;
+ try{await navigator.clipboard.writeText(prepared);setStatus("Zadání bylo zkopírováno. Otevři ChatGPT a vlož ho do zprávy.");}
+ catch(e){setStatus("Automatické kopírování není dostupné. Označ text v poli zadání a zkopíruj jej ručně.");}
+});
+$("save").addEventListener("click",function(){
+ var response=$("response").value.trim(),task=$("task").value.trim();
+ if(!prepared||!task){setStatus("Nejdříve připrav zadání.");return;}
+ if(!response){setStatus("Vlož skutečnou odpověď z ChatGPT.");$("response").focus();return;}
+ history.push({agent:agents[selected].name,project:$("project").value,mode:$("mode").value,task:task,response:response,date:new Date().toLocaleString("cs-CZ")});
+ persist();renderHistory();$("response").value="";setStatus("Odpověď byla uložena do místní historie tohoto prohlížeče.");
+});
+$("export").addEventListener("click",function(){
+ if(!history.length){setStatus("Historie je zatím prázdná.");return;}
+ var lines=["X-5 AI COMMAND CENTER – HISTORIE KOMUNIKACE",""];
+ history.forEach(function(x,i){lines.push("ZÁZNAM "+(i+1),x.date,x.agent,"Projekt: "+x.project,"Typ práce: "+x.mode,"ZADÁNÍ:",x.task,"ODPOVĚĎ:",x.response,"","----------------------------------------","");});
+ var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="x5-ai-command-center-historie.txt";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setStatus("Historie byla připravena k exportu.");
+});
+$("clear").addEventListener("click",function(){
+ if(!history.length){setStatus("Historie je už prázdná.");return;}
+ if(!confirm("Opravdu vymazat celou místní historii komunikace?"))return;
+ history=[];persist();renderHistory();setStatus("Místní historie byla vymazána.");
+});
+renderRole();renderHistory();
+})();
+</script>
+</body>
+</html>
