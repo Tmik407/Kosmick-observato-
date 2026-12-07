@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "generated_at_utc": "2026-12-06T18:51:45.232571Z",
+  "generated_at_utc": "2026-12-07T01:09:11.046173Z",
   "archive": {
-    "total_days": 49,
-    "total_samples": 94568,
+    "total_days": 50,
+    "total_samples": 97330,
     "sources_assessed": 6,
     "invalid_samples": 0
   },
@@ -22,8 +22,8 @@
   },
   "sources": {
     "gfz-kp": {
-      "samples": 123,
-      "unique_timestamps": 87,
+      "samples": 125,
+      "unique_timestamps": 89,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 10800,
       "gap_count": 0,
@@ -31,12 +31,12 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 10800,
       "first_time_utc": "2026-11-26T00:00:00Z",
-      "last_time_utc": "2026-12-06T18:00:00Z",
+      "last_time_utc": "2026-12-07T00:00:00Z",
       "assessment": "assessed"
     },
     "goes-xray": {
-      "samples": 18934,
-      "unique_timestamps": 8029,
+      "samples": 19688,
+      "unique_timestamps": 8406,
       "exact_duplicate_samples": 0,
       "cadence_seconds": null,
       "gap_count": null,
@@ -44,12 +44,12 @@
       "completeness_percent_estimate": null,
       "max_gap_seconds": null,
       "first_time_utc": "2026-11-27T12:07:00Z",
-      "last_time_utc": "2026-12-06T18:48:00Z",
+      "last_time_utc": "2026-12-07T01:05:00Z",
       "assessment": "cadence_unknown"
     },
     "kyoto-dst": {
-      "samples": 1162,
-      "unique_timestamps": 1150,
+      "samples": 1169,
+      "unique_timestamps": 1156,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 3600,
       "gap_count": 0,
@@ -57,12 +57,12 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 3600,
       "first_time_utc": "2026-10-19T21:29:30Z",
-      "last_time_utc": "2026-12-06T18:29:30Z",
+      "last_time_utc": "2026-12-07T00:29:30Z",
       "assessment": "assessed"
     },
     "noaa-kp": {
-      "samples": 146,
-      "unique_timestamps": 126,
+      "samples": 148,
+      "unique_timestamps": 128,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 10800,
       "gap_count": 0,
@@ -70,33 +70,33 @@
       "completeness_percent_estimate": 100.0,
       "max_gap_seconds": 10800,
       "first_time_utc": "2026-11-21T00:00:00Z",
-      "last_time_utc": "2026-12-06T15:00:00Z",
+      "last_time_utc": "2026-12-06T21:00:00Z",
       "assessment": "assessed"
     },
     "noaa-mag": {
-      "samples": 37615,
-      "unique_timestamps": 22931,
+      "samples": 38667,
+      "unique_timestamps": 23685,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 60,
       "gap_count": 3,
       "missing_samples_estimate": 710,
-      "completeness_percent_estimate": 94.69,
+      "completeness_percent_estimate": 94.83,
       "max_gap_seconds": 42542,
       "first_time_utc": "2026-11-27T12:06:02Z",
-      "last_time_utc": "2026-12-06T18:47:00Z",
+      "last_time_utc": "2026-12-07T01:05:00Z",
       "assessment": "assessed"
     },
     "noaa-wind": {
-      "samples": 36588,
-      "unique_timestamps": 14791,
+      "samples": 37533,
+      "unique_timestamps": 15443,
       "exact_duplicate_samples": 0,
       "cadence_seconds": 60,
       "gap_count": 3,
       "missing_samples_estimate": 713,
-      "completeness_percent_estimate": 94.66,
+      "completeness_percent_estimate": 94.81,
       "max_gap_seconds": 42660,
       "first_time_utc": "2026-11-27T12:07:00Z",
-      "last_time_utc": "2026-12-06T18:47:00Z",
+      "last_time_utc": "2026-12-07T01:05:00Z",
       "assessment": "assessed"
     }
   },
