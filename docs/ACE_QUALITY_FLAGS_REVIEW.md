@@ -46,3 +46,12 @@ The ACE Science Center's SWEPAM Level 2 documentation describes the validated io
 ## 5. Review conclusion
 
 The available evidence supports a safe conclusion that MAG has documented quality fields whose exposure through the current HAPI endpoint was not observed, while SWEPAM's reviewed Level 2 documentation provides a fill-value rule but no separate quality-flag code table. The staging preview correctly leaves provider quality fields empty when none are exposed. This review is documentation-only; it does not change archive records, source identity, or ingestion status.
+
+
+## 6. MAG SPASE metadata reconciliation (2026-12-07)
+
+A separate review of the NASA SPASE record for the 16-second MAG dataset found a CDAWeb parameter key `Q_FLAG` (0–2) with meanings corresponding to the ACE Science Center's MAG `Quality` definitions. The same SPASE record identifies `Magnitude` as `Bmagnitude`, unit nT, with fill `-1.0E31`, and `Q_FLAG` with fill `-2147483648`. The SPASE parameter table does not enumerate `fraction_good` or `N_vectors`.
+
+This does not prove that the current HAPI `/info` response exposes `Q_FLAG`; the previous HAPI diagnostics did not discover a named quality/flag parameter. The exact HAPI parameter list and data response must be checked afresh before any quality field is consumed. Do not silently map `Q_FLAG` to `Quality`, or substitute the ACE Science Center `-999.9` sentinel for CDAWeb's declared HAPI fill values.
+
+Detailed reconciliation and the read-only verification plan: [ACE MAG quality-field reconciliation](ACE_MAG_QUALITY_FIELD_RECONCILIATION_2026-12-07.md).
