@@ -46,12 +46,20 @@ def audit_archive(root: Path) -> dict:
                     invalid.append({"file": filename, "row": position})
                     continue
                 canonical = json.dumps(values, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-                key = (source, stamp.isoformat(), canonical)
+                # NOAA publishes several spacecraft under one provider source;
+                # GOES publishes parallel energy channels at the same timestamp.
+                if source in ("noaa-mag", "noaa-wind") and values.get("source"):
+                    series = f"{source}/{values['source']}"
+                elif source == "goes-xray" and values.get("energy") is not None:
+                    series = f"{source}/{values.get('satellite', 'unknown')}/{values['energy']}"
+                else:
+                    series = source
+                key = (series, stamp.isoformat(), canonical)
                 if key in exact_keys:
-                    exact_duplicates[source] += 1
+                    exact_duplicates[series] += 1
                 else:
                     exact_keys.add(key)
-                groups[source].append(stamp)
+                groups[series].append(stamp)
 
     sources = {}
     for source, stamps in sorted(groups.items()):
@@ -100,9 +108,9 @@ def audit_archive(root: Path) -> dict:
             "invalid_samples": len(invalid),
         },
         "methodology": {
-            "duplicate_definition": "Exact match of source, UTC timestamp, and complete values object.",
+            "duplicate_definition": "Exact match of logical series, UTC timestamp, and complete values object; NOAA spacecraft and GOES energy channels are separated.",
             "gap_definition": "Gap greater than 1.5 times configured nominal cadence; missing count estimated between observed endpoints.",
-            "limitations": "No missing samples are inferred before the first or after the last observation. Cadence is not assumed for product-dependent or metadata sources.",
+            "limitations": "NOAA MAG/WIND are grouped by values.source spacecraft; GOES X-ray is grouped by satellite and energy channel. No missing samples are inferred before the first or after the last observation. Cadence is not assumed for product-dependent or metadata sources.",
             "cadence_seconds": DEFAULT_CADENCE,
         },
         "sources": sources,
