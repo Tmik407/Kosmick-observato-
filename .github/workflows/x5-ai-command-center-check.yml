@@ -1,0 +1,42 @@
+name: X-5 AI Command Center – kontrola stránky
+
+on:
+  push:
+    branches:
+      - x5-ai-command-center-foundation
+    paths:
+      - "ai-command-center.html"
+      - ".github/workflows/x5-ai-command-center-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: x5-ai-command-center-foundation
+      - name: Ověřit HTML a JavaScript panelu
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          page = Path("ai-command-center.html")
+          source = page.read_text(encoding="utf-8")
+          assert '<html lang="cs">' in source
+          assert 'id="roles"' in source
+          assert 'id="task"' in source
+          assert 'id="response"' in source
+          assert 'id="history"' in source
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", source, re.I | re.S)
+          assert scripts, "No inline JavaScript found"
+          active = [script for script in scripts if script.strip()]
+          assert len(active) == 1, "Expected exactly one active inline script"
+          Path("/tmp/x5-ai-command-center.js").write_text(active[0], encoding="utf-8")
+          print("HTML structure OK; extracted JavaScript for syntax validation.")
+          PY
+          node --check /tmp/x5-ai-command-center.js
+          echo "X-5 AI COMMAND CENTER page syntax OK."
