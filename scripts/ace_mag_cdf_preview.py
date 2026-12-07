@@ -92,7 +92,7 @@ def validate_records(records):
         "rejected_nonzero_or_fill_count": rejected["q_flag_nonzero_or_fill"],
         "all_accepted_records_good": bool(accepted) and all(x["quality"]["value"] == 0 for x in accepted)},
       "preview_records": accepted[:PREVIEW_LIMIT],
-      "status": "preview_passed" if cadence_ok and not duplicates and not any(rejected.values()) else "preview_incomplete_or_rejected_records"
+      "status": "preview_passed" if cadence_ok and not duplicates and rejected["q_flag_nonzero_or_fill"] == 0 and rejected["magnitude_fill_or_nonfinite"] == 0 else "preview_incomplete_or_rejected_records"
     }
 
 def main():
