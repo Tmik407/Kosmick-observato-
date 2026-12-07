@@ -122,7 +122,7 @@ Result: `original_cdf_quality_validation_passed` for the one-day pilot window. T
 
 The HAPI and CDAWeb virtual-variable catalogue still does not expose `Q_FLAG`, `Quality`, `fraction_good`, or `N_vectors`; the original CDF download path is required to retrieve `Q_FLAG`. The old descriptive documentation's `Quality`/fraction-good/vector-count terminology should not be assumed to map one-to-one to the actual 16-second CDF variable inventory. The verified mapping for this product file is `Q_FLAG` and its own CDF attributes.
 
-Workflow run #92 completed successfully:
+Workflow run #116 completed successfully:
 https://github.com/Tmik407/Kosmick-observato-/actions/runs/47795778472
 
 No persistent archive write, interpolation, or production deployment occurred. The proposed import remains unapproved and unexecuted.
