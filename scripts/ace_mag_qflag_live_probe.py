@@ -18,7 +18,7 @@ BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
 DATASET = "AC_H0_MFI"
 START = "2026-09-26T23:59:48Z"
 END_INCLUSIVE = "2026-09-27T23:59:48Z"
-END_EXCLUSIVE = "2026-09-27T23:59:49Z"
+END_EXCLUSIVE = "2026-09-27T23:59:48Z"
 EXPECTED = 5400
 
 
@@ -86,6 +86,8 @@ def main() -> int:
     }
     body = get_text("data", query)
     records = parse_csv(body, wanted)
+    if len(records) != EXPECTED:
+        raise ValueError(f"Expected {EXPECTED} rows for the approved 24-hour/16-second pilot; received {len(records)}")
     start, end = parse_stamp(START), parse_stamp(END_INCLUSIVE)
     for record in records:
         if not start <= record["Time"] <= end:
@@ -110,7 +112,7 @@ def main() -> int:
         "mode": "read-only bounded live validation; no archive writes",
         "pilot_window_start_utc": START,
         "pilot_window_end_inclusive_utc": END_INCLUSIVE,
-        "hapi_time_max_exclusive_utc": END_EXCLUSIVE,
+        "hapi_time_max_utc": END_EXCLUSIVE,
         "metadata_parameter_names": list(by_name),
         "q_flag_exposed": "Q_FLAG" in by_name,
         "parameters_requested": wanted,
