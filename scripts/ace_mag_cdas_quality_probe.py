@@ -6,6 +6,7 @@ import json
 import tempfile
 import urllib.error
 import urllib.request
+import numpy as np
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -66,6 +67,9 @@ def main():
             pass
 
     cdf_inspection = []
+    pilot_q_flags = []
+    pilot_magnitudes = []
+    pilot_epochs = []
     cdf_error = None
     if orig_urls:
         try:
@@ -82,6 +86,16 @@ def main():
                     cdf = CDF(str(file_path))
                     info = cdf.cdf_info()
                     variables = list(info.zVariables or []) + list(info.rVariables or [])
+                    epochs = cdf.varget("Epoch")
+                    epoch_times = np.asarray(__import__("cdflib").cdfepoch.to_datetime(epochs), dtype="datetime64[ms]")
+                    start_time = np.datetime64("2026-09-26T23:59:48", "ms")
+                    end_time = np.datetime64("2026-09-27T23:59:48", "ms")
+                    in_pilot = (epoch_times >= start_time) & (epoch_times <= end_time)
+                    pilot_epochs.extend(epoch_times[in_pilot].astype(str).tolist())
+                    if "Q_FLAG" in variables:
+                        pilot_q_flags.extend(np.asarray(cdf.varget("Q_FLAG")).reshape(-1)[in_pilot].astype(int).tolist())
+                    if "Magnitude" in variables:
+                        pilot_magnitudes.extend(np.asarray(cdf.varget("Magnitude")).reshape(-1)[in_pilot].astype(float).tolist())
                     summary = {}
                     for var in WANTED:
                         if var not in variables:
@@ -99,11 +113,14 @@ def main():
                             summary[var] = {"present": True, "record_count": len(flat), "sample_values": [str(v) for v in flat[:6]], "value_counts": {str(k): int(v) for k, v in zip(unique[:50], counts[:50])}, "attributes": {k: str(v) for k, v in attributes.items()}}
                         except Exception as exc:
                             summary[var] = {"present": True, "read_error": str(exc)}
-                    cdf_inspection.append({"url": url, "downloaded_bytes": len(raw), "variables": variables, "quality_variable_summary": summary})
+                    cdf_inspection.append({"url": url, "downloaded_bytes": len(raw), "variables": variables, "quality_variable_summary": summary, "pilot_window_rows": int(in_pilot.sum()), "pilot_window_first_epoch": str(epoch_times[in_pilot][0]) if in_pilot.any() else None, "pilot_window_last_epoch": str(epoch_times[in_pilot][-1]) if in_pilot.any() else None})
 
         except Exception as exc:
             cdf_error = f"{type(exc).__name__}: {exc}"
 
+    q_counts = {str(int(k)): int(v) for k, v in zip(*np.unique(pilot_q_flags, return_counts=True))} if pilot_q_flags else {}
+    mag_fill_count = sum(1 for v in pilot_magnitudes if v <= -1e30)
+    pilot_epoch_deltas = np.diff(np.asarray(pilot_epochs, dtype="datetime64[ms]")).astype("timedelta64[ms]").astype(int) if len(pilot_epochs) > 1 else np.array([], dtype=int)
     result = {
         "checked_at_utc": checked,
         "provider": "NASA GSFC SPDF / CDAWeb REST + original CDF files",
@@ -119,11 +136,20 @@ def main():
         "original_data_urls": orig_urls,
         "original_cdf_inspection": cdf_inspection,
         "original_cdf_inspection_error": cdf_error,
+        "pilot_window_combined_rows": len(pilot_epochs),
+        "pilot_window_unique_epochs": len(set(pilot_epochs)),
+        "pilot_window_q_flag_record_count": len(pilot_q_flags),
+        "pilot_window_q_flag_value_counts": q_counts,
+        "pilot_window_magnitude_record_count": len(pilot_magnitudes),
+        "pilot_window_magnitude_fill_count": mag_fill_count,
+        "pilot_window_median_cadence_ms": int(np.median(pilot_epoch_deltas)) if len(pilot_epoch_deltas) else None,
+        "pilot_window_min_cadence_ms": int(np.min(pilot_epoch_deltas)) if len(pilot_epoch_deltas) else None,
+        "pilot_window_max_cadence_ms": int(np.max(pilot_epoch_deltas)) if len(pilot_epoch_deltas) else None,
         "quality_reconciliation": (
             "blocked_cdas_variables_endpoint_failed" if status != 200 else
             "blocked_original_data_endpoint_failed" if orig_status != 200 else
             "blocked_original_cdf_download_or_parse_failed" if cdf_error else
-            "original_cdf_quality_variables_present" if any(any(v in item["variables"] for v in WANTED[1:]) for item in cdf_inspection) else
+            "original_cdf_quality_variables_present" if cdf_inspection and len(pilot_epochs) == 5400 and len(pilot_q_flags) == 5400 and len(pilot_magnitudes) == 5400 else
             "original_cdf_quality_variables_absent" if cdf_inspection else
             "blocked_no_original_cdf_files_returned"
         ),
