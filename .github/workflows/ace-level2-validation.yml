@@ -78,7 +78,7 @@ jobs:
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_swepam_completeness_windows.py
 
-      - name: ACE MAG early-middle-late completeness comparison (read-only)
+      - name: ACE MAG twelve-window historical completeness review (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_mag_completeness_windows.py
 
