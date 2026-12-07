@@ -34,6 +34,7 @@
 <div class="metric"><span>Vztah tlaku a FLIR průměru</span><strong id="aCorrelation">—</strong></div>
 </div>
 <p id="aCorrelationNote" class="muted" style="margin-top:8px">Pro korelaci jsou potřeba alespoň tři dvojice platných hodnot.</p>
+<div class="chartbox"><h3>📉 Automatické vyhodnocení trendu tlaku</h3><p class="muted">Porovnání posledního odečtu s nejbližším starším měřením stejného stanoviště. Výpočet používá skutečný časový odstup; nejde o předpověď počasí.</p><div id="pressureTrends"></div></div>
 <div class="chartbox"><h3>Porovnání podle stanovišť</h3><div id="siteComparison" class="table-wrap"></div></div>
 <div class="chartbox"><h3>Změna tlaku mezi měřeními</h3><div id="pressureChange" class="table-wrap"></div></div>
 </div>
@@ -88,6 +89,24 @@ function updateAnalytics(data){
  const groups={};data.forEach(r=>{const name=r.place||'Neoznačené stanoviště';(groups[name]||(groups[name]=[])).push(r);});
  const siteRows=Object.entries(groups).map(([name,arr])=>{const ps=arr.map(r=>Number(r.pressure_hpa)).filter(Number.isFinite),ts=arr.map(r=>Number(r.flir_avg_c)).filter(Number.isFinite);return {name,n:arr.length,p:ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null,t:ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null};});
  $('siteComparison').innerHTML=siteRows.length?'<table><thead><tr><th>Stanoviště</th><th>Počet</th><th>Průměrný tlak</th><th>FLIR průměr</th></tr></thead><tbody>'+siteRows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>'+x.n+'</td><td>'+(x.p===null?'—':fmt(x.p)+' hPa')+'</td><td>'+(x.t===null?'—':fmt(x.t)+' °C')+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Zatím bez záznamů.</p>';
+ // Trendy za 1, 3, 6 a 24 hodin: porovnání posledního odečtu s nejbližším starším odečtem stejného stanoviště.
+ const bySite={};validP.filter(r=>r.time).forEach(r=>{const key=r.place||'Neoznačené stanoviště';(bySite[key]||(bySite[key]=[])).push(r);});
+ const trendRows=[];
+ Object.entries(bySite).forEach(([site,arr])=>{
+   arr.sort((a,b)=>new Date(a.time)-new Date(b.time));
+   if(arr.length<2)return;
+   const latest=arr[arr.length-1],latestTime=new Date(latest.time).getTime();
+   [{h:1,label:'1 hodina'},{h:3,label:'3 hodiny'},{h:6,label:'6 hodin'},{h:24,label:'24 hodin'}].forEach(w=>{
+     const target=latestTime-w.h*3600000;
+     const earlier=arr.filter(r=>new Date(r.time).getTime()<=target).pop();
+     if(!earlier)return;
+     const elapsed=(latestTime-new Date(earlier.time).getTime())/3600000;
+     if(elapsed<=0)return;
+     const delta=Number(latest.pressure_hpa)-Number(earlier.pressure_hpa),rate=delta/elapsed;
+     trendRows.push({site,label:w.label,elapsed,delta,rate,from:earlier.time,to:latest.time});
+   });
+ });
+ $('pressureTrends').innerHTML=trendRows.length?'<table><thead><tr><th>Stanoviště</th><th>Období</th><th>Skutečný odstup</th><th>Změna tlaku</th><th>Průměrná změna</th><th>Směr</th></tr></thead><tbody>'+trendRows.map(x=>'<tr><td>'+escapeHtml(x.site)+'</td><td>'+x.label+'</td><td>'+fmt(x.elapsed)+' h</td><td>'+(x.delta>0?'+':'')+fmt(x.delta)+' hPa</td><td>'+(x.rate>0?'+':'')+fmt(x.rate)+' hPa/h</td><td><b>'+(Math.abs(x.delta)<0.05?'Stabilní':x.delta>0?'Rostoucí':'Klesající')+'</b></td></tr>').join('')+'</tbody></table>':'<p class="chart-empty">Pro vyhodnocení trendů zatím chybí dostatečně starší měření ze stejného stanoviště. Přidávej pravidelné odečty; žádné hodnoty se nedopočítávají.</p>';
  const ordered=[...data].filter(r=>r.time&&Number.isFinite(Number(r.pressure_hpa))).sort((a,b)=>new Date(a.time)-new Date(b.time));
  const changes=[];
  for(let i=1;i<ordered.length;i++){const a=ordered[i-1],b=ordered[i];if((a.place||'')!==(b.place||''))continue;const hours=(new Date(b.time)-new Date(a.time))/3600000;if(hours<=0)continue;const delta=Number(b.pressure_hpa)-Number(a.pressure_hpa);changes.push({a,b,hours,delta,rate:delta/hours});}
