@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archiv dat atmosféry X-5</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f1f6fa;color:#20364a;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:22px 18px 40px}h1{font-size:clamp(27px,4vw,38px);margin:8px 0}h2{font-size:21px;margin:0 0 10px}.muted{color:#5d7080}.card{background:#fff;border:1px solid #d9e3ea;border-radius:17px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #16324a0b}
+.badge{display:inline-block;border:1px solid #c8d8e2;border-radius:30px;padding:5px 12px;color:#3b7189;font-size:12px}
+button,.btn{display:inline-block;border:1px solid #b9cfdd;background:#eaf4f9;color:#164b66;border-radius:10px;padding:11px 15px;font-weight:700;text-decoration:none;cursor:pointer;margin:4px 5px 4px 0}
+button.primary{background:#087eaf;color:white;border-color:#087eaf}button:disabled{opacity:.55;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.metric{background:#f3f8fb;border:1px solid #e0e8ed;border-radius:11px;padding:12px}.metric b{display:block;color:#087eaf;font-size:20px}
+ul{padding-left:22px}.source{padding:10px 0;border-bottom:1px solid #e5edf2}.source:last-child{border:0}.source a{color:#087eaf;font-weight:650}
+#status{padding:12px;border-radius:10px;background:#eef6fa;margin-top:12px;white-space:pre-wrap}
+small{color:#627687}footer{text-align:center;color:#607587;padding:18px}
+</style></head><body><main>
+<span class="badge">KOSMICKÁ OBSERVATOŘ X-5 · SAMOSTATNÝ ARCHIV</span>
+<h1>🗃️ Archiv dat atmosféry X-5</h1>
+<p class="muted">Centrální místo pro stažení aktuálních modelových dat GFS, evropského GFS výstupu, meteorologických pozorování a podpůrných geografických dat používaných atmosférickými moduly X-5.</p>
+<div class="card"><h2>Kompletní balíček dat</h2>
+<p>Jedním stažením získáš JSON balíček se vzorky globálního GFS pro všech pět tlakových hladin a s dostupnými datovými soubory atmosférických modulů. Součástí balíčku je manifest zdrojů, čas vytvoření a informace o případně nedostupných souborech.</p>
+<button class="primary" id="downloadAll">⬇ Stáhnout kompletní balíček dat (JSON)</button>
+<button id="downloadGfsCsv">⬇ Stáhnout globální GFS (CSV)</button>
+<div id="status" role="status">Připraveno. Data se načtou až po výběru stažení.</div>
+</div>
+<div class="card"><h2>Obsah archivu</h2><div class="grid">
+<div class="metric">Globální vertikální GFS<b>5 hladin · 55 míst</b><small>Teplota, rychlost a směr větru</small></div>
+<div class="metric">Evropský GFS<b>Aktuální soubor</b><small>Modelový výstup pro Evropu</small></div>
+<div class="metric">METAR<b>Stanice a pozorování</b><small>Skutečná meteorologická pozorování</small></div>
+<div class="metric">ČHMÚ<b>Aktuální stanice</b><small>Veřejná data meteorologických stanic</small></div>
+<div class="metric">Předpověď X-5<b>JSON</b><small>Datový podklad meteorologické stránky</small></div>
+<div class="metric">Geografie<b>GeoJSON</b><small>Podklad kontinentů pro 3D model</small></div>
+</div></div>
+<div class="card"><h2>Samostatné soubory ke stažení</h2><div id="files">
+<div class="source"><a href="data/europe-gfs/latest.json" download>Evropský GFS – latest.json</a></div>
+<div class="source"><a href="data/metar-observations.json" download>METAR – metar-observations.json</a></div>
+<div class="source"><a href="data/chmi-stations-latest.json" download>ČHMÚ – chmi-stations-latest.json</a></div>
+<div class="source"><a href="data/weather-forecast-x5.json" download>Předpověď X-5 – weather-forecast-x5.json</a></div>
+<div class="source"><a href="data/noaa-gfs/meta.json" download>NOAA GFS – metadata</a></div>
+<div class="source"><a href="data/ne_110m_land.geojson" download>Geografický podklad – Natural Earth GeoJSON</a></div>
+<div class="source"><a href="data/noaa-gfs/gfs_t10_nh_f00.png" download>NOAA GFS – 10 hPa, severní polokoule</a></div>
+<div class="source"><a href="data/noaa-gfs/gfs_t30_nh_f00.png" download>NOAA GFS – 30 hPa, severní polokoule</a></div>
+<div class="source"><a href="data/noaa-gfs/gfs_t50_nh_f00.png" download>NOAA GFS – 50 hPa, severní polokoule</a></div>
+</div></div>
+<div class="card"><h2>Jak s archivem pracovat</h2><ul>
+<li>Kompletní balíček JSON obsahuje aktuální globální vzorky a dostupné soubory uvedené výše.</li>
+<li>CSV je určeno pro Excel; používá UTF-8 BOM, středník jako oddělovač a českou desetinnou čárku.</li>
+<li>JSON/GeoJSON lze využít pro další analýzy a vlastní vizualizace.</li>
+<li>METAR a ČHMÚ jsou pozorovací data; GFS je numerický model, nikoli přímé měření.</li>
+<li>Archivní balíček je sestaven při stažení z aktuálně dostupných souborů. Nejde o garantovanou úplnou historickou řadu.</li>
+</ul><small>Externí datové zdroje a jejich licence zůstávají zachovány. Archiv nezveřejňuje interní konfiguraci ani přístupové údaje.</small></div>
+<a class="btn" href="atmosfera-3d-vertikalni-model-x5.html">← Zpět na 3D vertikální atmosféru X-5</a>
+<a class="btn" href="global-atmosphere-x5.html">Globální atmosféra X-5</a>
+<footer>© 2026 Autor projektu – Kosmická observatoř X-5</footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const levels=[850,500,200,50,10];
+const points=[];for(let lat=-60;lat<=60;lat+=30)for(let lon=-150;lon<180;lon+=30)points.push({lat,lon});
+const variables=levels.flatMap(p=>['temperature_'+p+'hPa','wind_speed_'+p+'hPa','wind_direction_'+p+'hPa']);
+function gfsUrl(){const u=new URL('https://api.open-meteo.com/v1/gfs');u.search=new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),hourly:variables.join(','),forecast_days:'1',timezone:'UTC',wind_speed_unit:'ms'});return u;}
+async function loadGfs(){const r=await fetch(gfsUrl(),{cache:'no-store'});if(!r.ok)throw Error('Globální GFS HTTP '+r.status);const data=await r.json(),locations=Array.isArray(data)?data:[data];if(locations.length!==points.length)throw Error('Neočekávaný počet GFS bodů');const records=[];locations.forEach((loc,i)=>levels.forEach(level=>{const h=loc.hourly||{};records.push({latitude:points[i].lat,longitude:points[i].lon,level_hpa:level,valid_time_utc:h.time?.[0]||null,temperature_c:Number.isFinite(Number(h['temperature_'+level+'hPa']?.[0]))?Number(h['temperature_'+level+'hPa'][0]):null,wind_speed_ms:Number.isFinite(Number(h['wind_speed_'+level+'hPa']?.[0]))?Number(h['wind_speed_'+level+'hPa'][0]):null,wind_direction_deg:Number.isFinite(Number(h['wind_direction_'+level+'hPa']?.[0]))?Number(h['wind_direction_'+level+'hPa'][0]):null});}));return {provider:'Open-Meteo GFS API',model:'GFS',valid_time_utc:locations[0]?.hourly?.time?.[0]||null,levels_hpa:levels,grid_points:points.length,records};}
+const sources=[
+['europe_gfs_latest','data/europe-gfs/latest.json'],['metar_observations','data/metar-observations.json'],['chmi_stations','data/chmi-stations-latest.json'],['weather_forecast_x5','data/weather-forecast-x5.json'],['noaa_gfs_metadata','data/noaa-gfs/meta.json'],['natural_earth_land','data/ne_110m_land.geojson']
+];
+async function fetchSource([name,path]){try{const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return {name,path,ok:true,data:await r.json()};}catch(e){return {name,path,ok:false,error:String(e)};}}
+function save(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function csvCell(v){let s=v===null||v===undefined?'':String(v);return '"'+s.replace(/"/g,'""')+'"';}
+function numberCs(v){return v===null?'':Number(v).toFixed(2).replace('.',',');}
+function makeCsv(g){const rows=[['Šířka','Délka','Hladina (hPa)','Platnost UTC','Teplota (°C)','Vítr (m/s)','Směr větru (°)'],...g.records.map(x=>[x.latitude,x.longitude,x.level_hpa,x.valid_time_utc,numberCs(x.temperature_c),numberCs(x.wind_speed_ms),numberCs(x.wind_direction_deg)])];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');}
+async function withBusy(button,work){button.disabled=true;try{await work();}catch(e){$('status').textContent='Chyba: '+e.message;}finally{button.disabled=false;}}
+$('downloadAll').addEventListener('click',()=>withBusy($('downloadAll'),async()=>{
+$('status').textContent='Načítám globální GFS a soubory archivu…';
+const [gfs,...loaded]=await Promise.all([loadGfs(),...sources.map(fetchSource)]);
+const ok=loaded.filter(x=>x.ok),failed=loaded.filter(x=>!x.ok);
+const bundle={archive:'Kosmická observatoř X-5 · Archiv dat atmosféry',schema_version:1,created_at_utc:new Date().toISOString(),description:'Aktuální datový balíček atmosférických modulů X-5. GFS je modelový výstup; METAR a ČHMÚ jsou pozorování.',global_vertical_gfs:gfs,sources:Object.fromEntries(ok.map(x=>[x.name,{path:x.path,data:x.data}])),unavailable_sources:failed.map(x=>({name:x.name,path:x.path,error:x.error}))};
+save('X5_archiv_atmosfery_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify(bundle,null,2),'application/json;charset=utf-8');
+$('status').textContent='Hotovo: globální GFS '+gfs.records.length+' záznamů; doplňkové soubory '+ok.length+'/'+sources.length+'.'+(failed.length?' Nedostupné: '+failed.map(x=>x.name).join(', '):' Všechny zdroje načteny.');
+}));
+$('downloadGfsCsv').addEventListener('click',()=>withBusy($('downloadGfsCsv'),async()=>{
+$('status').textContent='Načítám globální GFS pro CSV…';const g=await loadGfs();save('X5_globalni_GFS_'+(g.valid_time_utc||'aktualni').replace(/[:]/g,'-')+'.csv',makeCsv(g),'text/csv;charset=utf-8;');$('status').textContent='CSV připraveno: '+g.records.length+' záznamů, platnost '+(g.valid_time_utc||'neuvedena')+' UTC.';
+}));
+})();
+</script></body></html>
