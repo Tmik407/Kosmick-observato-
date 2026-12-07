@@ -70,3 +70,25 @@ These values must not be substituted for one another by guesswork. For a CDAWeb 
 - ACE Science Center MAG Level 2 documentation: https://izw1.caltech.edu/ACE/ASC/level2/mag_l2desc.html
 - SPASE ACE MAG 16-second Level 2 record: https://spase-metadata.org/NASA/NumericalData/ACE/MAG/L2/PT16S
 - CDAWeb HAPI: https://cdaweb.gsfc.nasa.gov/hapi
+
+
+## 7. Live HAPI verification result (2026-12-07 09:48 UTC)
+
+The new bounded read-only probe ran successfully in GitHub Actions run #87:
+https://github.com/Tmik407/Kosmick-observato-/actions/runs/47793736548
+
+Observed live `/info?id=AC_H0_MFI` parameter names:
+`Time`, `Magnitude`, `BGSEc`, `BGSM`, `dBrms`, `SC_pos_GSE`, `SC_pos_GSM`.
+
+**`Q_FLAG` was not exposed.** Neither `Q_FLAG` nor `Quality`, `fraction_good`, or `N_vectors` appeared in the enumerated HAPI parameter list. Therefore the probe requested only `Magnitude`; it did not attempt an unsupported `Q_FLAG` data request.
+
+Bounded pilot result:
+- Window: `2026-09-26T23:59:48Z` through `2026-09-27T23:59:48Z`.
+- HAPI query maximum was set to the exact documented end boundary after an initial test with an extra second returned 5,401 rows.
+- Corrected query: 5,400 raw rows; 5,400 numeric non-fill `Magnitude` rows.
+- `Magnitude` units: nT; live HAPI fill: `-1.0E31`.
+- Quality status: `blocked_q_flag_not_exposed_in_live_hapi_info`.
+
+The first exploratory boundary test returned 5,401 rows because its maximum was extended by one second. The corrected exact-end query returned the expected 5,400 rows. The final workflow completed successfully, including syntax/unit tests, existing read-only diagnostics, and the protected-archive no-write check.
+
+**Decision remains blocked:** the HAPI quality-field reconciliation is not passed. The SPASE metadata listing of `Q_FLAG` is not proof that the current HAPI endpoint exposes it. No quality code was fabricated, no persistent import occurred, and no production archive path changed.
