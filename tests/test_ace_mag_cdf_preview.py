@@ -1,9 +1,8 @@
 import unittest
-import numpy as np
 from scripts.ace_mag_cdf_preview import validate_records
 
 def row(epoch="2026-09-27T00:00:04", magnitude=4.2, q_flag=0):
-    return {"epoch": np.datetime64(epoch, "ms"), "magnitude": magnitude, "q_flag": q_flag}
+    return {"epoch": epoch, "magnitude": magnitude, "q_flag": q_flag}
 
 class AceMagCdfPreviewTests(unittest.TestCase):
     def test_good_record_has_source_and_quality_provenance(self):
