@@ -5,6 +5,9 @@ import asyncio
 import logging
 import os
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from agents import execute_task
 import storage
 
