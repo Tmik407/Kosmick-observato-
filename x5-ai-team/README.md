@@ -31,8 +31,7 @@ V druhém procesu spusť worker:
 python worker.py
 ```
 
-Pro lokální test lze nastavit proměnné prostředí před spuštěním; soubor `.env`
-se automaticky nenačítá.
+Soubor `.env` se načítá pomocí `python-dotenv`; nikdy jej necommituj.
 
 ## API
 
