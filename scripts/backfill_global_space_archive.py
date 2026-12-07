@@ -171,18 +171,34 @@ def missing_days(rows):
     return result
 
 
+def series_key(row):
+    """Stable logical-series identity for mixed-platform provider records."""
+    source = row.get("source")
+    values = row.get("values") if isinstance(row.get("values"), dict) else {}
+    if source in ("noaa-mag", "noaa-wind") and values.get("source"):
+        return f"{source}/{values['source']}"
+    if source == "goes-xray" and values.get("energy") is not None:
+        return f"{source}/{values.get('satellite', 'unknown')}/{values['energy']}"
+    return str(source)
+
+
 def missing_intervals(rows, cadence_seconds):
-    """Return bounded missing timestamp intervals between observed samples."""
-    stamps = sorted({stamp for row in rows
-                     if (stamp := parse_utc(row.get("time_utc"))) is not None})
+    """Return bounded gaps independently for each logical data series."""
+    grouped = defaultdict(set)
+    for row in rows:
+        stamp = parse_utc(row.get("time_utc"))
+        if stamp is not None:
+            grouped[series_key(row)].add(stamp)
     intervals = []
     cadence = dt.timedelta(seconds=cadence_seconds)
-    for left, right in zip(stamps, stamps[1:]):
-        if (right - left).total_seconds() > cadence_seconds * 1.5:
-            missing_start, missing_end = left + cadence, right - cadence
-            if missing_start <= missing_end:
-                intervals.append({"start": missing_start, "end": missing_end,
-                                  "left_observed": left, "right_observed": right})
+    for series, values in sorted(grouped.items()):
+        stamps = sorted(values)
+        for left, right in zip(stamps, stamps[1:]):
+            if (right - left).total_seconds() > cadence_seconds * 1.5:
+                missing_start, missing_end = left + cadence, right - cadence
+                if missing_start <= missing_end:
+                    intervals.append({"series": series, "start": missing_start, "end": missing_end,
+                                      "left_observed": left, "right_observed": right})
     return intervals
 
 def make_plan(root=ROOT, fetcher=fetch_json):
@@ -209,7 +225,8 @@ def make_plan(root=ROOT, fetcher=fetch_json):
             query = urllib.parse.urlencode({"start": start_time, "end": end_time, "index": "Kp"})
             fetched = normalize_gfz(fetcher(GFZ_URL + "?" + query))
             candidates = [row for row in fetched
-                          if any(item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
+                          if any(item["series"] == series_key(row)
+                                 and item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
                                  for item in gaps)]
         else:
             folder, prefix = (("mag", "rtsw-mag-1m") if source == "noaa-mag"
@@ -218,7 +235,8 @@ def make_plan(root=ROOT, fetcher=fetch_json):
                 url = f"{NOAA_BASE}/{folder}/{prefix}_{day.replace('-', '')}.json"
                 fetched = normalize_noaa(fetcher(url), source)
                 candidates.extend(row for row in fetched
-                                  if any(item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
+                                  if any(item["series"] == series_key(row)
+                                         and item["start"] <= parse_utc(row["time_utc"]) <= item["end"]
                                          for item in gaps))
 
         plan[source] = {
@@ -226,7 +244,7 @@ def make_plan(root=ROOT, fetcher=fetch_json):
             "missing_intervals": [{
                 "start": item["start"].isoformat().replace("+00:00", "Z"),
                 "end": item["end"].isoformat().replace("+00:00", "Z"),
-                "missing_slots_estimate": int((item["end"] - item["start"]).total_seconds()
+                "series": item["series"],\n                "missing_slots_estimate": int((item["end"] - item["start"]).total_seconds()
                                               / cadence[source]) + 1,
             } for item in gaps],
             "candidate_samples": len(candidates),
