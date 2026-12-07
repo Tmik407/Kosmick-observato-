@@ -13,6 +13,7 @@ on:
       - "scripts/ace_staging_contract.py"
       - "scripts/ace_mag_pilot_contract.py"
       - "scripts/ace_mag_qflag_live_probe.py"
+      - "scripts/ace_mag_cdas_quality_probe.py"
       - "tests/test_ace_staging_contract.py"
       - "tests/test_ace_hapi_validation.py"
       - "tests/test_ace_historical_dry_run.py"
@@ -58,7 +59,7 @@ jobs:
 
       - name: Python syntax and unit tests
         run: |
-          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py scripts/ace_swepam_completeness_windows.py scripts/ace_mag_completeness_windows.py scripts/ace_staging_contract.py scripts/ace_mag_pilot_contract.py scripts/ace_mag_qflag_live_probe.py
+          python -m py_compile scripts/validate_ace_hapi.py scripts/ace_historical_dry_run.py scripts/ace_swepam_completeness_windows.py scripts/ace_mag_completeness_windows.py scripts/ace_staging_contract.py scripts/ace_mag_pilot_contract.py scripts/ace_mag_qflag_live_probe.py scripts/ace_mag_cdas_quality_probe.py
           python -m unittest discover -s tests -p 'test_ace_*py'
 
       - name: Live CDAWeb metadata and sample probe (read-only)
@@ -83,6 +84,10 @@ jobs:
       - name: ACE MAG bounded Q_FLAG live reconciliation (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
         run: python scripts/ace_mag_qflag_live_probe.py
+
+      - name: ACE MAG direct CDAWeb quality-variable probe (read-only)
+        if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
+        run: python scripts/ace_mag_cdas_quality_probe.py
 
       - name: SWEPAM early-middle-late completeness comparison (read-only)
         if: env.ACE_LIVE_PROBE_DEFERRED != 'true'
