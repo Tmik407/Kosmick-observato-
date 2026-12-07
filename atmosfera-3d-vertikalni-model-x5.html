@@ -52,6 +52,15 @@
 <div class="metric" style="margin-top:10px">Platnost analytiky<b id="x5Valid">—</b></div>
 <p class="muted" style="font-size:12px;margin-bottom:0">Graf zobrazuje průměrnou modelovou teplotu na jednotlivých tlakových hladinách. Nejde o časovou řadu ani o přímé měření.</p>
 </div>
+<div class="card" id="x5Density">
+<h2>🌡️ Hustota studeného a teplého vzduchu</h2>
+<p class="muted">Odhad hustoty suchého vzduchu podle teploty a tlaku v jednotlivých hladinách NOAA GFS. Při stejném tlaku je studený vzduch hustší než teplý.</p>
+<div id="x5DensitySummary" class="grid" style="margin-bottom:12px"><div class="metric">Stav výpočtu<b>Čekám na data GFS</b></div></div>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px">
+<thead><tr style="text-align:left;background:#edf5f9"><th style="padding:9px">Hladina</th><th style="padding:9px">Hustota při min. T</th><th style="padding:9px">Hustota při prům. T</th><th style="padding:9px">Hustota při max. T</th></tr></thead>
+<tbody id="x5DensityRows"><tr><td colspan="4" style="padding:10px">Čekám na data GFS…</td></tr></tbody></table></div>
+<p class="muted" style="font-size:12px;margin-bottom:0">Výpočet používá stavovou rovnici ideálního suchého vzduchu ρ = p / (Rᵈ · T), kde Rᵈ = 287,05 J/(kg·K). Teplota je převedena na kelviny. Nezohledňuje vlhkost; jde o modelový odhad, nikoli přímé měření hustoty.</p>
+</div>
 <div class="card"><h2>Vertikální uspořádání a interpretace</h2>
 <p class="muted">Tlakové hladiny nejsou pevné geometrické výšky. Jejich skutečná geopotenciální výška se mění podle teploty a počasí. Orientační výšky: 850 hPa ≈ 1,5 km; 500 hPa ≈ 5,6 km; 200 hPa ≈ 11,8 km; 50 hPa ≈ 19,3 km; 10 hPa ≈ 26 km. Barevné teplotní plochy jsou interpolovaná vizualizace diskrétních bodů modelu, nikoli družicové měření.</p>
 <p class="muted">Zdroj: NOAA GFS prostřednictvím Open-Meteo GFS API. Vítr a teplota jsou modelové výstupy. Pokud datové API není dostupné, geometrický model zůstává funkční.</p>
@@ -108,6 +117,23 @@ const min=-85,max=40;
 profile.innerHTML+='<div class="metric" style="grid-column:1/-1"><b style="margin:0 0 8px">Vertikální teplotní profil</b>'+rows.map(r=>{const width=r.mean===null?0:Math.max(1,Math.min(100,(r.mean-min)/(max-min)*100));return '<div style="display:grid;grid-template-columns:58px 1fr 72px;gap:8px;align-items:center;margin:7px 0;font-size:13px"><span>'+r.level+' hPa</span><div style="height:12px;background:#e7edf2;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+width+'%;background:linear-gradient(90deg,#2448be,#268bdc,#20b5c2,#41ae67,#e0be39,#e87730,#b72b34);border-radius:8px"></div></div><strong style="text-align:right">'+(r.mean===null?'—':r.mean.toFixed(1)+' °C')+'</strong></div>';}).join('')+'</div>';
 }
 $('x5Valid').textContent=valid==='—'?'—':valid+' UTC';
+const densityRows=rows.filter(r=>r.mean!==null&&r.min!==null&&r.max!==null).map(r=>{
+ const p=r.level*100;
+ const rho=t=>p/(287.05*(t+273.15));
+ return {...r,cold:rho(r.min),meanRho:rho(r.mean),warm:rho(r.max)};
+});
+const densityBody=$('x5DensityRows'),densitySummary=$('x5DensitySummary');
+if(densityBody&&densitySummary){
+ if(!densityRows.length){
+  densityBody.innerHTML='<tr><td colspan="4" style="padding:10px">Hustotu nelze vypočítat – chybí teplotní data GFS.</td></tr>';
+  densitySummary.innerHTML='<div class="metric">Stav výpočtu<b>Čekám na data GFS</b></div>';
+ }else{
+  densityBody.innerHTML=densityRows.map(r=>'<tr style="border-top:1px solid #dce7ee"><td style="padding:9px;font-weight:bold">'+r.level+' hPa</td><td style="padding:9px">'+r.cold.toFixed(3)+' kg/m³</td><td style="padding:9px;font-weight:bold;color:#087eaf">'+r.meanRho.toFixed(3)+' kg/m³</td><td style="padding:9px">'+r.warm.toFixed(3)+' kg/m³</td></tr>').join('');
+  const chosen=densityRows.find(r=>r.level===Number($('level').value))||densityRows[0];
+  const diff=((chosen.cold/chosen.warm)-1)*100;
+  densitySummary.innerHTML='<div class="metric">Hladina pro porovnání<b>'+chosen.level+' hPa</b></div><div class="metric">Hustší – studený vzduch<b>'+chosen.cold.toFixed(3)+' kg/m³</b></div><div class="metric">Řidší – teplý vzduch<b>'+chosen.warm.toFixed(3)+' kg/m³</b></div><div class="metric" style="grid-column:1/-1">Rozdíl hustoty v této hladině<b>'+diff.toFixed(1)+' %</b></div>';
+ }
+}
 }
 function draw(){if(!w||!h)return;ctx.clearRect(0,0,w,h);const R=Math.min(w*.34,h*.34)*zoom;
 const bg=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,R*1.65);bg.addColorStop(0,'#1b4c6d');bg.addColorStop(1,'#061729');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
