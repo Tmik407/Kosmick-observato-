@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import hmac
 import os
+
+from dotenv import load_dotenv
+load_dotenv()
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -35,7 +38,7 @@ def health():
 def agents():
     return {
         "agents": [
-            {"id": "coordinator", "name": "Koordinátor X-5", "state": "ready"},
+            {"id": "coordinator", "name": "Koordinátor X-5", "state": "configured"},
             {"id": "developer", "name": "Agent 01 – Vývojář X-5", "state": "ready"},
             {"id": "quality", "name": "Agent 04 – Tester a kontrolor kvality", "state": "ready"},
         ],
