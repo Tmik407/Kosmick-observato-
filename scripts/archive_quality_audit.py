@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit historical X-5 archive coverage, cadence gaps, and exact duplicates."""
+"""Audit historical X-5 archive coverage, logical-series cadence gaps, and exact duplicates."""
 from __future__ import annotations
 import argparse, datetime as dt, json
 from collections import defaultdict
