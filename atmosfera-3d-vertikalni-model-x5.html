@@ -44,6 +44,7 @@
 <h2>📊 Analytický panel X-5</h2>
 <p class="muted">Souhrn teploty a rychlosti větru podle tlakových hladin. Výpočty vycházejí z dostupných vzorků NOAA GFS načtených pro stejný modelový termín.</p>
 <div id="x5Profile" class="grid" style="margin-bottom:12px"><div class="metric">Vertikální profil<b>Čekám na data</b></div></div>
+<div class="controls" style="margin:10px 0 14px"><button id="x5ExportCsv" type="button">⬇ Export analytiky do CSV</button><span class="muted" style="font-size:12px">Exportuje statistiky všech pěti hladin a čas platnosti GFS.</span></div>
 <h3 style="margin:12px 0 8px">Porovnání tlakových hladin</h3>
 <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
 <thead><tr style="text-align:left;background:#edf5f9"><th style="padding:9px">Hladina</th><th style="padding:9px">Teplota min.</th><th style="padding:9px">Teplota prům.</th><th style="padding:9px">Teplota max.</th><th style="padding:9px">Vítr prům.</th><th style="padding:9px">Vzorky T / V</th></tr></thead>
@@ -65,6 +66,27 @@ const layerOn=level=>document.querySelector('.atmo-layer[data-layer="'+level+'"]
 function resize(){const r=c.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
 function project(lat,lon,scale=1){const la=lat*Math.PI/180,lo=lon*Math.PI/180+yaw,x=Math.cos(la)*Math.sin(lo),y=Math.sin(la)*Math.cos(pitch)-Math.cos(la)*Math.cos(lo)*Math.sin(pitch),z=Math.sin(la)*Math.sin(pitch)+Math.cos(la)*Math.cos(lo)*Math.cos(pitch),R=Math.min(w*.34,h*.34)*zoom*scale;return{x:w/2+x*R,y:h/2-y*R,z,R};}
 function spherePath(R){ctx.beginPath();ctx.arc(w/2,h/2,R,0,Math.PI*2);}
+function exportAnalyticsCSV(){
+const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+const avg=values=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+const lines=[
+['Kosmická observatoř X-5','Analytika vertikální atmosféry'],
+['Zdroj','NOAA GFS přes Open-Meteo GFS API'],
+['Platnost UTC',valid],
+[],
+['Tlaková hladina (hPa)','Teplota minimum (°C)','Teplota průměr (°C)','Teplota maximum (°C)','Vítr průměr (m/s)','Počet teplotních vzorků','Počet větrných vzorků']
+];
+pressures.forEach(level=>{
+const ts=temps.filter(sample=>sample.level===level).map(sample=>sample.t).filter(Number.isFinite);
+const ws=wind.filter(sample=>sample.level===level).map(sample=>sample.speed).filter(Number.isFinite);
+lines.push([level,ts.length?Math.min(...ts).toFixed(2):'',avg(ts)?.toFixed(2)??'',ts.length?Math.max(...ts).toFixed(2):'',avg(ws)?.toFixed(2)??'',ts.length,ws.length]);
+});
+const csv='\\uFEFF'+lines.map(row=>row.map(quote).join(';')).join('\\r\\n');
+const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+const url=URL.createObjectURL(blob),a=document.createElement('a');
+a.href=url;a.download='X5_analytika_atmosfery_'+(valid==='—'?'bez_casu':valid.replace(/[:]/g,'-'))+'.csv';
+document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function updateAnalytics(){
 const rows=pressures.map(level=>{
 const ts=temps.filter(v=>v.level===level).map(v=>v.t).filter(Number.isFinite);
@@ -162,7 +184,7 @@ ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;spherePath(R);ctx.stro
 $('mlevel').textContent=selected+' hPa';const tv=temps.filter(s=>s.level===selected).map(s=>s.t),wv=wind.filter(s=>(document.getElementById('compareWind').checked?true:s.level===selected)&&layerOn(s.level)).map(s=>s.speed);$('activeLevels').textContent=pressures.filter(layerOn).length+' / 5';$('activeField').textContent=($('temp').checked?'Teplota':'')+($('temp').checked&&$('wind').checked?' + ':'')+($('wind').checked?'Vítr':'');$('displayMode').textContent=$('compareWind').checked?'Pět hladin současně':'Jedna hladina';$('mtemp').textContent=tv.length?Math.min(...tv).toFixed(1)+' až '+Math.max(...tv).toFixed(1)+' °C':'—';$('mwind').textContent=wv.length?Math.min(...wv).toFixed(1)+' až '+Math.max(...wv).toFixed(1)+' m/s':'—';$('mtime').textContent=valid;updateAnalytics();}
 async function load(){if(busy)return;busy=true;$('status').textContent='Načítám globální vzorky NOAA GFS…';try{const pts=[];for(let lat=-60;lat<=60;lat+=30)for(let lon=-150;lon<180;lon+=30)pts.push({lat,lon});const vars=pressures.flatMap(p=>['temperature_'+p+'hPa','wind_speed_'+p+'hPa','wind_direction_'+p+'hPa']);const u=new URL('https://api.open-meteo.com/v1/gfs');u.search=new URLSearchParams({latitude:pts.map(p=>p.lat).join(','),longitude:pts.map(p=>p.lon).join(','),hourly:vars.join(','),forecast_days:'1',timezone:'UTC',wind_speed_unit:'ms'});const res=await fetch(u,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json(),loc=Array.isArray(data)?data:[data];if(loc.length!==pts.length)throw Error('Neočekávaný počet geografických bodů');temps=[];wind=[];loc.forEach((v,i)=>pressures.forEach(level=>{const h=v.hourly||{},t=h['temperature_'+level+'hPa']?.[0],s=h['wind_speed_'+level+'hPa']?.[0],d=h['wind_direction_'+level+'hPa']?.[0];if(Number.isFinite(Number(t)))temps.push({...pts[i],level,t:Number(t)});if(Number.isFinite(Number(s))&&Number.isFinite(Number(d)))wind.push({...pts[i],level,speed:Number(s),dir:Number(d)});}));valid=loc[0]?.hourly?.time?.[0]||'—';$('status').textContent='GFS načteno · '+temps.length+' teplotních a '+wind.length+' větrných vzorků · platnost '+valid+' UTC';}catch(e){$('status').textContent='Data GFS nyní nejsou dostupná: '+e.message+'. Prostorový model zůstává funkční.';}finally{busy=false;draw();}}
 c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));draw();});c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
-$('zoom').addEventListener('input',e=>{zoom=Number(e.target.value);draw();});$('reset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;$('zoom').value='1';draw();});['level','temp','wind','compareWind','flowAnim'].forEach(id=>$(id).addEventListener('change',draw));document.querySelectorAll('.atmo-layer').forEach(el=>el.addEventListener('change',draw));$('reload').addEventListener('click',load);
+$('zoom').addEventListener('input',e=>{zoom=Number(e.target.value);draw();});$('reset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;$('zoom').value='1';draw();});['level','temp','wind','compareWind','flowAnim'].forEach(id=>$(id).addEventListener('change',draw));document.querySelectorAll('.atmo-layer').forEach(el=>el.addEventListener('change',draw));$('reload').addEventListener('click',load);$('x5ExportCsv').addEventListener('click',exportAnalyticsCSV);
 function animate(){let needsDraw=false;if($('rotate').checked&&!drag){yaw+=.0018;needsDraw=true;}if($('flowAnim').checked&&$('wind').checked&&wind.length)needsDraw=true;if(needsDraw)draw();requestAnimationFrame(animate);}
 if('ResizeObserver'in window)new ResizeObserver(resize).observe(c);else addEventListener('resize',resize);resize();load();requestAnimationFrame(animate);
 })();</script>
