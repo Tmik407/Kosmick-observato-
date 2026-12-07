@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare three bounded, read-only ACE MAG Level-2 completeness windows."""
+"""Compare twelve bounded, read-only ACE MAG Level-2 completeness windows."""
 from __future__ import annotations
 
 import datetime as dt
@@ -12,21 +12,29 @@ except ModuleNotFoundError:  # direct execution from scripts/
 
 UTC = dt.timezone.utc
 WINDOW = dt.timedelta(hours=24)
+WINDOW_COUNT = 12
 SOURCE_ID = "ace-mag-level2"
 
 
 def select_windows(coverage_start: dt.datetime, coverage_end: dt.datetime) -> dict:
-    """Choose 24-hour windows at the advertised beginning, midpoint, and end."""
+    """Select twelve evenly distributed, non-overlapping 24-hour windows, including both ends."""
     if coverage_end <= coverage_start:
         raise ValueError("provider coverage end must be later than start")
-    if coverage_end - coverage_start < WINDOW:
+    span = coverage_end - coverage_start
+    if span < WINDOW:
         raise ValueError("advertised coverage is shorter than the 24-hour diagnostic window")
-    midpoint = coverage_start + (coverage_end - coverage_start) / 2
-    return {
-        "early": (coverage_start, coverage_start + WINDOW),
-        "middle": (midpoint - WINDOW / 2, midpoint + WINDOW / 2),
-        "late": (coverage_end - WINDOW, coverage_end),
-    }
+    if span < WINDOW * WINDOW_COUNT:
+        raise ValueError("advertised coverage is too short for twelve non-overlapping 24-hour windows")
+
+    last_start = coverage_end - WINDOW
+    available_start_span = last_start - coverage_start
+    windows = {}
+    for index in range(WINDOW_COUNT):
+        offset = available_start_span * index / (WINDOW_COUNT - 1)
+        start = coverage_start + offset
+        end = start + WINDOW
+        windows[f"window_{index + 1:02d}"] = (start, end)
+    return windows
 
 
 def compact_result(label: str, result: dict) -> dict:
@@ -80,13 +88,14 @@ def main() -> int:
         "advertised_coverage_start_utc": coverage_start.isoformat().replace("+00:00", "Z"),
         "advertised_coverage_end_utc": coverage_end.isoformat().replace("+00:00", "Z"),
         "window_hours": 24,
+        "window_count": WINDOW_COUNT,
         "windows": results,
         "errors": errors,
         "archive_write_enabled": False,
-        "interpretation": "three diagnostic windows only; no dataset-wide completeness inference; no interpolation or inferred observations",
+        "interpretation": "twelve distributed diagnostic windows only; not a census or statistically representative estimate of every day; no interpolation or inferred observations",
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 1 if errors or len(results) != 3 else 0
+    return 1 if errors or len(results) != WINDOW_COUNT else 0
 
 
 if __name__ == "__main__":
