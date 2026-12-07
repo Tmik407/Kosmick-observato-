@@ -244,7 +244,8 @@ def make_plan(root=ROOT, fetcher=fetch_json):
             "missing_intervals": [{
                 "start": item["start"].isoformat().replace("+00:00", "Z"),
                 "end": item["end"].isoformat().replace("+00:00", "Z"),
-                "series": item["series"],\n                "missing_slots_estimate": int((item["end"] - item["start"]).total_seconds()
+                "series": item["series"],
+                "missing_slots_estimate": int((item["end"] - item["start"]).total_seconds()
                                               / cadence[source]) + 1,
             } for item in gaps],
             "candidate_samples": len(candidates),
