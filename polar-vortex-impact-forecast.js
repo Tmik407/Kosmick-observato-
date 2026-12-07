@@ -21,15 +21,15 @@ function renderNational(data){
 }
 function renderRegions(data){
  const regions=[
-  {id:0,name:'Praha',key:'Praha',region:'Střed'},
-  {id:5,name:'Karlovy Vary',key:'KarlovyVary',region:'Západ'},
-  {id:4,name:'Liberec',key:'Liberec',region:'Sever'},
-  {id:7,name:'České Budějovice',key:'CeskeBudejovice',region:'Jih'},
-  {id:13,name:'Ostrava',key:'Ostrava',region:'Východ'},
-  {id:11,name:'Brno',key:'Brno',region:'Jihovýchod'}
+  {row:0,name:'Praha',key:'Praha',region:'Střed'},
+  {row:5,name:'Karlovy Vary',key:'KarlovyVary',region:'Západ'},
+  {row:4,name:'Liberec',key:'Liberec',region:'Sever'},
+  {row:7,name:'České Budějovice',key:'CeskeBudejovice',region:'Jih'},
+  {row:13,name:'Ostrava',key:'Ostrava',region:'Východ'},
+  {row:11,name:'Brno',key:'Brno',region:'Jihovýchod'}
  ];
  for(const c of regions){
-  const s=summarizePoint(weatherPoint(data,c.id));
+  const s=summarizePoint(data.rows[c.row]);
   set('x5Impact'+c.key,s?fmt(s.min)+' až '+fmt(s.max)+' °C':'Data nedostupná');
   set('x5Impact'+c.key+'Detail',s?'Srážky '+fmt(s.prec,1)+' mm · sněžení '+fmt(s.snow,1)+' cm · '+dateFmt(s.start)+' až '+dateFmt(s.end):'V datové sadě není platný časový výhled.');
  }
