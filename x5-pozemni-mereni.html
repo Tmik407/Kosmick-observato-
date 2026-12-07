@@ -63,7 +63,7 @@ function drawLineChart(target,records,series,yLabel){
  const colors=['#087eaf','#d58a27','#26966c'];
  series.forEach((s,si)=>{const pts=sorted.map((r,i)=>({x:x(i),y:y(r[s.key]),v:r[s.key],time:r.time})).filter(p=>p.v!==null&&Number.isFinite(Number(p.v)));if(!pts.length)return;svg+='<polyline fill="none" stroke="'+colors[si%colors.length]+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+pts.map(p=>p.x+','+p.y).join(' ')+'"/>';pts.forEach(p=>{svg+='<circle cx="'+p.x+'" cy="'+p.y+'" r="5" fill="'+colors[si%colors.length]+'"><title>'+s.label+': '+Number(p.v).toLocaleString('cs-CZ')+' · '+p.time+'</title></circle>';});});
  const ticks=[0,Math.floor((sorted.length-1)/2),sorted.length-1].filter((v,i,a)=>a.indexOf(v)===i);
- ticks.forEach(i=>{const d=new Date(sorted[i].time),label=d.toLocaleDateString('cs-CZ',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});svg+='<text x="'+x(i)+'" y="'+(H-17)+'" text-anchor="middle" font-size="12" fill="#617484">'+label+'</text>';});
+ ticks.forEach((i,ti)=>{const d=new Date(sorted[i].time),label=d.toLocaleDateString('cs-CZ',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});const anchor=ticks.length===1?'middle':(ti===0?'start':(ti===ticks.length-1?'end':'middle'));const xx=ti===0?L+2:(ti===ticks.length-1?W-R-2:x(i));svg+='<text x="'+xx+'" y="'+(H-17)+'" text-anchor="'+anchor+'" font-size="12" fill="#617484">'+label+'</text>';});
  svg+='<text x="14" y="16" font-size="12" fill="#617484">'+yLabel+'</text></svg>';host.innerHTML=svg;
 }
 
