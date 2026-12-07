@@ -489,7 +489,32 @@
 </section>
 <section class="panel wide"><h2>Jak model číst</h2><div class="metrics"><div class="metric">Polární vír<b>Stratosféra</b><p class="small">Rozsáhlá cirkulace studeného vzduchu kolem Arktidy, nejsilnější v zimní stratosféře.</p></div><div class="metric">SSW<b>Oteplování</b><p class="small">Při významném SSW může dojít k obrácení zonálního větru na 60° s. š. a 10 hPa.</p></div><div class="metric">AO / NAO<b>Režim proudění</b><p class="small">Indexy popisují velkoprostorové tlakové vzorce. Samy o sobě neurčují počasí v konkrétní obci.</p></div><div class="metric">Předpověď<b>Nejistota</b><p class="small">Dopad stratosférických změn na počasí u zemského povrchu může mít zpoždění a není zaručen.</p></div></div></section>
 <section class="panel wide"><h2>Datový stav a metodika</h2><p class="note">Toto je první funkční 3D vizualizační modul X-5. Posuvníky mění geometrii a schématické proudění v reálném čase. Parametry nejsou automaticky načítané z ECMWF/ERA5 a jejich hodnoty nejsou pozorování. Další etapa může připojit ověřené denní a předpovědní datové sady (teplota 10 hPa, geopotenciál, zonální vítr, AO a NAO) a zobrazovat jejich časové značky i stáří.</p><p class="small">Ovládací prvky slouží k demonstraci chování modelu, nikoli k vydávání meteorologických výstrah.</p></section>
-<footer>X-5 POLAR VORTEX 3D · vlastní vizualizační modul · verze 1.8 · zimní výhled 2026/27 a dopady pro ČR</footer></main>
+<footer>X-5 POLAR VORTEX 3D · vlastní vizualizační modul · verze 1.8 · zimní výhled 2026/27 a dopady pro ČR</footer>
+<section class="panel wide" id="x5PolarImpactForecast" style="margin-top:16px;border-top:4px solid #087fa5">
+ <h2>🌍 PŘEDPOVĚĎ VLIVU POLÁRNÍHO VÍRU X-5</h2>
+ <p class="note">Propojená diagnostika stratosféry ECMWF IFS a regionální předpovědi Open-Meteo. Vyhodnocuje stav polárního víru a krátkodobé počasí v ČR; samotný polární vír není přímou předpovědí počasí.</p>
+ <div id="x5ImpactStatus" class="small" role="status" aria-live="polite">Načítám aktuální datové podklady…</div>
+ <div class="metrics" style="margin-top:12px">
+  <div class="metric">Zonální vítr 60° s. š. / 10 hPa<b id="x5ImpactWind">—</b><p class="small">Průměrný západní vítr</p></div>
+  <div class="metric">Výhled víru<b id="x5ImpactTrend">—</b><p class="small" id="x5ImpactTrendDetail">Čekám na data ECMWF</p></div>
+  <div class="metric">Signál SSW<b id="x5ImpactSsw">—</b><p class="small">Diagnostika větru, nikoli výstraha</p></div>
+  <div class="metric">Čas aktualizace<b id="x5ImpactUpdated">—</b><p class="small">Čas posledních datových sad</p></div>
+ </div>
+ <h3 style="margin:18px 0 8px">Dopad na počasí – severozápadní Čechy</h3>
+ <div class="metrics">
+  <div class="metric">Most<b id="x5ImpactMost">—</b><p class="small" id="x5ImpactMostDetail">—</p></div>
+  <div class="metric">Chomutov<b id="x5ImpactChomutov">—</b><p class="small" id="x5ImpactChomutovDetail">—</p></div>
+  <div class="metric">Ústí nad Labem<b id="x5ImpactUsti">—</b><p class="small" id="x5ImpactUstiDetail">—</p></div>
+ </div>
+ <p id="x5ImpactInterpretation" class="note" style="margin-top:14px">Vyhodnocení se zobrazí po načtení dat.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="layerToggle" id="x5ImpactRefresh" type="button">↻ Aktualizovat analýzu</button>
+  <span class="small" id="x5ImpactValidity" style="align-self:center"></span>
+ </div>
+ <p class="small" style="margin-top:12px">Metodika: ECMWF IFS 10 hPa – zonální vítr na 60° s. š. a polární teplota; Open-Meteo – hodinová teplota a srážky pro regionální body. Krátkodobý výhled počasí je samostatný meteorologický model. Stratosférický signál neurčuje konkrétní teplotu ani datum vpádu mrazu. Při chybě nebo zastarání dat modul zobrazí upozornění.</p>
+</section>
+
+</main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#scene'),state=document.querySelector('#sceneState');
