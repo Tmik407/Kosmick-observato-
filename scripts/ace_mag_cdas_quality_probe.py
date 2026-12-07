@@ -114,6 +114,11 @@ def main():
         "data_error_excerpt": data_error,
         "quality_reconciliation": (
             "blocked_cdas_variables_endpoint_failed" if status != 200 else
+            "original_cdf_file_listing_retrieved_inspect_required" if orig_status == 200 and not cdf_file_inspection else
+            "original_cdf_inspection_error" if cdf_file_inspection and "inspection_error" in cdf_file_inspection[0] else
+            "original_cdf_quality_variables_present" if cdf_file_inspection and any(any(v in item.get("cdf_variables", []) for v in WANTED[1:]) for item in cdf_file_inspection) else
+            "original_cdf_quality_variables_absent" if cdf_file_inspection else
+            "blocked_original_data_endpoint_failed" if orig_status != 200 else
             "blocked_one_or_more_quality_variables_missing" if any(v not in names for v in WANTED) else
             "quality_variables_exposed_data_request_failed" if data_status != 200 else
             "quality_variables_exposed_check_row_count_and_values"
