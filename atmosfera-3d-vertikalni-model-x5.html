@@ -40,6 +40,17 @@
 <p id="status" class="muted" role="status" aria-live="polite">Připravuji načtení NOAA GFS…</p>
 <div class="grid"><div class="metric">Vybraná hladina<b id="mlevel">850 hPa</b></div><div class="metric">Teplota vzorků<b id="mtemp">Čekám na data</b></div><div class="metric">Vítr<b id="mwind">Čekám na data</b></div><div class="metric">Platnost modelu<b id="mtime">—</b></div></div>
 </div>
+<div class="card" id="x5Analytics">
+<h2>📊 Analytický panel X-5</h2>
+<p class="muted">Souhrn teploty a rychlosti větru podle tlakových hladin. Výpočty vycházejí z dostupných vzorků NOAA GFS načtených pro stejný modelový termín.</p>
+<div id="x5Profile" class="grid" style="margin-bottom:12px"><div class="metric">Vertikální profil<b>Čekám na data</b></div></div>
+<h3 style="margin:12px 0 8px">Porovnání tlakových hladin</h3>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
+<thead><tr style="text-align:left;background:#edf5f9"><th style="padding:9px">Hladina</th><th style="padding:9px">Teplota min.</th><th style="padding:9px">Teplota prům.</th><th style="padding:9px">Teplota max.</th><th style="padding:9px">Vítr prům.</th><th style="padding:9px">Vzorky T / V</th></tr></thead>
+<tbody id="x5Stats"><tr><td colspan="6" style="padding:10px">Čekám na data GFS…</td></tr></tbody></table></div>
+<div class="metric" style="margin-top:10px">Platnost analytiky<b id="x5Valid">—</b></div>
+<p class="muted" style="font-size:12px;margin-bottom:0">Graf zobrazuje průměrnou modelovou teplotu na jednotlivých tlakových hladinách. Nejde o časovou řadu ani o přímé měření.</p>
+</div>
 <div class="card"><h2>Vertikální uspořádání a interpretace</h2>
 <p class="muted">Tlakové hladiny nejsou pevné geometrické výšky. Jejich skutečná geopotenciální výška se mění podle teploty a počasí. Orientační výšky: 850 hPa ≈ 1,5 km; 500 hPa ≈ 5,6 km; 200 hPa ≈ 11,8 km; 50 hPa ≈ 19,3 km; 10 hPa ≈ 26 km. Barevné teplotní plochy jsou interpolovaná vizualizace diskrétních bodů modelu, nikoli družicové měření.</p>
 <p class="muted">Zdroj: NOAA GFS prostřednictvím Open-Meteo GFS API. Vítr a teplota jsou modelové výstupy. Pokud datové API není dostupné, geometrický model zůstává funkční.</p>
@@ -54,6 +65,27 @@ const layerOn=level=>document.querySelector('.atmo-layer[data-layer="'+level+'"]
 function resize(){const r=c.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
 function project(lat,lon,scale=1){const la=lat*Math.PI/180,lo=lon*Math.PI/180+yaw,x=Math.cos(la)*Math.sin(lo),y=Math.sin(la)*Math.cos(pitch)-Math.cos(la)*Math.cos(lo)*Math.sin(pitch),z=Math.sin(la)*Math.sin(pitch)+Math.cos(la)*Math.cos(lo)*Math.cos(pitch),R=Math.min(w*.34,h*.34)*zoom*scale;return{x:w/2+x*R,y:h/2-y*R,z,R};}
 function spherePath(R){ctx.beginPath();ctx.arc(w/2,h/2,R,0,Math.PI*2);}
+function updateAnalytics(){
+const rows=pressures.map(level=>{
+const ts=temps.filter(v=>v.level===level).map(v=>v.t).filter(Number.isFinite);
+const ws=wind.filter(v=>v.level===level).map(v=>v.speed).filter(Number.isFinite);
+const avg=a=>a.length?a.reduce((sum,v)=>sum+v,0)/a.length:null;
+return {level,ts,ws,min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,mean:avg(ts),wind:avg(ws)};
+});
+const profile=$('x5Profile'),stats=$('x5Stats');
+const available=rows.filter(r=>r.mean!==null);
+if(!available.length){
+profile.innerHTML='<div class="metric">Vertikální profil<b>Data nejsou dostupná</b></div>';
+stats.innerHTML='<tr><td colspan="6" style="padding:10px">Čekám na teplotní a větrné vzorky GFS.</td></tr>';
+}else{
+const avgAll=available.reduce((a,r)=>a+r.mean,0)/available.length;
+profile.innerHTML='<div class="metric">Průměr teplot pěti hladin<b>'+avgAll.toFixed(1)+' °C</b></div><div class="metric">Nejteplejší průměrná hladina<b>'+available.reduce((a,b)=>a.mean>b.mean?a:b).level+' hPa</b></div><div class="metric">Nejchladnější průměrná hladina<b>'+available.reduce((a,b)=>a.mean<b.mean?a:b).level+' hPa</b></div>';
+stats.innerHTML=rows.map(r=>'<tr style="border-top:1px solid #dce7ee"><td style="padding:9px;font-weight:bold">'+r.level+' hPa</td><td style="padding:9px">'+(r.min===null?'—':r.min.toFixed(1)+' °C')+'</td><td style="padding:9px;font-weight:bold;color:#087eaf">'+(r.mean===null?'—':r.mean.toFixed(1)+' °C')+'</td><td style="padding:9px">'+(r.max===null?'—':r.max.toFixed(1)+' °C')+'</td><td style="padding:9px">'+(r.wind===null?'—':r.wind.toFixed(1)+' m/s')+'</td><td style="padding:9px">'+r.ts.length+' / '+r.ws.length+'</td></tr>').join('');
+const min=-85,max=40;
+profile.innerHTML+='<div class="metric" style="grid-column:1/-1"><b style="margin:0 0 8px">Vertikální teplotní profil</b>'+rows.map(r=>{const width=r.mean===null?0:Math.max(1,Math.min(100,(r.mean-min)/(max-min)*100));return '<div style="display:grid;grid-template-columns:58px 1fr 72px;gap:8px;align-items:center;margin:7px 0;font-size:13px"><span>'+r.level+' hPa</span><div style="height:12px;background:#e7edf2;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+width+'%;background:linear-gradient(90deg,#2448be,#268bdc,#20b5c2,#41ae67,#e0be39,#e87730,#b72b34);border-radius:8px"></div></div><strong style="text-align:right">'+(r.mean===null?'—':r.mean.toFixed(1)+' °C')+'</strong></div>';}).join('')+'</div>';
+}
+$('x5Valid').textContent=valid==='—'?'—':valid+' UTC';
+}
 function draw(){if(!w||!h)return;ctx.clearRect(0,0,w,h);const R=Math.min(w*.34,h*.34)*zoom;
 const bg=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,R*1.65);bg.addColorStop(0,'#1b4c6d');bg.addColorStop(1,'#061729');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
 // Stejný základní glóbus jako na stránce Globální atmosféra X-5.
@@ -127,7 +159,7 @@ ctx.globalAlpha=.42;ctx.beginPath();ctx.arc(px-Math.sin(angle)*5,py+Math.cos(ang
 });
 }
 ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;spherePath(R);ctx.stroke();ctx.fillStyle='#e8f6ff';ctx.font='bold 11px Arial';ctx.textAlign='center';[['N',90,0],['S',-90,0],['0°',0,0]].forEach(([t,lat,lon])=>{const p=project(lat,lon);if(p.z>0)ctx.fillText(t,p.x,p.y-7);});ctx.textAlign='left';
-$('mlevel').textContent=selected+' hPa';const tv=temps.filter(s=>s.level===selected).map(s=>s.t),wv=wind.filter(s=>(document.getElementById('compareWind').checked?true:s.level===selected)&&layerOn(s.level)).map(s=>s.speed);$('activeLevels').textContent=pressures.filter(layerOn).length+' / 5';$('activeField').textContent=($('temp').checked?'Teplota':'')+($('temp').checked&&$('wind').checked?' + ':'')+($('wind').checked?'Vítr':'');$('displayMode').textContent=$('compareWind').checked?'Pět hladin současně':'Jedna hladina';$('mtemp').textContent=tv.length?Math.min(...tv).toFixed(1)+' až '+Math.max(...tv).toFixed(1)+' °C':'—';$('mwind').textContent=wv.length?Math.min(...wv).toFixed(1)+' až '+Math.max(...wv).toFixed(1)+' m/s':'—';$('mtime').textContent=valid;}
+$('mlevel').textContent=selected+' hPa';const tv=temps.filter(s=>s.level===selected).map(s=>s.t),wv=wind.filter(s=>(document.getElementById('compareWind').checked?true:s.level===selected)&&layerOn(s.level)).map(s=>s.speed);$('activeLevels').textContent=pressures.filter(layerOn).length+' / 5';$('activeField').textContent=($('temp').checked?'Teplota':'')+($('temp').checked&&$('wind').checked?' + ':'')+($('wind').checked?'Vítr':'');$('displayMode').textContent=$('compareWind').checked?'Pět hladin současně':'Jedna hladina';$('mtemp').textContent=tv.length?Math.min(...tv).toFixed(1)+' až '+Math.max(...tv).toFixed(1)+' °C':'—';$('mwind').textContent=wv.length?Math.min(...wv).toFixed(1)+' až '+Math.max(...wv).toFixed(1)+' m/s':'—';$('mtime').textContent=valid;updateAnalytics();}
 async function load(){if(busy)return;busy=true;$('status').textContent='Načítám globální vzorky NOAA GFS…';try{const pts=[];for(let lat=-60;lat<=60;lat+=30)for(let lon=-150;lon<180;lon+=30)pts.push({lat,lon});const vars=pressures.flatMap(p=>['temperature_'+p+'hPa','wind_speed_'+p+'hPa','wind_direction_'+p+'hPa']);const u=new URL('https://api.open-meteo.com/v1/gfs');u.search=new URLSearchParams({latitude:pts.map(p=>p.lat).join(','),longitude:pts.map(p=>p.lon).join(','),hourly:vars.join(','),forecast_days:'1',timezone:'UTC',wind_speed_unit:'ms'});const res=await fetch(u,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json(),loc=Array.isArray(data)?data:[data];if(loc.length!==pts.length)throw Error('Neočekávaný počet geografických bodů');temps=[];wind=[];loc.forEach((v,i)=>pressures.forEach(level=>{const h=v.hourly||{},t=h['temperature_'+level+'hPa']?.[0],s=h['wind_speed_'+level+'hPa']?.[0],d=h['wind_direction_'+level+'hPa']?.[0];if(Number.isFinite(Number(t)))temps.push({...pts[i],level,t:Number(t)});if(Number.isFinite(Number(s))&&Number.isFinite(Number(d)))wind.push({...pts[i],level,speed:Number(s),dir:Number(d)});}));valid=loc[0]?.hourly?.time?.[0]||'—';$('status').textContent='GFS načteno · '+temps.length+' teplotních a '+wind.length+' větrných vzorků · platnost '+valid+' UTC';}catch(e){$('status').textContent='Data GFS nyní nejsou dostupná: '+e.message+'. Prostorový model zůstává funkční.';}finally{busy=false;draw();}}
 c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));draw();});c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
 $('zoom').addEventListener('input',e=>{zoom=Number(e.target.value);draw();});$('reset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;$('zoom').value='1';draw();});['level','temp','wind','compareWind','flowAnim'].forEach(id=>$(id).addEventListener('change',draw));document.querySelectorAll('.atmo-layer').forEach(el=>el.addEventListener('change',draw));$('reload').addEventListener('click',load);
