@@ -26,7 +26,7 @@ def fill_values(attributes):
     for key in ("FILLVAL", "PAD"):
         if key in attributes:
             try:
-                result.add(float(np.asarray(attributes[key]).reshape(-1)[0]))
+                value = attributes[key]\n                if hasattr(value, "reshape"):\n                    value = value.reshape(-1)[0]\n                elif isinstance(value, (list, tuple)):\n                    value = value[0]\n                result.add(float(value))
             except (TypeError, ValueError, IndexError):
                 pass
     return result
