@@ -90,7 +90,13 @@ def main():
                         try:
                             values = cdf.varget(var)
                             flat = values.reshape(-1) if hasattr(values, "reshape") else list(values)
-                            import numpy as np\n                            unique, counts = np.unique(values, return_counts=True)\n                            try:\n                                attributes = cdf.varattsget(var)\n                            except Exception:\n                                attributes = {}\n                            summary[var] = {"present": True, "record_count": len(flat), "sample_values": [str(v) for v in flat[:6]], "value_counts": {str(k): int(v) for k, v in zip(unique[:50], counts[:50])}, "attributes": {k: str(v) for k, v in attributes.items()}}
+                            import numpy as np
+                            unique, counts = np.unique(values, return_counts=True)
+                            try:
+                                attributes = cdf.varattsget(var)
+                            except Exception:
+                                attributes = {}
+                            summary[var] = {"present": True, "record_count": len(flat), "sample_values": [str(v) for v in flat[:6]], "value_counts": {str(k): int(v) for k, v in zip(unique[:50], counts[:50])}, "attributes": {k: str(v) for k, v in attributes.items()}}
                         except Exception as exc:
                             summary[var] = {"present": True, "read_error": str(exc)}
                     cdf_inspection.append({"url": url, "downloaded_bytes": len(raw), "variables": variables, "quality_variable_summary": summary})
