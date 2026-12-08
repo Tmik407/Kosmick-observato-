@@ -38,6 +38,17 @@
 <div class="chartbox"><h3>Porovnání podle stanovišť</h3><div id="siteComparison" class="table-wrap"></div></div>
 <div class="chartbox"><h3>Změna tlaku mezi měřeními</h3><div id="pressureChange" class="table-wrap"></div></div>
 </div>
+<div class="card" id="regionalPressurePanel"><h2>🌦️ Regionální barometrická síť X-5 · ČHMÚ</h2>
+<p class="muted">Živá poslední dostupná měření z pěti stanic Ústeckého kraje. Data se načítají z lokálního datového souboru ČHMÚ v tomto repozitáři.</p>
+<div class="grid">
+<div class="metric"><span>Tvoje poslední měření</span><strong id="regionalHomePressure">—</strong><small id="regionalHomeTime" class="muted">Z místního archivu</small></div>
+<div class="metric"><span>Stanice s dostupným tlakem</span><strong id="regionalStationCount">—</strong><small class="muted">z 5 vybraných stanic</small></div>
+<div class="metric"><span>Poslední aktualizace datové sady</span><strong id="regionalDatasetTime" style="font-size:16px">—</strong><small id="regionalFreshness" class="muted">Kontrola dostupnosti</small></div>
+</div>
+<div class="row"><button class="btn primary" id="regionalRefresh">↻ Aktualizovat stanice</button><span id="regionalStatus" class="muted" role="status">Čekám na načtení…</span></div>
+<div id="regionalStationTable" class="table-wrap" style="margin-top:12px"><p class="chart-empty">Načítám data ČHMÚ…</p></div>
+<p class="hint"><b>Důležité k porovnání:</b> Zobrazen je staniční tlak (P) v hPa. Stanice leží v různých nadmořských výškách, proto jejich absolutní hodnoty nelze přímo porovnávat s barometrem u tebe ani mezi sebou jako tlak přepočtený na hladinu moře. Smysluplně lze sledovat hlavně časový vývoj; přepočet zobrazíme pouze tehdy, pokud jej zdroj výslovně poskytne.</p>
+<p class="muted">Zdroj: ČHMÚ Open Data, licence CC BY 4.0. Dostupnost tlaku závisí na měřicím programu stanice. Záznamy stanic jsou nezávislé na tvém místním archivu.</p></div>
 <div class="card"><h2>📅 Historický přehled a měsíční statistiky</h2>
 <p class="muted">Časová okna zobrazují pouze existující záznamy. Chybějící hodnoty se nedopočítávají.</p>
 <div class="row" id="historyControls"><button class="btn" data-range="24">24 hodin</button><button class="btn" data-range="7">7 dní</button><button class="btn" data-range="30">30 dní</button><button class="btn primary" data-range="all">Všechna data</button></div>
@@ -119,6 +130,56 @@ function updateAnalytics(data){
  for(let i=1;i<ordered.length;i++){const a=ordered[i-1],b=ordered[i];if((a.place||'')!==(b.place||''))continue;const hours=(new Date(b.time)-new Date(a.time))/3600000;if(hours<=0)continue;const delta=Number(b.pressure_hpa)-Number(a.pressure_hpa);changes.push({a,b,hours,delta,rate:delta/hours});}
  $('pressureChange').innerHTML=changes.length?'<table><thead><tr><th>Od – do</th><th>Stanoviště</th><th>Změna tlaku</th><th>Čas</th><th>Za hodinu</th></tr></thead><tbody>'+changes.slice(-20).reverse().map(x=>'<tr><td>'+new Date(x.a.time).toLocaleString('cs-CZ')+' → '+new Date(x.b.time).toLocaleString('cs-CZ')+'</td><td>'+escapeHtml(x.b.place||'Neoznačeno')+'</td><td>'+(x.delta>0?'+':'')+fmt(x.delta)+' hPa</td><td>'+fmt(x.hours)+' h</td><td>'+(x.rate>0?'+':'')+fmt(x.rate)+' hPa/h</td></tr>').join('')+'</tbody></table>':'<p class="muted">Pro výpočet změny tlaku přidej alespoň dvě časově seřaditelná měření ze stejného stanoviště.</p>';
 }
+
+// Regionální síť pěti stanic ČHMÚ – poslední dostupné staniční odečty.
+const regionalStations=[
+ {id:'0-20000-0-11433',name:'Kopisty'},
+ {id:'0-20000-0-11438',name:'Tušimice'},
+ {id:'0-20000-0-11502',name:'Ústí nad Labem – Kočkov'},
+ {id:'0-20000-0-11464',name:'Milešovka'},
+ {id:'0-20000-0-11509',name:'Doksany'}
+];
+function regionalDate(value){
+ if(!value)return 'čas neuveden';
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?'čas neuveden':d.toLocaleString('cs-CZ',{dateStyle:'short',timeStyle:'short'});
+}
+async function loadRegionalPressure(){
+ const status=$('regionalStatus'),table=$('regionalStationTable');
+ status.textContent='Načítám poslední dostupné údaje ČHMÚ…';
+ try{
+  const response=await fetch('./data/chmi-stations-latest.json?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Datový soubor ČHMÚ není dostupný (HTTP '+response.status+').');
+  const doc=await response.json(),items=doc.stations||[];
+  const rows=regionalStations.map(ref=>{
+   const st=items.find(x=>x.id===ref.id);
+   const p=st&&st.measurements&&st.measurements.P;
+   return {name:ref.name,id:ref.id,elevation:st?.elevation_m,value:p&&Number.isFinite(Number(p.value))?Number(p.value):null,time:p?.time||st?.observed_utc||null,quality:p?.quality,flag:p?.flag};
+  });
+  const available=rows.filter(x=>x.value!==null);
+  $('regionalStationCount').textContent=available.length+' / 5';
+  $('regionalDatasetTime').textContent=doc.generated_utc?regionalDate(doc.generated_utc):'—';
+  const newest=available.map(x=>x.time?new Date(x.time).getTime():0).filter(Boolean);
+  const age=newest.length?Math.max(0,Math.round((Date.now()-Math.max(...newest))/60000)):null;
+  $('regionalFreshness').textContent=age===null?'Čas měření neznámý':age+' min od nejnovějšího odečtu';
+  table.innerHTML='<table><thead><tr><th>Meteorologická stanice</th><th>Tlak</th><th>Nadmořská výška</th><th>Čas měření</th><th>Dostupnost</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+escapeHtml(x.name)+'</b></td><td>'+(x.value===null?'—':fmt(x.value)+' hPa')+'</td><td>'+(Number.isFinite(Number(x.elevation))?Math.round(Number(x.elevation))+' m':'—')+'</td><td>'+regionalDate(x.time)+'</td><td>'+(x.value===null?'<span class="muted">Tlak není v tomto odečtu dostupný</span>':'Dostupný'+(x.quality?' · kvalita '+x.quality:''))+'</td></tr>').join('')+'</tbody></table>';
+  status.textContent=available.length===5?'Všech pět stanic poskytuje tlak.':available.length+' z 5 stanic nyní poskytuje tlak; chybějící hodnoty se nedopočítávají.';
+  const local=await all();
+  const last=[...local].filter(x=>Number.isFinite(Number(x.pressure_hpa))&&x.time).sort((a,b)=>new Date(b.time)-new Date(a.time))[0];
+  $('regionalHomePressure').textContent=last?fmt(last.pressure_hpa)+' hPa':'Zatím bez záznamu';
+  $('regionalHomeTime').textContent=last?regionalDate(last.time)+' · vlastní barometr':'Z místního archivu';
+ }catch(error){
+  table.innerHTML='<p class="chart-empty">Stanice se nepodařilo načíst: '+escapeHtml(error.message||'neznámá chyba')+'. Zkus aktualizaci později.</p>';
+  status.textContent='Načtení se nezdařilo.';
+  $('regionalStationCount').textContent='—';$('regionalDatasetTime').textContent='—';$('regionalFreshness').textContent='Zdroj nedostupný';
+  const local=await all().catch(()=>[]);
+  const last=[...local].filter(x=>Number.isFinite(Number(x.pressure_hpa))&&x.time).sort((a,b)=>new Date(b.time)-new Date(a.time))[0];
+  $('regionalHomePressure').textContent=last?fmt(last.pressure_hpa)+' hPa':'Zatím bez záznamu';
+  $('regionalHomeTime').textContent=last?regionalDate(last.time)+' · vlastní barometr':'Z místního archivu';
+ }
+}
+$('regionalRefresh').addEventListener('click',loadRegionalPressure);
+
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
@@ -167,6 +228,6 @@ $('csv').onclick=async()=>{const rows=await all(),keys=['id','time','place','pre
 $('wipe').onclick=async()=>{if(!confirm('Smazat celý místní archiv měření? Před smazáním se vytvoří záloha celého archivu.'))return;try{await makeBackup('Před vymazáním archivu');await new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});await render();}catch(e){alert('Vymazání bylo zastaveno, protože se nepodařilo bezpečně vytvořit zálohu: '+e.message);}};
 $('backupExport').onclick=exportBackup;
 $('backupImport').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{await restoreFromFile(file);}catch(err){alert('Obnova se nezdařila: '+err.message);}finally{e.target.value='';}};
-openDB().then(async()=>{await render();await updateBackupStatus();}).catch(e=>$('records').textContent='Místní databázi nelze otevřít: '+e.message);
+openDB().then(async()=>{await render();await updateBackupStatus();await loadRegionalPressure();}).catch(e=>$('records').textContent='Místní databázi nelze otevřít: '+e.message);
 })();
 </script></body></html>
