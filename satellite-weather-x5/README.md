@@ -2,7 +2,11 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (0.9.1)
+## Current prototype (1.0.0)
+- Detects non-DC spectral peak candidates when the strongest non-center FFT bin is above -90 dBFS and at least 10 dB above the mean of the non-center spectrum bands.
+- Stores up to 100 candidate events with timestamp, center frequency, absolute candidate frequency, level and prominence.
+- Stores up to 120 spectrum comparison records at approximately 30-second intervals, including RMS, average and maximum spectrum levels.
+- Keeps the signal archive locally in Android SharedPreferences; provides share/export as plain text and a clear-archive action.
 - Czech-language, tablet-friendly Compose interface.
 - Detects Airspy HF+ Discovery by USB VID:PID `03EB:800C`.
 - Detects the observed RTL-SDR USB ID `0BDA:2838`; the user's hardware photo identifies the receiver as RTL-SDR Blog V4 (R828D / RTL2832U).
@@ -28,7 +32,7 @@ A successful external-driver result and TCP connection prove that the driver ope
 
 The IQ diagnostics are raw-stream measurements, not calibrated dBm or proof of a valid satellite signal. The spectrum is a coarse 64-band view derived from a 1024-point FFT, shown on a fixed -100 to 0 dBFS scale across the configured 1.024 MS/s span (±512 kHz). Five frequency labels mark the center and quarter-span positions. The strongest 64-band bucket is highlighted. This supports visual comparison between captures but is not a calibrated RF power measurement.
 
-This version does **not** yet implement IQ filtering, carrier/symbol synchronization, LRPT demodulation, error correction, or image reconstruction. Those are the next DSP/decoder stages. No physical reception has yet been verified on the user's tablet.
+This version does **not** yet implement IQ filtering, carrier/symbol synchronization, LRPT demodulation, error correction, or image reconstruction. Those are the next DSP/decoder stages. The user has demonstrated live IQ data on the tablet with RTL-SDR Blog V4. The spectral candidate logger is heuristic only and has not been validated as a signal classifier.
 
 The RTL-SDR Blog V4 requires V4-capable driver support for its R828D tuner and RF switching. See the [RTL-SDR Blog V4 guide](https://www.rtl-sdr.com/v4/).
 
@@ -38,7 +42,10 @@ The external SDR Driver app is GPL-2.0-or-later. X-5 launches its documented pub
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support and local networking permission. Connect the SDR using a suitable OTG adapter.
 
-## Development status 0.9.1
+## Development status 1.0.0
+- [x] Record non-DC spectral peak candidates with timestamp and frequency using a prominence threshold.
+- [x] Persist a rolling local archive of candidate events and spectrum comparison records.
+- [x] Share/export the local archive as text and clear it from the app.
 - [x] USB identification for Airspy HF+ Discovery and the observed RTL-SDR ID.
 - [x] Android USB handling retained for Airspy.
 - [x] External SDR Driver launch for RTL-SDR V4 using the documented `iqsrc://` intent contract.
