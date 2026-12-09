@@ -3,8 +3,8 @@ package cz.x5.satelliteweather
 /**
  * Clean-room CCSDS primitives for the Meteor-M LRPT receive chain.
  *
- * Input to this class is post-demodulator/post-Viterbi decoded bits. It does
- * not claim to demodulate RF IQ or perform Viterbi/RS/image decoding yet.
+ * Provides signal-bit helpers and CCSDS frame primitives. RF demodulation,
+ * symbol timing/carrier recovery, Reed-Solomon and image reconstruction remain separate stages.
  */
 internal object LrptCcsdsCore {
     const val CADU_BYTES = 1024
@@ -96,6 +96,71 @@ internal object LrptCcsdsCore {
         val result = FloatArray(iq.size)
         for (i in iq.indices) result[i] = iq[i].coerceIn(-1f, 1f)
         return result
+    }
+
+
+    /**
+     * Soft-decision, rate-1/2, constraint-length-7 Viterbi decoder using the
+     * conventional CCSDS polynomials 171 and 133 (octal).
+     *
+     * Input is interleaved coded-bit confidence: positive favors zero,
+     * negative favors one. Output is one decoded bit per input pair.
+     * If forceZeroTermination is true, traceback starts at state zero.
+     *
+     * This is a generic convolutional decoder primitive; the correct LRPT
+     * symbol mapping, inversion and frame mode must be established against
+     * real receiver captures before claiming protocol-level compatibility.
+     */
+    fun viterbiDecode(
+        softBits: FloatArray,
+        forceZeroTermination: Boolean = true
+    ): ByteArray {
+        require(softBits.size % 2 == 0) { "Rate-1/2 input must contain bit pairs" }
+        val steps = softBits.size / 2
+        if (steps == 0) return ByteArray(0)
+        val states = 64
+        val negInf = Float.NEGATIVE_INFINITY
+        var metrics = FloatArray(states) { negInf }
+        metrics[0] = 0f
+        val predecessors = Array(steps) { ByteArray(states) }
+        val decisions = Array(steps) { ByteArray(states) }
+        val polynomials = intArrayOf(0x79, 0x5B) // 171, 133 octal
+
+        fun parity(value: Int): Int = Integer.bitCount(value) and 1
+
+        for (t in 0 until steps) {
+            val nextMetrics = FloatArray(states) { negInf }
+            for (state in 0 until states) {
+                val base = metrics[state]
+                if (base == negInf) continue
+                for (input in 0..1) {
+                    val reg = ((state shl 1) or input) and 0x7F
+                    val next = reg and 0x3F
+                    val out0 = parity(reg and polynomials[0])
+                    val out1 = parity(reg and polynomials[1])
+                    val s0 = softBits[t * 2].coerceIn(-1f, 1f)
+                    val s1 = softBits[t * 2 + 1].coerceIn(-1f, 1f)
+                    val branch = (if (out0 == 0) s0 else -s0) +
+                        (if (out1 == 0) s1 else -s1)
+                    val candidate = base + branch
+                    if (candidate > nextMetrics[next]) {
+                        nextMetrics[next] = candidate
+                        predecessors[t][next] = state.toByte()
+                        decisions[t][next] = input.toByte()
+                    }
+                }
+            }
+            metrics = nextMetrics
+        }
+
+        var state = if (forceZeroTermination) 0 else
+            metrics.indices.maxByOrNull { metrics[it] } ?: 0
+        val decoded = ByteArray(steps)
+        for (t in steps - 1 downTo 0) {
+            decoded[t] = decisions[t][state]
+            state = predecessors[t][state].toInt() and 0xFF
+        }
+        return decoded
     }
 
     /** Hard decisions for diagnostics/tests only; not a replacement for soft Viterbi. */
