@@ -2,7 +2,10 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (1.0.0)
+## Current prototype (1.1.0)
+- Shows next 48-hour Meteor-M N2-3/N2-4 passes over Litvínov using refreshed SGP4 predictions.
+- Displays AOS, maximum elevation/time, LOS and azimuth at culmination; supports manual refresh.
+- Pass data is generated from current CelesTrak GP TLE by the scheduled GitHub Actions workflow every six hours.
 - Detects non-DC spectral peak candidates when the strongest non-center FFT bin is above -90 dBFS and at least 10 dB above the mean of the non-center spectrum bands.
 - Stores up to 100 candidate events with timestamp, center frequency, absolute candidate frequency, level and prominence.
 - Stores up to 120 spectrum comparison records at approximately 30-second intervals, including RMS, average and maximum spectrum levels.
@@ -42,7 +45,7 @@ The external SDR Driver app is GPL-2.0-or-later. X-5 launches its documented pub
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support and local networking permission. Connect the SDR using a suitable OTG adapter.
 
-## Development status 1.0.0
+## Development status 1.1.0
 - [x] Record non-DC spectral peak candidates with timestamp and frequency using a prominence threshold.
 - [x] Persist a rolling local archive of candidate events and spectrum comparison records.
 - [x] Share/export the local archive as text and clear it from the app.
