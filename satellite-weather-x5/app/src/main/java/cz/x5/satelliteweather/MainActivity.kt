@@ -78,7 +78,7 @@ private data class SpectrumRecord(val timestamp: Long, val centerFrequencyHz: Lo
 
 private data class SatellitePreset(val name: String, val frequency: String, val note: String) {
     val frequencyHz: Long
-        get() = frequency.substringBefore(" ").replace(".", "").toLong() * 1_000L
+        get() = ((frequency.substringBefore(" ").toDoubleOrNull() ?: 137.900) * 1_000_000.0).toLong()
 }
 
 class MainActivity : ComponentActivity() {
@@ -217,8 +217,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchRtlDriver(frequencyHz: Long) {
-        stopRtlTcpStream()
+    private fun launchRtlDriver(frequencyHz: Long) {        stopRtlTcpStream()
         closeUsbConnection()
         val uri = Uri.parse("iqsrc://-a $RTL_TCP_HOST -p $RTL_TCP_PORT -s $RTL_SAMPLE_RATE")
         val intent = Intent(Intent.ACTION_VIEW).setData(uri)
@@ -437,8 +436,7 @@ class MainActivity : ComponentActivity() {
         val pairs = length / 2
         if (pairs < 2) return iqMetrics.value.copy(bytesReceived = totalBytes)
         var sumI = 0.0
-        var sumQ = 0.0
-        var sumPower = 0.0
+        var sumQ = 0.0        var sumPower = 0.0
         var peak = 0.0
         var clipped = 0
         for (n in 0 until pairs) {
@@ -657,8 +655,7 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                     listOf("0", "−20", "−40", "−60", "−80", "−100").forEach {
                         Text(it, style = MaterialTheme.typography.labelSmall)
                     }
-                }
-                Canvas(Modifier.weight(1f).fillMaxHeight()) {
+                }                Canvas(Modifier.weight(1f).fillMaxHeight()) {
                     val count = metrics.spectrum.size
                     val plotHeight = size.height
                     val gap = 2.dp.toPx()
@@ -785,8 +782,13 @@ private fun SatelliteWeatherScreen(
     onRefreshPasses: () -> Unit
 ) {
     val presets = listOf(
-        SatellitePreset("Meteor-M N2-3 / N2-4", "137.900 MHz", "LRPT • digitální přenos"),
-        SatellitePreset("Meteor-M N2-3 / N2-4", "137.100 MHz", "LRPT • alternativní kanál")
+        SatellitePreset("Meteor-M N2-3 / N2-4", "137.900 MHz", "LRPT • hlavní výchozí kanál"),
+        SatellitePreset("Meteor-M N2-3 / N2-4", "137.100 MHz", "LRPT • alternativní kanál"),
+        SatellitePreset("Meteor-M N2-3 / N2-4", "137.9125 MHz", "LRPT • další hlášená varianta"),
+        SatellitePreset("ISS – Mezinárodní vesmírná stanice", "145.800 MHz", "FM hlasový downlink • pouze poslech"),
+        SatellitePreset("ISS – packet / APRS", "145.825 MHz", "FM paketový downlink • pouze poslech"),
+        SatellitePreset("ISS – SSTV", "437.550 MHz", "SSTV downlink • jen při aktivním vysílání"),
+        SatellitePreset("ISS – FM převaděč", "437.800 MHz", "FM downlink převaděče • pouze poslech")
     )
     var selected by remember { mutableStateOf(presets.first()) }
 
@@ -823,7 +825,7 @@ private fun SatelliteWeatherScreen(
                 item { IqDiagnosticsCard(iqMetrics, selected.frequencyHz) }
                 item { SignalArchiveCard(peakEvents, spectrumRecords, onClearArchive, onShareArchive) }
                 item { SatellitePassCard(satellitePasses, passStatus, onRefreshPasses) }
-                item { Text("DRUŽICE METEOR-M", style = MaterialTheme.typography.titleLarge) }
+                item { Text("VÝBĚR DRUŽICOVÝCH SIGNÁLŮ", style = MaterialTheme.typography.titleLarge) }
                 items(presets) { preset ->
                     Card(
                         onClick = { selected = preset },
@@ -854,7 +856,11 @@ private fun SatelliteWeatherScreen(
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 1.0.0 • archiv a analýza signálů", style = MaterialTheme.typography.labelSmall) }
+                item {
+                    Text("NOAA-15/18/19 APT jsou vyřazené; nejsou nabízené jako aktivní zdroj snímků.", style = MaterialTheme.typography.bodySmall)
+                    Text("Předvolba pouze nastaví frekvenci přijímače. Neověřuje aktivitu družice ani nedekóduje hlas, paket, SSTV či LRPT.", style = MaterialTheme.typography.bodySmall)
+                    Text("X-5 • Vývojová verze 1.2.0 • rozšířený výběr signálů", style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
     }

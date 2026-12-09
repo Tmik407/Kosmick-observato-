@@ -2,7 +2,7 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (1.1.0)
+## Current prototype (1.2.0)
 - Shows next 48-hour Meteor-M N2-3/N2-4 passes over Litvínov using refreshed SGP4 predictions.
 - Displays AOS, maximum elevation/time, LOS and azimuth at culmination; supports manual refresh.
 - Pass data is generated from current CelesTrak GP TLE by the scheduled GitHub Actions workflow every six hours.
@@ -17,7 +17,10 @@ Android application prototype for reception of weather images from polar-orbitin
 - Launches the driver's documented `iqsrc://` activity contract and requests a local rtl_tcp stream on `127.0.0.1:1234`.
 - Reads the rtl_tcp 12-byte device header, sends standard sample-rate and frequency commands, and counts received interleaved unsigned 8-bit IQ bytes.
 - Calculates live IQ diagnostics: RMS and peak levels in relative dBFS, DC offset, clipping percentage, strongest FFT bin offset and a 64-band relative spectrum from a 1024-point complex FFT.
-- Offers Meteor-M LRPT frequency presets (137.900 and 137.100 MHz).
+- Offers selectable receive-only presets for Meteor-M LRPT (137.900, 137.100 and 137.9125 MHz) and ISS downlinks (145.800 MHz voice, 145.825 MHz packet/APRS, 437.550 MHz occasional SSTV, 437.800 MHz FM repeater).
+- Labels NOAA-15/18/19 APT as retired; they are not offered as active weather-image sources.
+- Parses decimal MHz frequencies accurately, including 4-decimal presets such as 137.9125 MHz.
+- Presets only tune the receiver; they do not prove a satellite is transmitting or decode LRPT, voice, packet or SSTV.
 - Keeps the Airspy USB identification path separate.
 
 ## RTL-SDR Blog V4 Android path
@@ -27,8 +30,9 @@ When the user taps **SPUSTIT RTL-SDR BLOG V4 OVLADAČ**, X-5 asks the external d
 
 The driver must be closed by X-5 before opening the same USB device directly. Therefore the RTL-SDR scan path does not hold a competing Android USB connection; the external driver owns the V4 USB device.
 
-## Current satellite target
-The first target is Meteor-M LRPT. The preset frequencies are starting points and must be checked against the satellite's active transmission and current reception information.
+## Satellite receive presets (1.2.0)
+The menu includes Meteor-M LRPT and receive-only ISS downlink frequencies. Frequencies are starting points; actual activity and mode must be checked against current satellite status. NOAA-15/18/19 APT services are retired and are not listed as active.
+The ISS downlink presets are receive-only. Do not transmit on them. X-5 currently provides tuning and IQ diagnostics only; demodulation/decoding for these modes is not implemented.
 
 ## Important limits
 A successful external-driver result and TCP connection prove that the driver opened the device and the local IQ transport connected. A growing byte count confirms data is arriving over TCP, but does not by itself prove a valid antenna signal, correct tuning, usable IQ samples, successful demodulation, or decoded satellite images.
