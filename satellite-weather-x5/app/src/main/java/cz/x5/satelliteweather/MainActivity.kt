@@ -25,16 +25,20 @@ import androidx.compose.ui.unit.dp
 private const val USB_PERMISSION_ACTION = "cz.x5.satelliteweather.USB_PERMISSION"
 private const val AIRSPY_HF_VENDOR_ID = 0x03EB
 private const val AIRSPY_HF_PRODUCT_ID = 0x800C
+private const val REALTEK_VENDOR_ID = 0x0BDA
+private const val RTL2838_PRODUCT_ID = 0x2838
+
+private enum class SdrType(val displayName: String) {
+    AIRSPY("Airspy HF+ Discovery"),
+    RTL_SDR("RTL-SDR (Realtek RTL2838U)")
+}
 
 private data class SatellitePreset(val name: String, val frequency: String, val note: String)
 
 class MainActivity : ComponentActivity() {
-    private val usbStatus = mutableStateOf("Připoj Airspy HF+ Discovery přes USB OTG.")
+    private val usbStatus = mutableStateOf("Připoj SDR přijímač přes USB OTG.")
     private val usbManager by lazy { getSystemService(USB_SERVICE) as UsbManager }
-
-    // Keep the Android USB descriptor alive for a future native airspyhf_open_fd() call.
-    // The connection must be closed only after the native stream has stopped.
-    private var airspyConnection: UsbDeviceConnection? = null
+    private var usbConnection: UsbDeviceConnection? = null
     private var connectedDeviceName: String? = null
 
     private val usbReceiver = object : BroadcastReceiver() {
@@ -46,16 +50,16 @@ class MainActivity : ComponentActivity() {
                     if (device == null) {
                         usbStatus.value = "USB zařízení se odpojilo."
                     } else if (granted) {
-                        openAuthorizedAirspy(device)
+                        openAuthorizedSdr(device)
                     } else {
                         usbStatus.value = "Přístup k USB nebyl povolen."
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val device = intent.usbDeviceExtra()
-                    if (device != null && device.vendorId == AIRSPY_HF_VENDOR_ID && device.productId == AIRSPY_HF_PRODUCT_ID) {
+                    if (device != null && device.deviceName == connectedDeviceName) {
                         closeUsbConnection()
-                        usbStatus.value = "Airspy byl odpojen. Připoj přijímač znovu."
+                        usbStatus.value = "SDR přijímač byl odpojen. Připoj jej znovu."
                     }
                 }
             }
@@ -83,9 +87,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         runCatching { unregisterReceiver(usbReceiver) }
-        // No native streaming exists yet, so it is safe to close the descriptor here.
         closeUsbConnection()
         super.onStop()
+    }
+
+    private fun sdrType(device: UsbDevice): SdrType? = when {
+        device.vendorId == AIRSPY_HF_VENDOR_ID && device.productId == AIRSPY_HF_PRODUCT_ID -> SdrType.AIRSPY
+        device.vendorId == REALTEK_VENDOR_ID && device.productId == RTL2838_PRODUCT_ID -> SdrType.RTL_SDR
+        else -> null
     }
 
     private fun scanAndRequestUsb() {
@@ -95,29 +104,32 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        val airspy = devices.firstOrNull {
-            it.vendorId == AIRSPY_HF_VENDOR_ID && it.productId == AIRSPY_HF_PRODUCT_ID
-        }
-
-        if (airspy == null) {
-            val listing = devices.joinToString { "VID ${it.vendorId.toString(16)} / PID ${it.productId.toString(16)}" }
-            usbStatus.value = "USB zařízení nalezena, ale Airspy HF+ Discovery nebyl rozpoznán: $listing"
+        val supported = devices.firstOrNull { sdrType(it) != null }
+        if (supported == null) {
+            val listing = devices.joinToString { "VID ${it.vendorId.toString(16).uppercase()} / PID ${it.productId.toString(16).uppercase()}" }
+            usbStatus.value = "USB zařízení nalezena, ale podporovaný SDR přijímač nebyl rozpoznán: $listing"
             return
         }
 
-        if (usbManager.hasPermission(airspy)) {
-            openAuthorizedAirspy(airspy)
+        val type = sdrType(supported)!!
+        if (usbManager.hasPermission(supported)) {
+            openAuthorizedSdr(supported)
         } else {
             val permissionIntent = PendingIntent.getBroadcast(
                 this, 0, Intent(USB_PERMISSION_ACTION).setPackage(packageName),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            usbStatus.value = "Airspy HF+ Discovery nalezen. Čekám na povolení přístupu k USB."
-            usbManager.requestPermission(airspy, permissionIntent)
+            usbStatus.value = "${type.displayName} nalezen. Čekám na povolení přístupu k USB."
+            usbManager.requestPermission(supported, permissionIntent)
         }
     }
 
-    private fun openAuthorizedAirspy(device: UsbDevice) {
+    private fun openAuthorizedSdr(device: UsbDevice) {
+        val type = sdrType(device)
+        if (type == null) {
+            usbStatus.value = "Tento USB přijímač zatím není podporován."
+            return
+        }
         closeUsbConnection()
         val connection = usbManager.openDevice(device)
         if (connection == null) {
@@ -125,26 +137,19 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        airspyConnection = connection
+        usbConnection = connection
         connectedDeviceName = device.deviceName
-        val nativeResult = if (NativeAirspyBridge.isLoaded) {
-            NativeAirspyBridge.nativeOpenFromFd(connection.fileDescriptor)
-        } else {
-            Int.MIN_VALUE
-        }
-        usbStatus.value = when {
-            nativeResult == 0 -> "USB a nativní ovladač otevřeny: ${device.deviceName}. Před živým příjmem je ještě nutné ověřit IQ stream."
-            nativeResult == NativeAirspyBridge.BACKEND_NOT_BUNDLED ->
-                "USB spojení otevřeno: ${device.deviceName}. JNI most funguje, ale skutečný Airspy ovladač není přibalen."
-            nativeResult == Int.MIN_VALUE ->
-                "USB spojení otevřeno: ${device.deviceName}. Nativní knihovna se nenačetla."
-            else -> "USB spojení otevřeno, ale nativní ovladač vrátil chybu $nativeResult."
+        usbStatus.value = when (type) {
+            SdrType.AIRSPY ->
+                "USB spojení otevřeno: Airspy HF+ Discovery. Nativní Airspy ovladač zatím není přibalen; živý příjem není aktivní."
+            SdrType.RTL_SDR ->
+                "RTL-SDR rozpoznán a USB spojení otevřeno (VID 0BDA / PID 2838). Nativní RTL-SDR ovladač zatím není přibalen; živý příjem není aktivní."
         }
     }
 
     private fun closeUsbConnection() {
-        runCatching { airspyConnection?.close() }
-        airspyConnection = null
+        runCatching { usbConnection?.close() }
+        usbConnection = null
         connectedDeviceName = null
     }
 
@@ -186,7 +191,7 @@ private fun SatelliteWeatherScreen(usbStatus: String, onScanUsb: () -> Unit) {
                             Button(onClick = onScanUsb, modifier = Modifier.fillMaxWidth()) {
                                 Text("VYHLEDAT A PŘIPOJIT SDR")
                             }
-                            Text("Podporované zařízení v této etapě: Airspy HF+ Discovery přes USB OTG.", style = MaterialTheme.typography.bodySmall)
+                            Text("Podporovaná identifikace USB: Airspy HF+ Discovery a RTL-SDR Realtek RTL2838U.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -217,13 +222,13 @@ private fun SatelliteWeatherScreen(usbStatus: String, onScanUsb: () -> Unit) {
                                 Text("PŘÍJEM IQ BUDE ZAPNUT PO DOPLNĚNÍ NATIVNÍHO OVLADAČE")
                             }
                             Text(
-                                "USB spojení a descriptor lze připravit. Skutečný IQ stream, demodulace LRPT a tvorba snímků zatím nejsou aktivní.",
+                                "USB identifikace a spojení jsou připravené pro oba typy přijímačů. Skutečný IQ stream, demodulace LRPT a tvorba snímků zatím nejsou aktivní.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.4.0 • JNI bridge", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 0.5.0 • Airspy + RTL-SDR USB", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
