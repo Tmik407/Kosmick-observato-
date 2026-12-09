@@ -53,7 +53,12 @@ private data class IqMetrics(
     val clippingPercent: Double = 0.0,
     val peakOffsetHz: Double = 0.0,
     val peakBand: Int = 32,
-    val spectrum: List<Float> = List(64) { -80f },
+    val dcBinDbfs: Double = -120.0,
+    val dcSpikeDetected: Boolean = false,
+    val averageSpectrumDbfs: Double = -120.0,
+    val maximumSpectrumDbfs: Double = -120.0,
+    val spectrum: List<Float> = List(64) { -100f },
+    val rmsHistory: List<Float> = emptyList(),
     val updatedAt: Long = 0L
 )
 
@@ -200,10 +205,12 @@ class MainActivity : ComponentActivity() {
     @Volatile private var pendingRtlFrequencyHz: Long = 137_900_000L
 
     @Volatile private var rtlSupportedTcpCommands: Set<Int>? = null
+    private val rmsHistory = java.util.ArrayDeque<Float>()
 
     private fun startRtlTcpStream() {
         stopRtlTcpStream()
         iqMetrics.value = IqMetrics()
+        synchronized(rmsHistory) { rmsHistory.clear() }
         rtlStreaming.set(true)
         usbStatus.value = "Ovladač potvrdil otevření přijímače. Připojuji IQ stream přes místní TCP…"
         Thread {
@@ -245,9 +252,15 @@ class MainActivity : ComponentActivity() {
                     val metrics = calculateIqMetrics(buffer, count, totalBytes)
                     val now = System.currentTimeMillis()
                     if (now - lastReport >= 1_000) {
+                        val history = synchronized(rmsHistory) {
+                            rmsHistory.addLast(metrics.rmsDbfs.toFloat())
+                            while (rmsHistory.size > 60) rmsHistory.removeFirst()
+                            rmsHistory.toList()
+                        }
+                        val displayedMetrics = metrics.copy(rmsHistory = history)
                         runOnUiThread {
                             if (rtlStreaming.get()) {
-                                iqMetrics.value = metrics
+                                iqMetrics.value = displayedMetrics
                                 usbStatus.value = "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
                             }
                         }
@@ -299,43 +312,55 @@ class MainActivity : ComponentActivity() {
         }
         fft(real, imag)
         val magnitudes = DoubleArray(nFft)
-        var maxMagnitude = 1e-12
-        var maxBin = 0
-        for (k in 0 until nFft) {
-            val shifted = (k + nFft / 2) % nFft
-            val magnitude = kotlin.math.sqrt(real[shifted] * real[shifted] + imag[shifted] * imag[shifted])
-            magnitudes[k] = magnitude
-            if (magnitude > maxMagnitude) { maxMagnitude = magnitude; maxBin = k }
-        }
         val windowSum = (0 until usable).sumOf { n ->
             0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * n / (usable - 1).coerceAtLeast(1))
         }.coerceAtLeast(1.0)
         val fullScaleComplexPeak = 127.5 * kotlin.math.sqrt(2.0)
+        for (k in 0 until nFft) {
+            val shifted = (k + nFft / 2) % nFft
+            magnitudes[k] = kotlin.math.sqrt(real[shifted] * real[shifted] + imag[shifted] * imag[shifted])
+        }
+        fun toDbfs(magnitude: Double): Double =
+            20.0 * kotlin.math.log10((magnitude / (windowSum * fullScaleComplexPeak)).coerceAtLeast(1e-6))
+
+        val centerBin = nFft / 2
+        val dcBinDbfs = toDbfs(magnitudes[centerBin])
+        var rfPeakMagnitude = 1e-12
+        var rfPeakBin = centerBin
+        for (bin in 0 until nFft) {
+            // Exclude the central 5 bins from RF-peak search so a DC spur is not reported as a signal.
+            if (kotlin.math.abs(bin - centerBin) <= 2) continue
+            if (magnitudes[bin] > rfPeakMagnitude) {
+                rfPeakMagnitude = magnitudes[bin]
+                rfPeakBin = bin
+            }
+        }
         val bars = List(64) { bar ->
             val start = bar * nFft / 64
             val end = (bar + 1) * nFft / 64
             var bucketDb = -120.0
-            for (k in start until end) {
-                val binDb = 20.0 * kotlin.math.log10(
-                    (magnitudes[k] / (windowSum * fullScaleComplexPeak)).coerceAtLeast(1e-6)
-                )
-                bucketDb = maxOf(bucketDb, binDb)
-            }
+            for (bin in start until end) bucketDb = maxOf(bucketDb, toDbfs(magnitudes[bin]))
             bucketDb.toFloat().coerceIn(-100f, 0f)
         }
-        val peakBand = ((maxBin * 64) / nFft).coerceIn(0, 63)
-        val rmsDb = 20.0 * kotlin.math.log10(rms.coerceAtLeast(1e-6))
-        val peakDb = 20.0 * kotlin.math.log10(peakNorm.coerceAtLeast(1e-6))
         val meanI = sumI / pairs
         val meanQ = sumQ / pairs
+        val rmsDb = 20.0 * kotlin.math.log10(rms.coerceAtLeast(1e-6))
+        val peakDb = 20.0 * kotlin.math.log10(peakNorm.coerceAtLeast(1e-6))
+        val averageSpectrumDbfs = bars.average()
+        val maximumSpectrumDbfs = bars.maxOrNull()?.toDouble() ?: -100.0
+        val dcSpikeDetected = dcBinDbfs > maximumSpectrumDbfs + 6.0
         return IqMetrics(
             bytesReceived = totalBytes,
             rmsDbfs = rmsDb,
             peakDbfs = peakDb,
             dcOffset = kotlin.math.sqrt(meanI * meanI + meanQ * meanQ) / 127.5,
             clippingPercent = clipped * 100.0 / pairs,
-            peakOffsetHz = (maxBin - nFft / 2) * RTL_SAMPLE_RATE.toDouble() / nFft,
-            peakBand = peakBand,
+            peakOffsetHz = (rfPeakBin - centerBin) * RTL_SAMPLE_RATE.toDouble() / nFft,
+            peakBand = ((rfPeakBin * 64) / nFft).coerceIn(0, 63),
+            dcBinDbfs = dcBinDbfs,
+            dcSpikeDetected = dcSpikeDetected,
+            averageSpectrumDbfs = averageSpectrumDbfs,
+            maximumSpectrumDbfs = maximumSpectrumDbfs,
             spectrum = bars,
             updatedAt = System.currentTimeMillis()
         )
@@ -450,45 +475,45 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                 Text("DC offset: " + String.format(java.util.Locale.US, "%.3f", metrics.dcOffset))
                 Text("Ořezání: " + String.format(java.util.Locale.US, "%.2f", metrics.clippingPercent) + " %")
             }
-            Text("Nejsilnější složka: " + (if (metrics.peakOffsetHz >= 0) "+" else "") + metrics.peakOffsetHz.toLong() + " Hz od středu")
+            Text("DC středové pásmo: " + String.format(java.util.Locale.US, "%.1f", metrics.dcBinDbfs) + " dBFS" +
+                if (metrics.dcSpikeDetected) " • výrazná středová složka" else " • bez výrazné středové špičky",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Průměr spektra: " + String.format(java.util.Locale.US, "%.1f", metrics.averageSpectrumDbfs) +
+                " dBFS • maximum: " + String.format(java.util.Locale.US, "%.1f", metrics.maximumSpectrumDbfs) + " dBFS",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Nejsilnější složka mimo střed: " + (if (metrics.peakOffsetHz >= 0) "+" else "") +
+                metrics.peakOffsetHz.toLong() + " Hz od středu", style = MaterialTheme.typography.bodySmall)
             Text("SPEKTRUM • pevná stupnice −100 až 0 dBFS", style = MaterialTheme.typography.labelMedium)
-            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                val count = metrics.spectrum.size
-                val left = 34.dp.toPx()
-                val right = 4.dp.toPx()
-                val top = 4.dp.toPx()
-                val bottom = 4.dp.toPx()
-                val plotWidth = size.width - left - right
-                val plotHeight = size.height - top - bottom
-                val dbTicks = listOf(0f, -20f, -40f, -60f, -80f, -100f)
-                dbTicks.forEach { db ->
-                    val y = top + ((0f - db) / 100f) * plotHeight
-                    drawLine(Color.Gray.copy(alpha = 0.45f), Offset(left, y), Offset(size.width - right, y), 1.dp.toPx())
+            Row(Modifier.fillMaxWidth().height(154.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier.width(36.dp).fillMaxHeight(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    listOf("0", "−20", "−40", "−60", "−80", "−100").forEach {
+                        Text(it, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-                val gap = 2.dp.toPx()
-                val barWidth = (plotWidth - gap * (count - 1)) / count
-                metrics.spectrum.forEachIndexed { index, db ->
-                    val normalized = ((db + 100f) / 100f).coerceIn(0f, 1f)
-                    val barHeight = normalized * plotHeight
-                    val color = if (index == metrics.peakBand) Color(0xFFE07A32) else Color(0xFF6550A4)
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(left + index * (barWidth + gap), top + plotHeight - barHeight),
-                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
-                    )
+                Canvas(Modifier.weight(1f).fillMaxHeight()) {
+                    val count = metrics.spectrum.size
+                    val plotHeight = size.height
+                    val gap = 2.dp.toPx()
+                    val barWidth = (size.width - gap * (count - 1)) / count
+                    listOf(0f, -20f, -40f, -60f, -80f, -100f).forEach { db ->
+                        val y = ((0f - db) / 100f) * plotHeight
+                        drawLine(Color.Gray.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    }
+                    metrics.spectrum.forEachIndexed { index, db ->
+                        val normalized = ((db + 100f) / 100f).coerceIn(0f, 1f)
+                        val barHeight = normalized * plotHeight
+                        val color = if (index == metrics.peakBand) Color(0xFFE07A32) else Color(0xFF6550A4)
+                        drawRect(
+                            color = color,
+                            topLeft = Offset(index * (barWidth + gap), plotHeight - barHeight),
+                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                        )
+                    }
                 }
-                dbTicks.forEach { db ->
-                    val y = top + ((0f - db) / 100f) * plotHeight
-                    drawLine(Color.DarkGray.copy(alpha = 0.65f), Offset(0f, y), Offset(28.dp.toPx(), y), 1.dp.toPx())
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("0 dB", style = MaterialTheme.typography.labelSmall)
-                Text("−20", style = MaterialTheme.typography.labelSmall)
-                Text("−40", style = MaterialTheme.typography.labelSmall)
-                Text("−60", style = MaterialTheme.typography.labelSmall)
-                Text("−80", style = MaterialTheme.typography.labelSmall)
-                Text("−100", style = MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(frequencyLabels[0], style = MaterialTheme.typography.labelSmall)
@@ -497,9 +522,28 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                 Text(frequencyLabels[3], style = MaterialTheme.typography.labelSmall)
                 Text(frequencyLabels[4], style = MaterialTheme.typography.labelSmall)
             }
-            Text("Osa X: MHz • rozsah ±512 kHz • oranžově označená nejsilnější spektrální oblast", style = MaterialTheme.typography.bodySmall)
-            Text(if (metrics.updatedAt == 0L) "Čekám na IQ data…" else "Živá diagnostika • 64 pásem • FFT 1024 bodů", style = MaterialTheme.typography.bodySmall)
-            Text("dBFS je digitální relativní úroveň; nejde o kalibrované dBm. Pevná stupnice umožňuje porovnávat průběhy mezi měřeními.", style = MaterialTheme.typography.bodySmall)
+            Text("OSA X: MHz • rozsah ±512 kHz • oranžově nejsilnější oblast mimo střed", style = MaterialTheme.typography.bodySmall)
+            Text("HISTORIE RMS • posledních až 60 sekund", style = MaterialTheme.typography.labelMedium)
+            Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+                val history = metrics.rmsHistory
+                if (history.size >= 2) {
+                    val minDb = -100f
+                    val maxDb = 0f
+                    val points = history.mapIndexed { index, value ->
+                        Offset(
+                            x = index.toFloat() / (history.size - 1) * size.width,
+                            y = size.height - ((value.coerceIn(minDb, maxDb) - minDb) / (maxDb - minDb)) * size.height
+                        )
+                    }
+                    for (i in 0 until points.lastIndex) {
+                        drawLine(Color(0xFF6550A4), points[i], points[i + 1], 2.dp.toPx())
+                    }
+                }
+            }
+            Text(if (metrics.rmsHistory.isEmpty()) "Čekám na průběh měření…" else "Průběh RMS v čase • rozsah −100 až 0 dBFS",
+                style = MaterialTheme.typography.bodySmall)
+            Text("dBFS je digitální relativní úroveň, nikoli kalibrované dBm. Středová špička je vyhodnocena odděleně a sama o sobě není důkazem družicového signálu.",
+                style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -580,7 +624,7 @@ private fun SatelliteWeatherScreen(
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.7.0 • RTL-SDR V4 IQ diagnostika", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 0.9.0 • pokročilá IQ diagnostika", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
