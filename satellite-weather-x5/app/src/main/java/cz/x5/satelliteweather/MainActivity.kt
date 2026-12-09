@@ -55,6 +55,8 @@ private data class IqMetrics(
     val peakBand: Int = 32,
     val dcBinDbfs: Double = -120.0,
     val dcSpikeDetected: Boolean = false,
+    val dcToBackgroundDb: Double = 0.0,
+    val averageNonDcSpectrumDbfs: Double = -120.0,
     val averageSpectrumDbfs: Double = -120.0,
     val maximumSpectrumDbfs: Double = -120.0,
     val spectrum: List<Float> = List(64) { -100f },
@@ -347,8 +349,12 @@ class MainActivity : ComponentActivity() {
         val rmsDb = 20.0 * kotlin.math.log10(rms.coerceAtLeast(1e-6))
         val peakDb = 20.0 * kotlin.math.log10(peakNorm.coerceAtLeast(1e-6))
         val averageSpectrumDbfs = bars.average()
+        val nonDcBands = bars.filterIndexed { index, _ -> index != 32 }
+        val averageNonDcSpectrumDbfs = nonDcBands.average()
+        val dcToBackgroundDb = dcBinDbfs - averageNonDcSpectrumDbfs
         val maximumSpectrumDbfs = bars.maxOrNull()?.toDouble() ?: -100.0
-        val dcSpikeDetected = dcBinDbfs > maximumSpectrumDbfs + 6.0
+        // Flag a center-bin component only when it exceeds the mean of the other 63 bands by >10 dB.
+        val dcSpikeDetected = dcToBackgroundDb > 10.0
         return IqMetrics(
             bytesReceived = totalBytes,
             rmsDbfs = rmsDb,
@@ -359,6 +365,8 @@ class MainActivity : ComponentActivity() {
             peakBand = ((rfPeakBin * 64) / nFft).coerceIn(0, 63),
             dcBinDbfs = dcBinDbfs,
             dcSpikeDetected = dcSpikeDetected,
+            dcToBackgroundDb = dcToBackgroundDb,
+            averageNonDcSpectrumDbfs = averageNonDcSpectrumDbfs,
             averageSpectrumDbfs = averageSpectrumDbfs,
             maximumSpectrumDbfs = maximumSpectrumDbfs,
             spectrum = bars,
@@ -475,8 +483,13 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                 Text("DC offset: " + String.format(java.util.Locale.US, "%.3f", metrics.dcOffset))
                 Text("Ořezání: " + String.format(java.util.Locale.US, "%.2f", metrics.clippingPercent) + " %")
             }
-            Text("DC středové pásmo: " + String.format(java.util.Locale.US, "%.1f", metrics.dcBinDbfs) + " dBFS" +
-                if (metrics.dcSpikeDetected) " • výrazná středová složka" else " • bez výrazné středové špičky",
+            Text("DC středový bin: " + String.format(java.util.Locale.US, "%.1f", metrics.dcBinDbfs) + " dBFS" +
+                " • pozadí ostatních pásem: " + String.format(java.util.Locale.US, "%.1f", metrics.averageNonDcSpectrumDbfs) + " dBFS",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Převýšení DC nad pozadím: " +
+                String.format(java.util.Locale.US, "%+.1f", metrics.dcToBackgroundDb) + " dB • " +
+                if (metrics.dcSpikeDetected) "UPOZORNĚNÍ: výrazná středová složka" else "bez výrazné středové složky",
+                color = if (metrics.dcSpikeDetected) Color(0xFFB45309) else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Text("Průměr spektra: " + String.format(java.util.Locale.US, "%.1f", metrics.averageSpectrumDbfs) +
                 " dBFS • maximum: " + String.format(java.util.Locale.US, "%.1f", metrics.maximumSpectrumDbfs) + " dBFS",
@@ -542,7 +555,7 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
             }
             Text(if (metrics.rmsHistory.isEmpty()) "Čekám na průběh měření…" else "Průběh RMS v čase • rozsah −100 až 0 dBFS",
                 style = MaterialTheme.typography.bodySmall)
-            Text("dBFS je digitální relativní úroveň, nikoli kalibrované dBm. Středová špička je vyhodnocena odděleně a sama o sobě není důkazem družicového signálu.",
+            Text("dBFS je digitální relativní úroveň, nikoli kalibrované dBm. Středový bin se porovnává s průměrem ostatních 63 pásem; upozornění se aktivuje při převýšení nad 10 dB. Nejde o identifikaci družicového signálu.",
                 style = MaterialTheme.typography.bodySmall)
         }
     }
