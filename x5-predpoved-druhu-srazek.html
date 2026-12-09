@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef5fb">
+<title>X-5 · Předpověď druhu srážek</title>
+<style>
+:root{--ink:#20384d;--muted:#617484;--blue:#087eaf;--line:#d6e2e9;--panel:#fff;--soft:#f2f7fa}
+*{box-sizing:border-box}body{margin:0;background:#eef5fb;color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:18px}.tag{display:inline-block;border:1px solid #bfd2df;border-radius:22px;padding:5px 12px;color:#32637d;font-size:13px}
+h1{font-size:clamp(26px,4vw,36px);margin:12px 0}h2{font-size:21px;margin:0 0 8px}.lead,.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:15px 0;box-shadow:0 3px 12px #20384d0a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-weight:650;margin-bottom:5px}
+input,select{width:100%;border:1px solid #b9cbd6;border-radius:9px;padding:11px;font:inherit;background:#fff;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 14px;border:1px solid #b5cbd8;border-radius:9px;background:#e8f3f9;color:#174b6a;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.primary{background:#087eaf;color:white;border-color:#087eaf}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:var(--soft);border:1px solid #e0e9ee;border-radius:12px;padding:12px}.metric span{display:block;color:var(--muted);font-size:13px}.metric strong{display:block;font-size:20px;color:var(--blue)}
+.result{padding:16px;border-radius:12px;background:#eef7fb;border-left:5px solid #42a5c8}.result strong{font-size:23px;display:block}
+.warn{background:#fff8e9;border-left:4px solid #d59a35;padding:12px;border-radius:8px}.ok{color:#176b4a}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
+@media(max-width:600px){main{padding:12px}.grid,.metrics{grid-template-columns:1fr}.card{padding:14px}}
+</style></head>
+<body><main>
+<span class="tag">KOSMICKÁ OBSERVATOŘ X-5 · EXPERIMENTÁLNÍ MODUL</span>
+<h1>🌨️ X-5 Předpověď druhu srážek</h1>
+<p class="lead">Experimentální vyhodnocení vývoje tlaku a teploty pro domácí stanoviště. Modul odděluje naměřené údaje od orientačního odhadu.</p>
+<div class="card">
+<h2>Aktuální meteorologické podmínky</h2>
+<p class="muted">Zadej aktuální tlak z barometru a teplotu VENKOVNÍHO VZDUCHU. Nepoužívej povrchovou teplotu FLIR.</p>
+<div class="grid">
+<div class="field"><label for="pressure">Atmosférický tlak (hPa)</label><input id="pressure" type="number" step="0.1" placeholder="např. 1001.2"></div>
+<div class="field"><label for="airTemp">Venkovní teplota vzduchu (°C)</label><input id="airTemp" type="number" step="0.1" placeholder="např. 0.5"></div>
+<div class="field"><label for="humidity">Relativní vlhkost (%) – volitelné</label><input id="humidity" type="number" min="0" max="100" step="1" placeholder="např. 85"></div>
+<div class="field"><label for="precip">Srážky nyní pozoruješ?</label><select id="precip"><option value="unknown">Nevím / zatím neověřeno</option><option value="yes">Ano</option><option value="no">Ne</option></select></div>
+<div class="field"><label for="site">Stanoviště</label><input id="site" value="Domácí stanoviště X-5"></div>
+<div class="field"><label for="when">Čas odečtu</label><input id="when" type="datetime-local"></div>
+</div>
+<div class="row"><button class="btn primary" id="evaluate">Vyhodnotit podmínky</button><button class="btn" id="save">Uložit odečet</button><button class="btn" id="refresh">Načíst trend z místního archivu</button></div>
+<p id="status" class="muted" role="status">Čekám na údaje.</p>
+</div>
+<div class="card">
+<h2>Výsledek vyhodnocení</h2>
+<div class="metrics">
+<div class="metric"><span>Aktuální tlak</span><strong id="mPressure">—</strong></div>
+<div class="metric"><span>Změna tlaku za 3 h</span><strong id="mTrend">—</strong></div>
+<div class="metric"><span>Venkovní teplota</span><strong id="mTemp">—</strong></div>
+</div>
+<div class="result" style="margin-top:14px"><span class="muted">Orientační vyhodnocení fáze srážek</span><strong id="phase">Zadej aktuální údaje</strong><span id="explain">Výsledek se zobrazí po vyhodnocení.</span></div>
+<p class="warn" style="margin-top:14px"><b>Omezení:</b> Pokles tlaku sám o sobě nepotvrzuje srážky. Teplota u země sama neurčuje, zda sníh během pádu neroztaje. Pro spolehlivější rozlišení mokrého sněhu a deště je potřeba znát teplotu a vlhkost i ve výšce, případně použít radar a předpovědní model. Tento panel není výstražný ani oficiální předpovědní systém.</p>
+</div>
+<div class="card">
+<h2>📉 Trend tlaku z místního archivu X-5</h2>
+<p class="muted">Čte pouze uložené hodnoty tlaku ze stejného IndexedDB archivu jako stránka Pozemní měření. FLIR teploty nepoužívá.</p>
+<div class="metrics">
+<div class="metric"><span>Za 1 hodinu</span><strong id="t1">—</strong></div>
+<div class="metric"><span>Za 3 hodiny</span><strong id="t3">—</strong></div>
+<div class="metric"><span>Za 6 hodin</span><strong id="t6">—</strong></div>
+</div>
+<p id="archiveStatus" class="muted">Archiv zatím nebyl načten.</p><div id="archiveRows"></div>
+</div>
+<div class="card"><h2>Jak modul vyhodnocuje srážky</h2>
+<ul>
+<li>Při pozorovaných srážkách a teplotě pod 0 °C označí podmínky jako příznivé pro sněžení; přesný typ závisí na profilu atmosféry.</li>
+<li>V okolí 0 °C upozorní na možnost mokrého sněhu nebo smíšených srážek.</li>
+<li>Při teplotě nad +2 °C označí déšť jako pravděpodobnější, pokud srážky skutečně probíhají.</li>
+<li>Při klesajícím tlaku přidá upozornění na vývoj tlakové situace, ale nebude z něj samotného odvozovat, že začne pršet nebo sněžit.</li>
+</ul>
+<p class="muted">Odečty uložené tímto panelem zůstávají v tomto prohlížeči. Neodesílají se do centrálního archivu.</p></div>
+<div class="row"><a class="btn" href="./x5-pozemni-mereni.html">← Zpět na X-5 Pozemní měření</a></div>
+<footer class="muted" style="text-align:center;padding:18px">© 2026 Kosmická observatoř X-5 · Experimentální modul</footer>
+</main>
+<script>
+(()=>{const $=id=>document.getElementById(id),DB='x5-ground-observations',STORE='records';let readings=[];
+const fmt=n=>(n>0?'+':'')+Number(n).toFixed(1);
+function dateValue(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('when').value=d.toISOString().slice(0,16)}
+function pressureTrend(hours,now){const target=now-hours*3600000;let best=null;for(const r of readings){if(!r.time||!Number.isFinite(Number(r.pressure_hpa)))continue;if(($('site').value||'')!==(r.place||''))continue;const t=new Date(r.time).getTime(),delta=Math.abs(t-target);if(t<now&&delta<=Math.max(90*60000,hours*3600000*.45)&&(!best||delta<best.delta))best={delta,pressure:Number(r.pressure_hpa),time:t};}return best}
+function trends(){const now=new Date($('when').value||Date.now()).getTime(),p=Number($('pressure').value);if(!Number.isFinite(p)){['t1','t3','t6'].forEach(id=>$(id).textContent='—');$('mTrend').textContent='—';return {}}
+const out={};[1,3,6].forEach(h=>{const old=pressureTrend(h,now);out[h]=old? p-old.pressure:null;$('t'+h).textContent=old?fmt(out[h])+' hPa':'Nedostatek dat';});
+$('mTrend').textContent=out[3]===null?'Nedostatek dat':fmt(out[3])+' hPa';return out}
+function evaluate(){const p=Number($('pressure').value),t=Number($('airTemp').value),humidity=$('humidity').value===''?null:Number($('humidity').value),precip=$('precip').value;
+if(!Number.isFinite(p)||$('pressure').value===''||!Number.isFinite(t)||$('airTemp').value===''){ $('phase').textContent='Chybí údaje';$('explain').textContent='Vyplň tlak a venkovní teplotu vzduchu.';return;}
+const tr=trends();$('mPressure').textContent=p.toFixed(1)+' hPa';$('mTemp').textContent=fmt(t)+' °C';
+let phase,explain;
+if(precip==='no'){phase='Srážky nyní nepozorovány';explain='Tlak a teplota samy nepotvrzují, že srážky začnou.';}
+else if(precip==='unknown'){phase='Fázi srážek zatím nelze potvrdit';explain='Nejprve ověř, zda srážky probíhají; teplota slouží jen k orientačnímu rozlišení jejich fáze.';}
+else if(t<=-1){phase='Sníh je pravděpodobnější';explain='Při záporné teplotě u země jsou podmínky příznivé pro sněžení. Teplejší vrstva ve výšce však může výsledek změnit.';}
+else if(t<1.5){phase='Mokrý sníh nebo smíšené srážky';explain='V blízkosti bodu mrazu může sníh částečně tát. Bez vertikálního teplotního profilu nelze mokrý sníh potvrdit.';}
+else{phase='Déšť je pravděpodobnější';explain='Při teplotě nad +1,5 °C u země bývá déšť pravděpodobnější, ale ve výšce může být sníh nebo ledová vrstva.';}
+if(tr[3]!==null){explain+=' Tlak se za 3 h '+(tr[3]<-.5?'snížil':tr[3]>.5?'zvýšil':'výrazně nezměnil')+' o '+Math.abs(tr[3]).toFixed(1)+' hPa.';}
+if(humidity!==null&&humidity>=90)explain+=' Vysoká relativní vlhkost podporuje možnost srážek, sama je však nepotvrzuje.';
+$('phase').textContent=phase;$('explain').textContent=explain;
+}
+function openArchive(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,2);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function loadArchive(){try{const db=await openArchive();if(!db.objectStoreNames.contains(STORE))throw Error('Místní archiv měření zatím neexistuje.');readings=await new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});const rows=readings.filter(r=>r.time&&Number.isFinite(Number(r.pressure_hpa))).sort((a,b)=>new Date(b.time)-new Date(a.time));$('archiveStatus').textContent='Načteno '+rows.length+' tlakových odečtů z místního archivu. Poslední: '+(rows[0]?new Date(rows[0].time).toLocaleString('cs-CZ'):'zatím žádný')+'.';$('archiveRows').innerHTML=rows.slice(0,8).map(r=>'<p>'+new Date(r.time).toLocaleString('cs-CZ')+' · '+Number(r.pressure_hpa).toFixed(1)+' hPa · '+(r.place||'bez stanoviště')+'</p>').join('');trends();}catch(e){$('archiveStatus').textContent='Místní archiv se nepodařilo načíst: '+e.message;}}
+function saveReading(){const p=Number($('pressure').value),t=Number($('airTemp').value);if($('pressure').value===''||$('airTemp').value===''||!Number.isFinite(p)||!Number.isFinite(t)){ $('status').textContent='Vyplň platný tlak a venkovní teplotu.';return;}const v={time:new Date($('when').value||Date.now()).toISOString(),pressure_hpa:p,air_temp_c:t,humidity_percent:$('humidity').value===''?null:Number($('humidity').value),precipitation_observed:$('precip').value,place:$('site').value,source:'X5_precipitation_module'};const key='x5-precipitation-observations';const list=JSON.parse(localStorage.getItem(key)||'[]');list.push(v);localStorage.setItem(key,JSON.stringify(list.slice(-500)));$('status').textContent='Odečet uložen místně v tomto prohlížeči.';}
+$('evaluate').onclick=evaluate;$('save').onclick=saveReading;$('refresh').onclick=loadArchive;dateValue();loadArchive();
+})();
+</script></body></html>
