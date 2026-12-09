@@ -35,9 +35,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SatelliteWeatherScreen(onScanUsb: () -> List<String>) {
     val presets = listOf(
-        SatellitePreset("NOAA 19", "137.100 MHz", "APT • analogový obraz"),
-        SatellitePreset("NOAA 18", "137.9125 MHz", "APT • analogový obraz"),
-        SatellitePreset("NOAA 15", "137.620 MHz", "APT • analogový obraz")
+        SatellitePreset("Meteor-M N2-3 / N2-4", "137.900 MHz", "LRPT • digitální přenos"),
+        SatellitePreset("Meteor-M N2-3 / N2-4", "137.100 MHz", "LRPT • alternativní kanál")
     )
     var usbDevices by remember { mutableStateOf(emptyList<String>()) }
     var selected by remember { mutableStateOf(presets.first()) }
@@ -69,7 +68,7 @@ private fun SatelliteWeatherScreen(onScanUsb: () -> List<String>) {
                         }
                     }
                 }
-                item { Text("DRUŽICE NOAA APT", style = MaterialTheme.typography.titleLarge) }
+                item { Text("DRUŽICE METEOR-M", style = MaterialTheme.typography.titleLarge) }
                 items(presets) { preset ->
                     Card(
                         onClick = { selected = preset },
@@ -89,7 +88,7 @@ private fun SatelliteWeatherScreen(onScanUsb: () -> List<String>) {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("VYBRANÁ DRUŽICE", style = MaterialTheme.typography.labelLarge)
+                            Text("VYBRANÝ PŘENOS", style = MaterialTheme.typography.labelLarge)
                             Text(selected.name, style = MaterialTheme.typography.headlineSmall)
                             Text(selected.frequency)
                             Button(onClick = { }, enabled = false, modifier = Modifier.fillMaxWidth()) {
