@@ -15,7 +15,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -656,23 +656,19 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                     listOf("0", "−20", "−40", "−60", "−80", "−100").forEach {
                         Text(it, style = MaterialTheme.typography.labelSmall)
                     }
-                }                Canvas(Modifier.weight(1f).fillMaxHeight()) {
-                    val count = metrics.spectrum.size
-                    val plotHeight = size.height
-                    val gap = 2.dp.toPx()
-                    val barWidth = (size.width - gap * (count - 1)) / count
-                    listOf(0f, -20f, -40f, -60f, -80f, -100f).forEach { db ->
-                        val y = ((0f - db) / 100f) * plotHeight
-                        drawLine(Color.Gray.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                    }
+                }
+                Row(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     metrics.spectrum.forEachIndexed { index, db ->
                         val normalized = ((db + 100f) / 100f).coerceIn(0f, 1f)
-                        val barHeight = normalized * plotHeight
                         val color = if (index == metrics.peakBand) Color(0xFFE07A32) else Color(0xFF6550A4)
-                        drawRect(
-                            color = color,
-                            topLeft = Offset(index * (barWidth + gap), plotHeight - barHeight),
-                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                        Box(
+                            Modifier.weight(1f)
+                                .fillMaxHeight(normalized.coerceAtLeast(0.02f))
+                                .background(color, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
                         )
                     }
                 }
