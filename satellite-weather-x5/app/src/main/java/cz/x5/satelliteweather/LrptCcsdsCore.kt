@@ -94,7 +94,7 @@ internal object LrptCcsdsCore {
     fun qpskSoftBits(iq: FloatArray): FloatArray {
         require(iq.size % 2 == 0) { "IQ input must contain I/Q pairs" }
         val result = FloatArray(iq.size)
-        for (i in iq.indices) result[i] = (-iq[i]).coerceIn(-1f, 1f)
+        for (i in iq.indices) result[i] = iq[i].coerceIn(-1f, 1f)
         return result
     }
 
