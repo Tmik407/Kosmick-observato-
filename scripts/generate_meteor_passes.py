@@ -100,7 +100,7 @@ def main():
     }
     with open("satellite-weather-x5/data/meteor-passes.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
-        f.write("\\n")
+        f.write("\n")
     print(f"Generated {len(passes)} passes for Litvinov")
 
 if __name__ == "__main__":
