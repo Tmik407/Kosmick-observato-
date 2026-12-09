@@ -20,7 +20,8 @@ async function loadChmi(){
   const response=await fetch("../data/chmi-stations-latest.json?ts="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw Error("HTTP "+response.status);
   const doc=await response.json();
-  const regionIds=new Set(["0-20000-0-11509","0-20000-0-11433","0-20000-0-11464","0-20000-0-11438","0-20000-0-11502"]);\n  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)&&s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
+  const regionIds=new Set(["0-20000-0-11509","0-20000-0-11433","0-20000-0-11464","0-20000-0-11438","0-20000-0-11502"]);
+  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)&&s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
   const select=$("station");select.innerHTML='<option value="">Vyberte stanici</option>';
   stations.sort((a,b)=>a.name.localeCompare(b.name,"cs"));
   stations.forEach((s,i)=>{let o=document.createElement("option");o.value=String(i);o.textContent=s.name+(s.pressure_hpa===undefined?" (bez tlaku)":"");select.appendChild(o)});
