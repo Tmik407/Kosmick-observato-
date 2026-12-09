@@ -30,7 +30,7 @@ private const val RTL2838_PRODUCT_ID = 0x2838
 
 private enum class SdrType(val displayName: String) {
     AIRSPY("Airspy HF+ Discovery"),
-    RTL_SDR("RTL-SDR (Realtek RTL2838U)")
+    RTL_SDR("RTL-SDR Blog V4 (R828D / RTL2832U)")
 }
 
 private data class SatellitePreset(val name: String, val frequency: String, val note: String)
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
             SdrType.AIRSPY ->
                 "USB spojení otevřeno: Airspy HF+ Discovery. Nativní Airspy ovladač zatím není přibalen; živý příjem není aktivní."
             SdrType.RTL_SDR ->
-                "RTL-SDR rozpoznán a USB spojení otevřeno (VID 0BDA / PID 2838). Nativní RTL-SDR ovladač zatím není přibalen; živý příjem není aktivní."
+                "RTL-SDR rozpoznán a USB spojení otevřeno (VID 0BDA / PID 2838). Pro správné ladění R828D je nutný V4-kompatibilní ovladač; zatím není přibalen a živý příjem není aktivní."
         }
     }
 
@@ -191,7 +191,7 @@ private fun SatelliteWeatherScreen(usbStatus: String, onScanUsb: () -> Unit) {
                             Button(onClick = onScanUsb, modifier = Modifier.fillMaxWidth()) {
                                 Text("VYHLEDAT A PŘIPOJIT SDR")
                             }
-                            Text("Podporovaná identifikace USB: Airspy HF+ Discovery a RTL-SDR Realtek RTL2838U.", style = MaterialTheme.typography.bodySmall)
+                            Text("Podporovaná identifikace USB: Airspy HF+ Discovery a RTL-SDR Blog V4 (R828D / RTL2832U).", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
