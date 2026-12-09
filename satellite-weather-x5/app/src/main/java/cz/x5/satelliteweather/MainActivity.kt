@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
                 if (!rtlStreaming.get()) return@Thread
 
                 val supported = rtlSupportedTcpCommands
-                if (supported == null || 0x02 in supported) sendRtlCommand(output, 0x02, RTL_SAMPLE_RATE)
+                if (supported == null || 0x02 in supported) sendRtlCommand(output, 0x02, RTL_SAMPLE_RATE.toLong())
                 if (supported == null || 0x01 in supported) sendRtlCommand(output, 0x01, pendingRtlFrequencyHz)
                 if (supported != null && (0x01 !in supported || 0x02 !in supported)) {
                     throw IllegalStateException("Ovladač nepodporuje příkaz pro frekvenci nebo vzorkovací frekvenci.")
