@@ -2,40 +2,47 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (0.5.0)
+## Current prototype (0.6.0)
 - Czech-language, tablet-friendly Compose interface.
 - Detects Airspy HF+ Discovery by USB VID:PID `03EB:800C`.
-- Detects RTL-SDR based on Realtek RTL2838U by USB VID:PID `0BDA:2838`.
-- Requests Android USB permission and opens the authorized Android USB connection for either recognized device.
-- Closes the USB connection on detach or activity stop.
-- Meteor-M N2-3 / N2-4 LRPT frequency presets (137.900 and 137.100 MHz).
-- Clearly distinguishes USB detection/opening from a functioning RF data stream.
+- Detects the observed RTL-SDR USB ID `0BDA:2838`; the user's hardware photo identifies the receiver as RTL-SDR Blog V4 (R828D / RTL2832U).
+- Uses the external Android SDR Driver app for RTL-SDR V4 USB ownership and driver support.
+- Launches the driver's documented `iqsrc://` activity contract and requests a local rtl_tcp stream on `127.0.0.1:1234`.
+- Reads the rtl_tcp 12-byte device header, sends standard sample-rate and frequency commands, and counts received interleaved unsigned 8-bit IQ bytes.
+- Offers Meteor-M LRPT frequency presets (137.900 and 137.100 MHz).
+- Keeps the Airspy USB identification path separate.
+
+## RTL-SDR Blog V4 Android path
+Install **SDR Driver** (package `marto.rtl_tcp_andro`) from [Google Play](https://play.google.com/store/apps/details?id=marto.rtl_tcp_andro) or [F-Droid](https://f-droid.org/packages/marto.rtl_tcp_andro/). The app's documented integration uses an `ACTION_VIEW` intent with an `iqsrc://` URI, returns `RESULT_OK` when the receiver is opened, then exposes an rtl_tcp-compatible TCP stream on the requested localhost port. X-5 uses this public integration contract and does not bundle the driver's GPL implementation.
+
+When the user taps **SPUSTIT RTL-SDR BLOG V4 OVLADAČ**, X-5 asks the external driver to open the receiver at the currently selected frequency, using a 1.024 MS/s sample rate. After the driver returns success, X-5 connects to localhost port 1234, reads the rtl_tcp device header, sends the standard frequency and sample-rate commands, and counts IQ bytes. If the driver is absent, X-5 reports that it must be installed.
+
+The driver must be closed by X-5 before opening the same USB device directly. Therefore the RTL-SDR scan path does not hold a competing Android USB connection; the external driver owns the V4 USB device.
 
 ## Current satellite target
-The first real reception target is Meteor-M LRPT, not legacy NOAA APT. Frequency presets are starting points and must be checked against current reception information and the satellite's active transmission.
+The first target is Meteor-M LRPT. The preset frequencies are starting points and must be checked against the satellite's active transmission and current reception information.
 
-## Hardware and driver status
-This version recognizes the USB identifiers for Airspy HF+ Discovery and RTL-SDR (Realtek RTL2838U). It can request Android USB permission and open the Android USB connection. It does **not** yet include either native SDR driver, tune the receiver, stream IQ samples, demodulate LRPT, or decode images. A successful USB connection is not proof of radio reception.
+## Important limits
+A successful external-driver result and TCP connection prove that the driver opened the device and the local IQ transport connected. A growing byte count confirms data is arriving over TCP, but does not by itself prove a valid antenna signal, correct tuning, usable IQ samples, successful demodulation, or decoded satellite images.
 
-RTL-SDR devices are sold with different tuner/board variants and may use different USB identifiers. This first compatibility step explicitly recognizes the ID observed on the user's tablet: `0BDA:2838`. Other RTL-SDR identifiers are not yet included.
+This version does **not** yet implement IQ filtering, carrier/symbol synchronization, LRPT demodulation, error correction, or image reconstruction. Those are the next DSP/decoder stages. No physical reception has yet been verified on the user's tablet.
 
-## RTL-SDR Blog V4 Android integration
-The known hardware target is RTL-SDR Blog V4 (R828D / RTL2832U), confirmed from the user's hardware photo. The USB ID `0BDA:2838` is detected, but that ID alone does not uniquely identify the V4 board revision. V4 requires a driver with its specific R828D tuner and RF switching changes. See [RTL-SDR Blog V4 Android integration decision](docs/RTL_SDR_BLOG_V4_ANDROID.md).
+The RTL-SDR Blog V4 requires V4-capable driver support for its R828D tuner and RF switching. See the [RTL-SDR Blog V4 guide](https://www.rtl-sdr.com/v4/).
 
 ## Licensing
-No third-party native SDR driver or LRPT decoder has been bundled in this change. The RTL-SDR Blog V4-capable driver fork is GPL-2.0; the separate Android SDR Driver app is GPL-2.0-or-later. Before selecting a backend for a commercial distribution, review the license and obtain any required permission. Keep GPL-licensed components out of the commercial app unless distribution is intentionally made license-compliant.
+The external SDR Driver app is GPL-2.0-or-later. X-5 launches its documented public intent/TCP interface and does not copy, link, or bundle its GPL source. Re-check the driver's terms and interface before commercial distribution. See [RTL-SDR Blog V4 Android integration decision](docs/RTL_SDR_BLOG_V4_ANDROID.md).
 
 ## Build
-Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support. Connect the SDR using a suitable OTG adapter.
+Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support and local networking permission. Connect the SDR using a suitable OTG adapter.
 
-## Development status 0.5.0
-- [x] USB identification for Airspy HF+ Discovery and Realtek RTL2838U.
-- [x] Android USB permission request for either recognized device.
-- [x] Open and safely close the authorized Android USB connection.
-- [x] Meteor-M LRPT frequency presets.
-- [ ] Integrate license-approved native Airspy and RTL-SDR backends.
-- [ ] Live IQ streaming and physical RF verification.
-- [ ] Meteor-M LRPT demodulation and image decoding.
-- [ ] Satellite pass prediction, automatic capture and image archive.
+## Development status 0.6.0
+- [x] USB identification for Airspy HF+ Discovery and the observed RTL-SDR ID.
+- [x] Android USB handling retained for Airspy.
+- [x] External SDR Driver launch for RTL-SDR V4 using the documented `iqsrc://` intent contract.
+- [x] Local rtl_tcp connection, device-header read, standard sample-rate/frequency commands and IQ byte counter.
+- [ ] Verify driver hand-off and live IQ byte flow on the user's tablet with the physical V4 dongle.
+- [ ] Add IQ signal-quality diagnostics and buffering/backpressure.
+- [ ] Implement Meteor-M LRPT demodulation, synchronization, error correction and image decoding.
+- [ ] Verify decoded satellite images with a suitable antenna and a real satellite pass.
 
-The current native Airspy JNI library remains a stub. RTL-SDR native support is not implemented. Do not present USB detection as a working receiver.
+The native Airspy JNI library remains a stub. Do not present USB detection or a TCP byte counter as a decoded satellite receiver.
