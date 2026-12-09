@@ -7,6 +7,7 @@ Standalone experimental forecast workbench, isolated from the production weather
 - Estimates wet-bulb temperature for cautious rain / wet-snow / snow phase guidance.
 - Displays feature contributions transparently.
 - Archives observations and forecasts in browser local storage; supports JSON/CSV import and JSON export.
+- A separate hourly GitHub Actions collector stores the five selected Ústecký-region ČHMÚ stations as daily JSONL files under `data/weather-intelligence/`. It records observation timestamps, temperature, pressure, humidity, wind, precipitation and available quality flags; stale snapshots (>120 minutes) and duplicate station/observation-time pairs are rejected.
 - Verifies 3-hour forecasts against later observed precipitation (>=0.1 mm), reporting accuracy, precision, recall, false alarms, misses and a Brier-like diagnostic.
 
 ## Data
