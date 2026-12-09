@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
     private val rtlDriverLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
+            rtlSupportedTcpCommands = result.data?.getIntArrayExtra("supportedTcpCommands")?.toSet()
             startRtlTcpStream()
         } else {
             val detail = result.data?.getStringExtra("detailed_exception_message")
@@ -181,6 +182,8 @@ class MainActivity : ComponentActivity() {
 
     @Volatile private var pendingRtlFrequencyHz: Long = 137_900_000L
 
+    @Volatile private var rtlSupportedTcpCommands: Set<Int>? = null
+
     private fun startRtlTcpStream() {
         stopRtlTcpStream()
         rtlStreaming.set(true)
@@ -203,8 +206,12 @@ class MainActivity : ComponentActivity() {
                 }
                 if (!rtlStreaming.get()) return@Thread
 
-                sendRtlCommand(output, 0x02, RTL_SAMPLE_RATE)
-                sendRtlCommand(output, 0x01, pendingRtlFrequencyHz)
+                val supported = rtlSupportedTcpCommands
+                if (supported == null || 0x02 in supported) sendRtlCommand(output, 0x02, RTL_SAMPLE_RATE)
+                if (supported == null || 0x01 in supported) sendRtlCommand(output, 0x01, pendingRtlFrequencyHz)
+                if (supported != null && (0x01 !in supported || 0x02 !in supported)) {
+                    throw IllegalStateException("Ovladač nepodporuje příkaz pro frekvenci nebo vzorkovací frekvenci.")
+                }
                 runOnUiThread {
                     usbStatus.value = "RTL-SDR Blog V4: TCP/IQ stream navázán. Ladění ${pendingRtlFrequencyHz / 1_000_000.0} MHz, vzorkování 1,024 MS/s. Ověřuji tok dat…"
                 }
