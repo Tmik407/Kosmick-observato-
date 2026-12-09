@@ -15,6 +15,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +24,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -42,6 +45,17 @@ private enum class SdrType(val displayName: String) {
     RTL_SDR("RTL-SDR Blog V4 (R828D / RTL2832U)")
 }
 
+private data class IqMetrics(
+    val bytesReceived: Long = 0L,
+    val rmsDbfs: Double = -120.0,
+    val peakDbfs: Double = -120.0,
+    val dcOffset: Double = 0.0,
+    val clippingPercent: Double = 0.0,
+    val peakOffsetHz: Double = 0.0,
+    val spectrum: List<Float> = List(64) { -80f },
+    val updatedAt: Long = 0L
+)
+
 private data class SatellitePreset(val name: String, val frequency: String, val note: String) {
     val frequencyHz: Long
         get() = frequency.substringBefore(" ").replace(".", "").toLong() * 1_000L
@@ -49,6 +63,7 @@ private data class SatellitePreset(val name: String, val frequency: String, val 
 
 class MainActivity : ComponentActivity() {
     private val usbStatus = mutableStateOf("Připoj SDR přijímač přes USB OTG.")
+    private val iqMetrics = mutableStateOf(IqMetrics())
     private val usbManager by lazy { getSystemService(USB_SERVICE) as UsbManager }
     private var usbConnection: UsbDeviceConnection? = null
     private var connectedDeviceName: String? = null
@@ -98,6 +113,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SatelliteWeatherScreen(
                 usbStatus.value,
+                iqMetrics.value,
                 onScanUsb = { scanAndRequestUsb() },
                 onStartRtlDriver = { frequencyHz -> launchRtlDriver(frequencyHz) }
             )
@@ -186,6 +202,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startRtlTcpStream() {
         stopRtlTcpStream()
+        iqMetrics.value = IqMetrics()
         rtlStreaming.set(true)
         usbStatus.value = "Ovladač potvrdil otevření přijímače. Připojuji IQ stream přes místní TCP…"
         Thread {
@@ -222,13 +239,16 @@ class MainActivity : ComponentActivity() {
                 while (rtlStreaming.get()) {
                     val count = input.read(buffer)
                     if (count < 0) throw IllegalStateException("IQ stream byl ukončen.")
+                    if (count == 0) continue
                     totalBytes += count
+                    val metrics = calculateIqMetrics(buffer, count, totalBytes)
                     val now = System.currentTimeMillis()
-                    if (now - lastReport >= 2_000) {
-                        val bytes = totalBytes
+                    if (now - lastReport >= 1_000) {
                         runOnUiThread {
-                            if (rtlStreaming.get()) usbStatus.value =
-                                "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${bytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
+                            if (rtlStreaming.get()) {
+                                iqMetrics.value = metrics
+                                usbStatus.value = "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
+                            }
                         }
                         lastReport = now
                     }
@@ -245,6 +265,108 @@ class MainActivity : ComponentActivity() {
                 rtlSocket = null
             }
         }.apply { name = "X5-RTL-TCP"; isDaemon = true }.start()
+    }
+
+
+    private fun calculateIqMetrics(data: ByteArray, length: Int, totalBytes: Long): IqMetrics {
+        val pairs = length / 2
+        if (pairs < 2) return iqMetrics.value.copy(bytesReceived = totalBytes)
+        var sumI = 0.0
+        var sumQ = 0.0
+        var sumPower = 0.0
+        var peak = 0.0
+        var clipped = 0
+        for (n in 0 until pairs) {
+            val i = (data[n * 2].toInt() and 0xFF) - 127.5
+            val q = (data[n * 2 + 1].toInt() and 0xFF) - 127.5
+            sumI += i
+            sumQ += q
+            sumPower += i * i + q * q
+            peak = maxOf(peak, kotlin.math.sqrt(i * i + q * q))
+            if (kotlin.math.abs(i) >= 125.0 || kotlin.math.abs(q) >= 125.0) clipped++
+        }
+        val rms = kotlin.math.sqrt(sumPower / (2.0 * pairs)) / 127.5
+        val peakNorm = peak / (127.5 * kotlin.math.sqrt(2.0))
+        val nFft = 1024
+        val real = DoubleArray(nFft)
+        val imag = DoubleArray(nFft)
+        val usable = minOf(nFft, pairs)
+        for (n in 0 until usable) {
+            val window = 0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * n / (usable - 1).coerceAtLeast(1))
+            real[n] = ((data[n * 2].toInt() and 0xFF) - 127.5) * window
+            imag[n] = ((data[n * 2 + 1].toInt() and 0xFF) - 127.5) * window
+        }
+        fft(real, imag)
+        val magnitudes = DoubleArray(nFft)
+        var maxMagnitude = 1e-12
+        var maxBin = 0
+        for (k in 0 until nFft) {
+            val shifted = (k + nFft / 2) % nFft
+            val magnitude = kotlin.math.sqrt(real[shifted] * real[shifted] + imag[shifted] * imag[shifted])
+            magnitudes[k] = magnitude
+            if (magnitude > maxMagnitude) { maxMagnitude = magnitude; maxBin = k }
+        }
+        val bars = List(64) { bar ->
+            val start = bar * nFft / 64
+            val end = (bar + 1) * nFft / 64
+            var bucket = 0.0
+            for (k in start until end) bucket = maxOf(bucket, magnitudes[k])
+            (20.0 * kotlin.math.log10((bucket / maxMagnitude).coerceAtLeast(1e-4))).toFloat().coerceIn(-80f, 0f)
+        }
+        val rmsDb = 20.0 * kotlin.math.log10(rms.coerceAtLeast(1e-6))
+        val peakDb = 20.0 * kotlin.math.log10(peakNorm.coerceAtLeast(1e-6))
+        val meanI = sumI / pairs
+        val meanQ = sumQ / pairs
+        return IqMetrics(
+            bytesReceived = totalBytes,
+            rmsDbfs = rmsDb,
+            peakDbfs = peakDb,
+            dcOffset = kotlin.math.sqrt(meanI * meanI + meanQ * meanQ) / 127.5,
+            clippingPercent = clipped * 100.0 / pairs,
+            peakOffsetHz = (maxBin - nFft / 2) * RTL_SAMPLE_RATE.toDouble() / nFft,
+            spectrum = bars,
+            updatedAt = System.currentTimeMillis()
+        )
+    }
+
+    private fun fft(real: DoubleArray, imag: DoubleArray) {
+        val n = real.size
+        var j = 0
+        for (i in 1 until n) {
+            var bit = n shr 1
+            while ((j and bit) != 0) { j = j xor bit; bit = bit shr 1 }
+            j = j xor bit
+            if (i < j) {
+                val tr = real[i]; real[i] = real[j]; real[j] = tr
+                val ti = imag[i]; imag[i] = imag[j]; imag[j] = ti
+            }
+        }
+        var size = 2
+        while (size <= n) {
+            val angle = -2.0 * Math.PI / size
+            val stepR = kotlin.math.cos(angle)
+            val stepI = kotlin.math.sin(angle)
+            var start = 0
+            while (start < n) {
+                var wr = 1.0
+                var wi = 0.0
+                for (k in 0 until size / 2) {
+                    val even = start + k
+                    val odd = even + size / 2
+                    val vr = real[odd] * wr - imag[odd] * wi
+                    val vi = real[odd] * wi + imag[odd] * wr
+                    real[odd] = real[even] - vr
+                    imag[odd] = imag[even] - vi
+                    real[even] += vr
+                    imag[even] += vi
+                    val nextR = wr * stepR - wi * stepI
+                    wi = wr * stepI + wi * stepR
+                    wr = nextR
+                }
+                start += size
+            }
+            size = size shl 1
+        }
     }
 
     private fun sendRtlCommand(output: java.io.OutputStream, command: Int, value: Long) {
@@ -296,10 +418,50 @@ class MainActivity : ComponentActivity() {
         else getParcelableExtra(UsbManager.EXTRA_DEVICE)
 }
 
+
+@Composable
+private fun IqDiagnosticsCard(metrics: IqMetrics) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("DIAGNOSTIKA IQ SIGNÁLU", style = MaterialTheme.typography.titleMedium)
+            Text("Přijato: " + (metrics.bytesReceived / 1_000_000).toString() + " MB")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("RMS: " + String.format("%.1f", metrics.rmsDbfs) + " dBFS")
+                Text("Špička: " + String.format("%.1f", metrics.peakDbfs) + " dBFS")
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("DC offset: " + String.format("%.3f", metrics.dcOffset))
+                Text("Ořezání: " + String.format("%.2f", metrics.clippingPercent) + " %")
+            }
+            Text("Nejsilnější složka: " + (if (metrics.peakOffsetHz >= 0) "+" else "") + metrics.peakOffsetHz.toLong() + " Hz od středu")
+            Text("SPEKTRUM – relativní úroveň", style = MaterialTheme.typography.labelMedium)
+            Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+                val count = metrics.spectrum.size
+                if (count > 0) {
+                    val gap = 2.dp.toPx()
+                    val barWidth = (size.width - gap * (count - 1)) / count
+                    metrics.spectrum.forEachIndexed { index, db ->
+                        val normalized = ((db + 80f) / 80f).coerceIn(0f, 1f)
+                        val barHeight = normalized * size.height
+                        drawRect(
+                            color = Color(0xFF6550A4),
+                            topLeft = Offset(index * (barWidth + gap), size.height - barHeight),
+                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                        )
+                    }
+                }
+            }
+            Text(if (metrics.updatedAt == 0L) "Čekám na IQ data…" else "Živá diagnostika • 64 pásem • FFT 1024 bodů", style = MaterialTheme.typography.bodySmall)
+            Text("Úrovně jsou relativní digitální hodnoty dBFS, nikoli kalibrovaná síla v dBm. Výsledek závisí na zisku přijímače a anténě.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SatelliteWeatherScreen(
     usbStatus: String,
+    iqMetrics: IqMetrics,
     onScanUsb: () -> Unit,
     onStartRtlDriver: (Long) -> Unit
 ) {
@@ -339,6 +501,7 @@ private fun SatelliteWeatherScreen(
                         }
                     }
                 }
+                item { IqDiagnosticsCard(iqMetrics) }
                 item { Text("DRUŽICE METEOR-M", style = MaterialTheme.typography.titleLarge) }
                 items(presets) { preset ->
                     Card(
@@ -370,7 +533,7 @@ private fun SatelliteWeatherScreen(
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.6.0 • RTL-SDR V4 IQ/TCP", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 0.7.0 • RTL-SDR V4 IQ diagnostika", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
