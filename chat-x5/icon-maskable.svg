@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop stop-color="#153f70"/><stop offset="1" stop-color="#050d1b"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<svg x="56" y="56" width="400" height="400" viewBox="0 0 512 512" preserveAspectRatio="xMidYMid meet"><defs>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#d9f6ff"/><stop offset=".38" stop-color="#638aa9"/><stop offset=".55" stop-color="#f4ffff"/><stop offset=".76" stop-color="#527c9c"/><stop offset="1" stop-color="#061b3c"/></linearGradient>
+ <linearGradient id="inner" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#123f75"/><stop offset=".45" stop-color="#03152e"/><stop offset="1" stop-color="#061d43"/></linearGradient>
+ <radialGradient id="earth" cx="48%" cy="28%" r="75%"><stop stop-color="#7ffaff"/><stop offset=".2" stop-color="#128de4"/><stop offset=".55" stop-color="#06366e"/><stop offset="1" stop-color="#020d28"/></radialGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eaffff"/><stop offset=".22" stop-color="#27f5ff"/><stop offset=".55" stop-color="#00aaff"/><stop offset=".82" stop-color="#0876e8"/><stop offset="1" stop-color="#b9ffff"/></linearGradient>
+ <radialGradient id="orb"><stop stop-color="#fff"/><stop offset=".35" stop-color="#bfffff"/><stop offset=".7" stop-color="#00dfff"/><stop offset="1" stop-color="#0873dc"/></radialGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="globeClip"><ellipse cx="254" cy="304" rx="145" ry="104"/></clipPath>
+</defs>
+<!-- Wi-Fi / communication arcs -->
+<g fill="none" stroke="url(#cyan)" stroke-linecap="round" filter="url(#glow)">
+ <path d="M337 64 C393 62 450 103 467 160" stroke-width="24"/>
+ <path d="M331 111 C376 111 413 143 425 188" stroke-width="22"/>
+ <path d="M325 158 C353 159 376 180 383 209" stroke-width="20"/>
+</g>
+<!-- metallic speech bubble body -->
+<path d="M253 72 C146 72 64 148 64 252 C64 327 100 387 159 420 L139 481 L222 433 C310 445 390 407 426 344 C464 278 451 187 394 127 C357 91 307 72 253 72Z" fill="url(#silver)" stroke="#baf8ff" stroke-width="5" filter="url(#shadow)"/>
+<path d="M254 91 C157 91 83 159 83 253 C83 316 115 366 169 396 L166 442 L226 408 C306 423 375 388 409 333 C446 273 431 194 380 141 C347 108 303 91 254 91Z" fill="url(#inner)" stroke="#1bdcff" stroke-width="3"/>
+<path d="M107 247 C113 159 183 108 260 108 C315 108 365 130 396 170" fill="none" stroke="#eaffff" stroke-opacity=".7" stroke-width="5"/>
+<path d="M100 274 C111 359 179 404 253 407 C326 410 385 370 409 313" fill="none" stroke="#00cfff" stroke-opacity=".65" stroke-width="4" filter="url(#glow)"/>
+<!-- star flare -->
+<g transform="translate(255 181)" filter="url(#glow)"><path d="M0 -47 L7 -8 L42 -26 L11 -2 L47 0 L10 7 L27 40 L3 11 L0 49 L-7 11 L-39 31 L-11 5 L-46 0 L-10 -7 L-28 -39 L-3 -11Z" fill="#baffff"/><circle r="12" fill="#fff"/></g>
+<!-- bot indicator -->
+<g filter="url(#glow)"><circle cx="163" cy="245" r="26" fill="url(#orb)"/><circle cx="255" cy="245" r="26" fill="url(#orb)"/><circle cx="347" cy="245" r="26" fill="url(#orb)"/></g>
+<!-- Earth -->
+<ellipse cx="254" cy="311" rx="148" ry="109" fill="url(#earth)" stroke="#19dfff" stroke-width="3"/>
+<g clip-path="url(#globeClip)">
+ <path d="M115 275 L135 249 162 238 183 245 190 260 177 273 181 291 165 302 151 326 130 316 119 298Z" fill="#59e8ff" opacity=".9"/>
+ <path d="M190 252 L211 230 239 225 253 238 247 253 265 263 255 280 232 287 220 306 199 295 184 277Z" fill="#8affff" opacity=".9"/>
+ <path d="M225 304 L246 291 269 299 278 323 268 348 256 376 239 362 232 338 216 322Z" fill="#42d9ff" opacity=".9"/>
+ <path d="M280 242 L302 226 331 231 345 247 367 251 379 272 363 286 346 280 331 296 311 286 292 267Z" fill="#76f4ff" opacity=".92"/>
+ <path d="M315 300 L341 291 362 304 371 328 357 348 339 360 323 344 309 324Z" fill="#4be4ff" opacity=".9"/>
+ <path d="M136 346 Q255 386 373 344 M119 309 Q253 345 390 300 M140 272 Q253 302 369 267" fill="none" stroke="#8efaff" stroke-opacity=".5" stroke-width="2"/>
+ <path d="M254 198 Q210 307 254 419 M254 198 Q298 307 254 419" fill="none" stroke="#5feaff" stroke-opacity=".38" stroke-width="2"/>
+ <ellipse cx="254" cy="311" rx="148" ry="109" fill="none" stroke="#baffff" stroke-opacity=".6" stroke-width="3"/>
+</g>
+<!-- orbit wrapping across the planet -->
+<path d="M42 361 C89 430 238 409 364 343 C449 299 474 250 439 239 C408 228 381 239 354 249" fill="none" stroke="#003d91" stroke-width="31" opacity=".7"/>
+<path d="M42 356 C89 425 238 404 364 338 C449 294 474 245 439 234 C408 223 381 234 354 244" fill="none" stroke="url(#cyan)" stroke-width="22" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M45 350 C99 411 240 390 364 326 C439 287 462 248 434 242" fill="none" stroke="#d7ffff" stroke-width="3" opacity=".85"/>
+<circle cx="409" cy="300" r="25" fill="url(#orb)" stroke="#d8ffff" stroke-width="4" filter="url(#glow)"/>
+
+</svg></svg>
