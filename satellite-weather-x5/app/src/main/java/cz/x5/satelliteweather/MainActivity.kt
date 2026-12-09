@@ -682,20 +682,18 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
             }
             Text("OSA X: MHz • rozsah ±512 kHz • oranžově nejsilnější oblast mimo střed", style = MaterialTheme.typography.bodySmall)
             Text("HISTORIE RMS • posledních až 60 sekund", style = MaterialTheme.typography.labelMedium)
-            Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-                val history = metrics.rmsHistory
-                if (history.size >= 2) {
-                    val minDb = -100f
-                    val maxDb = 0f
-                    val points = history.mapIndexed { index, value ->
-                        Offset(
-                            x = index.toFloat() / (history.size - 1) * size.width,
-                            y = size.height - ((value.coerceIn(minDb, maxDb) - minDb) / (maxDb - minDb)) * size.height
-                        )
-                    }
-                    for (i in 0 until points.lastIndex) {
-                        drawLine(Color(0xFF6550A4), points[i], points[i + 1], 2.dp.toPx())
-                    }
+            Row(
+                Modifier.fillMaxWidth().height(72.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                metrics.rmsHistory.forEach { value ->
+                    val normalized = ((value + 100f) / 100f).coerceIn(0f, 1f)
+                    Box(
+                        Modifier.weight(1f)
+                            .fillMaxHeight(normalized.coerceAtLeast(0.02f))
+                            .background(Color(0xFF6550A4), RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                    )
                 }
             }
             Text(if (metrics.rmsHistory.isEmpty()) "Čekám na průběh měření…" else "Průběh RMS v čase • rozsah −100 až 0 dBFS",
