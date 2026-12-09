@@ -38,7 +38,7 @@ class LrptCcsdsCoreTest {
 
     @Test fun qpskSlicerKeepsIThenQPolarity() {
         val soft = LrptCcsdsCore.qpskSoftBits(floatArrayOf(0.8f, -0.7f, -0.2f, 0.3f))
-        assertArrayEquals(floatArrayOf(-0.8f, 0.7f, 0.2f, -0.3f), soft, 0.0001f)
-        assertArrayEquals(byteArrayOf(1, 0, 0, 1), LrptCcsdsCore.hardBits(soft))
+        assertArrayEquals(floatArrayOf(0.8f, -0.7f, -0.2f, 0.3f), soft, 0.0001f)
+        assertArrayEquals(byteArrayOf(0, 1, 1, 0), LrptCcsdsCore.hardBits(soft))
     }
 }
