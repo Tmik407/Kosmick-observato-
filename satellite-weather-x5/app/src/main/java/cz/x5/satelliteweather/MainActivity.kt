@@ -47,6 +47,8 @@ private enum class SdrType(val displayName: String) {
     RTL_SDR("RTL-SDR Blog V4 (R828D / RTL2832U)")
 }
 
+private data class SatellitePass(val satellite: String, val aosLocal: String, val maxLocal: String, val losLocal: String, val maxElevationDeg: Double, val azimuthAtMaxDeg: Double)
+
 private data class IqMetrics(
     val bytesReceived: Long = 0L,
     val rmsDbfs: Double = -120.0,
@@ -83,6 +85,8 @@ class MainActivity : ComponentActivity() {
     private val usbStatus = mutableStateOf("Připoj SDR přijímač přes USB OTG.")
 
     private val iqMetrics = mutableStateOf(IqMetrics())
+    private val satellitePasses = mutableStateOf<List<SatellitePass>>(emptyList())
+    private val passStatus = mutableStateOf("Načítám předpověď průletů…")
     private val peakEvents = mutableStateOf<List<PeakEvent>>(emptyList())
     private val spectrumRecords = mutableStateOf<List<SpectrumRecord>>(emptyList())
     private val archivePrefs by lazy { getSharedPreferences("x5_signal_archive", MODE_PRIVATE) }
@@ -136,6 +140,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadSignalArchive()
+        refreshSatellitePasses()
         setContent {
             SatelliteWeatherScreen(
                 usbStatus.value, iqMetrics.value,
@@ -144,7 +149,10 @@ class MainActivity : ComponentActivity() {
                 peakEvents = peakEvents.value,
                 spectrumRecords = spectrumRecords.value,
                 onClearArchive = { clearSignalArchive() },
-                onShareArchive = { shareSignalArchive() }
+                onShareArchive = { shareSignalArchive() },
+                satellitePasses = satellitePasses.value,
+                passStatus = passStatus.value,
+                onRefreshPasses = { refreshSatellitePasses() }
             )
         }
     }
@@ -309,6 +317,39 @@ class MainActivity : ComponentActivity() {
     }
 
 
+
+    private fun refreshSatellitePasses() {
+        passStatus.value = "Aktualizuji předpověď průletů pro Litvínov…"
+        Thread {
+            try {
+                val url = java.net.URL("https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/main/satellite-weather-x5/data/meteor-passes.json")
+                val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 12_000
+                    readTimeout = 12_000
+                    requestMethod = "GET"
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val root = JSONObject(body)
+                val arr = root.optJSONArray("passes") ?: JSONArray()
+                val parsed = (0 until arr.length()).mapNotNull { i ->
+                    runCatching {
+                        val p = arr.getJSONObject(i)
+                        SatellitePass(p.getString("satellite"), p.getString("aosLocal"), p.getString("maxLocal"), p.getString("losLocal"), p.getDouble("maxElevationDeg"), p.getDouble("azimuthAtMaxDeg"))
+                    }.getOrNull()
+                }
+                runOnUiThread {
+                    satellitePasses.value = parsed
+                    val generated = root.optString("generatedLocal", "neznámý čas")
+                    passStatus.value = "Litvínov • aktualizováno $generated • ${parsed.size} průletů v následujících 48 hodinách"
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    passStatus.value = "Předpověď zatím není dostupná. Počkej na první výpočet. (${error.message ?: "síťová chyba"})"
+                }
+            }
+        }.apply { name = "X5-Pass-Refresh"; isDaemon = true }.start()
+    }
 
     private fun loadSignalArchive() {
         val events = JSONArray(archivePrefs.getString("peak_events", "[]"))
@@ -704,6 +745,30 @@ private fun SignalArchiveCard(peakEvents: List<PeakEvent>, spectrumRecords: List
     }
 }
 
+@Composable
+private fun SatellitePassCard(passes: List<SatellitePass>, status: String, onRefresh: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PŘELETY DRUŽIC • LITVÍNOV", style = MaterialTheme.typography.titleMedium)
+            Text(status, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) { Text("AKTUALIZOVAT PRŮLETY") }
+            if (passes.isEmpty()) {
+                Text("Zatím nejsou načtené žádné průlety. Počkej na první automatický výpočet orbitálních dat.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                passes.forEach { p ->
+                    HorizontalDivider()
+                    Text(p.satellite, style = MaterialTheme.typography.titleSmall)
+                    Text("Začátek: ${p.aosLocal}")
+                    Text("Maximum: ${p.maxLocal} • elevace ${p.maxElevationDeg}°")
+                    Text("Konec: ${p.losLocal}")
+                    Text("Azimut při maximu: ${p.azimuthAtMaxDeg}°", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text("Výpočet SGP4 z aktuálních TLE. Průlety s maximální elevací alespoň 5°.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SatelliteWeatherScreen(
@@ -714,7 +779,10 @@ private fun SatelliteWeatherScreen(
     peakEvents: List<PeakEvent>,
     spectrumRecords: List<SpectrumRecord>,
     onClearArchive: () -> Unit,
-    onShareArchive: () -> Unit
+    onShareArchive: () -> Unit,
+    satellitePasses: List<SatellitePass>,
+    passStatus: String,
+    onRefreshPasses: () -> Unit
 ) {
     val presets = listOf(
         SatellitePreset("Meteor-M N2-3 / N2-4", "137.900 MHz", "LRPT • digitální přenos"),
@@ -754,6 +822,7 @@ private fun SatelliteWeatherScreen(
                 }
                 item { IqDiagnosticsCard(iqMetrics, selected.frequencyHz) }
                 item { SignalArchiveCard(peakEvents, spectrumRecords, onClearArchive, onShareArchive) }
+                item { SatellitePassCard(satellitePasses, passStatus, onRefreshPasses) }
                 item { Text("DRUŽICE METEOR-M", style = MaterialTheme.typography.titleLarge) }
                 items(presets) { preset ->
                     Card(
