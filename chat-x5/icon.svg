@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="shell" x1="15%" y1="8%" x2="85%" y2="100%"><stop stop-color="#f4fdff"/><stop offset=".35" stop-color="#48d9ff"/><stop offset=".72" stop-color="#0878df"/><stop offset="1" stop-color="#102c68"/></linearGradient>
+<linearGradient id="glass" x1="20%" y1="0%" x2="80%" y2="100%"><stop stop-color="#174c8b"/><stop offset=".55" stop-color="#071a3a"/><stop offset="1" stop-color="#061128"/></linearGradient>
+<linearGradient id="orbit" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#eaffff"/><stop offset=".35" stop-color="#28dfff"/><stop offset="1" stop-color="#1475ff"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#42efff" stop-opacity=".85"/><stop offset="1" stop-color="#087dff" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="50" cy="50" r="47" fill="#087dff" opacity=".12"/>
+<path d="M17 20Q17 12 27 12H73Q84 12 84 23V62Q84 73 73 73H43L25 88V73Q17 70 17 61Z" fill="url(#shell)" stroke="#baf7ff" stroke-width="1.7"/>
+<path d="M22 23Q22 17 29 17H71Q78 17 78 24V59Q78 67 70 67H41L30 77V67Q22 65 22 58Z" fill="url(#glass)"/>
+<circle cx="50" cy="47" r="27" fill="url(#glow)" opacity=".55"/>
+<path d="M30 56Q50 68 70 56M30 48Q50 39 70 48" fill="none" stroke="#31dfff" stroke-width="1" opacity=".65"/>
+<circle cx="37" cy="42" r="3.6" fill="#d9ffff"/><circle cx="50" cy="42" r="3.6" fill="#6ff5ff"/><circle cx="63" cy="42" r="3.6" fill="#d9ffff"/>
+<path d="M10 55C20 82 66 91 89 60" fill="none" stroke="url(#orbit)" stroke-width="3.2" stroke-linecap="round"/>
+<circle cx="86" cy="64" r="4.3" fill="#eaffff" stroke="#16cfff" stroke-width="2"/>
+<path d="M69 12Q80 13 85 23M73 5Q90 7 95 25" fill="none" stroke="#42e8ff" stroke-width="3" stroke-linecap="round"/>
+</svg>
