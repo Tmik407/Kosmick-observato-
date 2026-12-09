@@ -2,7 +2,7 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (0.8.0)
+## Current prototype (0.9.0)
 - Czech-language, tablet-friendly Compose interface.
 - Detects Airspy HF+ Discovery by USB VID:PID `03EB:800C`.
 - Detects the observed RTL-SDR USB ID `0BDA:2838`; the user's hardware photo identifies the receiver as RTL-SDR Blog V4 (R828D / RTL2832U).
@@ -38,7 +38,7 @@ The external SDR Driver app is GPL-2.0-or-later. X-5 launches its documented pub
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support and local networking permission. Connect the SDR using a suitable OTG adapter.
 
-## Development status 0.8.0
+## Development status 0.9.0
 - [x] USB identification for Airspy HF+ Discovery and the observed RTL-SDR ID.
 - [x] Android USB handling retained for Airspy.
 - [x] External SDR Driver launch for RTL-SDR V4 using the documented `iqsrc://` intent contract.
@@ -46,6 +46,7 @@ Open this directory in Android Studio (recent stable version), allow Gradle sync
 - [ ] Verify driver hand-off and live IQ byte flow on the user's tablet with the physical V4 dongle.
 - [x] Add live IQ RMS/peak, DC offset, clipping and coarse FFT spectrum diagnostics.
 - [x] Add fixed dBFS display scale, frequency-axis labels and strongest-band highlight.
+- [x] Separate the center/DC bin from RF peak search; display average/maximum spectrum and rolling 60-second RMS history.
 - [ ] Add IQ buffering/backpressure and robust stream-quality checks.
 - [ ] Implement Meteor-M LRPT demodulation, synchronization, error correction and image decoding.
 - [ ] Verify decoded satellite images with a suitable antenna and a real satellite pass.
