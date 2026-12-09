@@ -65,7 +65,7 @@
 <p class="muted">Vyhodnocení spojuje vývoj tlaku s naměřenou venkovní teplotou a skutečným pozorováním srážek. Historické odečty tlaku se používají pouze jako indikátor vývoje tlakové situace.</p>
 <div class="grid"><div class="metric"><span>Poslední tlak v archivu</span><strong id="precipPressure">—</strong></div><div class="metric"><span>Změna tlaku mezi posledními odečty</span><strong id="precipPressureTrend">—</strong></div><div class="metric"><span>Poslední teplota vzduchu</span><strong id="precipAirTemp">—</strong></div></div>
 <div class="hint" style="margin-top:14px"><b id="precipAssessment">Čekám na meteorologická měření.</b><p id="precipExplanation" style="margin:6px 0 0">Doplň venkovní teplotu vzduchu a pozorovaný stav srážek ve formuláři. Modul nebude odvozovat teplotu vzduchu z termogramu FLIR.</p></div>
-<p class="muted">Orientační pravidlo: při srážkách a teplotě pod bodem mrazu je sníh pravděpodobnější; v okolí 0 °C může jít o mokrý sníh nebo smíšené srážky; při kladné teplotě je pravděpodobnější déšť. Rozhodující je také teplotní profil atmosféry ve výšce, vlhkost a radarová situace. Samotný nízký tlak srážky nepotvrzuje.</p>
+<p class="muted">Orientační pravidlo: při srážkách a teplotě pod bodem mrazu je sníh pravděpodobnější; v okolí 0 °C může jít o mokrý sníh nebo smíšené srážky; při kladné teplotě je pravděpodobnější déšť. Rozhodující je také teplotní profil atmosféry ve výšce, vlhkost a radarová situace. Samotný nízký tlak srážky nepotvrzuje.</p><div class="chartbox"><h3>📊 Ověřování odhadu proti skutečným srážkám</h3><p class="muted">Každý uložený záznam s venkovní teplotou a skutečně pozorovaným druhem srážek se započítá do statistiky.</p><div class="grid"><div class="metric"><span>Ověřené záznamy</span><strong id="precipSampleCount">0</strong></div><div class="metric"><span>Shoda teplotního odhadu</span><strong id="precipAccuracy">—</strong></div><div class="metric"><span>Poklesy tlaku mezi odečty</span><strong id="precipFallingCount">0</strong></div></div><div id="precipStatsDetail" class="muted" style="margin-top:10px">Zatím nejsou ověřitelné záznamy.</div></div>
 </div>
 <div class="card" id="cloudArchivePanel">
 <h2>☁️ Centrální archiv X-5 · bezpečná synchronizace</h2>
@@ -98,23 +98,33 @@ function del(id){return new Promise((resolve,reject)=>{const r=db.transaction(ST
 function fmt(v){return Number(v).toLocaleString('cs-CZ',{maximumFractionDigits:1});}
 function val(id){const v=$(id).value;return v===''?null:Number(v);}
 function readForm(){return {time:$('time').value,place:$('place').value.trim(),pressure_hpa:val('pressure'),altitude_m:val('altitude'),flir_avg_c:val('avg'),flir_max_c:val('max'),flir_min_c:val('min'),flir_points_c:[val('p1'),val('p2'),val('p3')],air_temp_c:val('airTemp'),humidity_percent:val('humidity'),precipitation_type:$('precipType').value,notes:$('notes').value.trim()};}
+function precipitationClass(temp){if(!Number.isFinite(temp))return null;if(temp<=-1)return 'sníh';if(temp<1.5)return 'smíšené';return 'déšť';}
+function observedClass(value){const v=String(value||'').toLocaleLowerCase('cs-CZ');if(v==='sníh')return 'sníh';if(v==='mokrý sníh'||v==='déšť se sněhem')return 'smíšené';if(v==='déšť')return 'déšť';return null;}
 function updatePrecipitationPanel(data){
  const rows=[...data].filter(r=>r.time&&Number.isFinite(Number(r.pressure_hpa))).sort((a,b)=>new Date(a.time)-new Date(b.time));
  const last=rows[rows.length-1],prev=rows.length>1?rows[rows.length-2]:null;
  $('precipPressure').textContent=last?fmt(last.pressure_hpa)+' hPa':'—';
- const delta=last&&prev?Number(last.pressure_hpa)-Number(prev.pressure_hpa):null;
+ const delta=last&&prev&&(last.place||'')===(prev.place||'')?Number(last.pressure_hpa)-Number(prev.pressure_hpa):null;
  $('precipPressureTrend').textContent=delta===null?'Málo dat':(delta>0?'+':'')+fmt(delta)+' hPa';
- $('precipAirTemp').textContent=last&&Number.isFinite(Number(last.air_temp_c))?fmt(last.air_temp_c)+' °C':'Nezadána';
- if(!last){$('precipAssessment').textContent='Zatím nejsou uložena měření.';$('precipExplanation').textContent='Ulož nový odečet tlaku a venkovní teploty vzduchu.';return;}
- const t=Number(last.air_temp_c),observed=last.precipitation_type||'';
- let assessment='Nelze určit druh srážek',explanation='Chybí skutečně změřená venkovní teplota vzduchu nebo pozorování srážek. FLIR povrchová teplota se k tomuto účelu nepoužívá.';
- if(Number.isFinite(t)&&observed&&observed!=='bez srážek'){
-   if(t<=-1){assessment='Podmínky u země odpovídají spíše sněžení';explanation='Zadané pozorování: '+observed+'. Teplota vzduchu '+fmt(t)+' °C. Teplejší vrstva ve výšce však může druh srážek změnit.';}
-   else if(t<1.5){assessment='Možný mokrý sníh nebo smíšené srážky';explanation='Zadané pozorování: '+observed+'. Teplota vzduchu '+fmt(t)+' °C je blízko bodu mrazu; mokrý sníh je možný, ale potvrzuje jej až přímé pozorování.';}
-   else{assessment='Déšť je při této teplotě pravděpodobnější';explanation='Zadané pozorování: '+observed+'. Teplota vzduchu '+fmt(t)+' °C. Výškový teplotní profil může výsledek ovlivnit.';}
- }else if(observed==='bez srážek'){assessment='Srážky nejsou pozorovány';explanation='Tlakový trend sám o sobě nedokazuje, že srážky začnou.';}
- if(delta!==null){explanation+=' Mezi posledními dvěma odečty se tlak '+(delta<-.2?'snížil':delta>.2?'zvýšil':'změnil jen málo')+' o '+Math.abs(delta).toFixed(1)+' hPa.';}
- $('precipAssessment').textContent=assessment;$('precipExplanation').textContent=explanation;
+ const hasTemp=last&&last.air_temp_c!==null&&last.air_temp_c!==undefined&&Number.isFinite(Number(last.air_temp_c));
+ $('precipAirTemp').textContent=hasTemp?fmt(last.air_temp_c)+' °C':'Nezadána';
+ if(!last){$('precipAssessment').textContent='Zatím nejsou uložena měření.';$('precipExplanation').textContent='Ulož nový odečet tlaku a venkovní teplotu vzduchu.';}
+ else {
+  const t=hasTemp?Number(last.air_temp_c):NaN,observed=last.precipitation_type||'';
+  let assessment='Nelze určit druh srážek',explanation='Chybí skutečně změřená venkovní teplota vzduchu nebo pozorování srážek. FLIR povrchová teplota se nepoužívá jako náhrada.';
+  if(hasTemp&&observed&&observed!=='bez srážek'){
+   if(t<=-1){assessment='Podmínky u země více odpovídají sněžení';explanation='Pozorováno: '+observed+'. Venkovní teplota '+fmt(t)+' °C. Teplotní profil ve výšce může druh srážek změnit.';}
+   else if(t<1.5){assessment='Možný mokrý sníh nebo smíšené srážky';explanation='Pozorováno: '+observed+'. Teplota '+fmt(t)+' °C je blízko bodu mrazu; mokrý sníh je nutné potvrdit pozorováním.';}
+   else{assessment='Déšť je při této teplotě pravděpodobnější';explanation='Pozorováno: '+observed+'. Teplota '+fmt(t)+' °C. Výškový teplotní profil může výsledek ovlivnit.';}
+  }else if(observed==='bez srážek'){assessment='Srážky nejsou pozorovány';explanation='Pokles tlaku může upozornit na změnu tlakové situace, ale sám nepotvrzuje vznik srážek.';}
+  if(delta!==null)explanation+=' Mezi posledními odečty stejného stanoviště se tlak '+(delta<-.2?'snížil':delta>.2?'zvýšil':'změnil jen málo')+' o '+Math.abs(delta).toFixed(1)+' hPa.';
+  $('precipAssessment').textContent=assessment;$('precipExplanation').textContent=explanation;
+ }
+ const verified=rows.filter(r=>r.air_temp_c!==null&&r.air_temp_c!==undefined&&Number.isFinite(Number(r.air_temp_c))&&observedClass(r.precipitation_type));
+ let correct=0,falling=0;verified.forEach(r=>{if(precipitationClass(Number(r.air_temp_c))===observedClass(r.precipitation_type))correct++;});
+ for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if((a.place||'')===(b.place||'')&&Number.isFinite(Number(a.pressure_hpa))&&Number.isFinite(Number(b.pressure_hpa))&&Number(b.pressure_hpa)<Number(a.pressure_hpa)-.2)falling++;}
+ $('precipSampleCount').textContent=String(verified.length);$('precipAccuracy').textContent=verified.length?Math.round(correct/verified.length*100)+' %':'—';$('precipFallingCount').textContent=String(falling);
+ $('precipStatsDetail').textContent=verified.length?'Shoda jednoduchého teplotního odhadu: '+correct+' z '+verified.length+' záznamů. Sníh a mokrý/smíšený sníh jsou hodnoceny jako oddělené skupiny; při malém počtu případů není procento statisticky průkazné.':'Pro zahájení ověřování ukládej venkovní teplotu a skutečně pozorovaný druh srážek. Záznamy bez srážek se do přesnosti druhu srážek nezapočítávají.';
 }
 function updateMetrics(v,n){$('mPressure').textContent=fmt(v.pressure_hpa)+' hPa';$('mAltitude').textContent=fmt(v.altitude_m)+' m';$('mAvg').textContent=fmt(v.flir_avg_c)+' °C';$('mMax').textContent=(v.flir_max_c>0?'+':'')+fmt(v.flir_max_c)+' °C';$('mMin').textContent=fmt(v.flir_min_c)+' °C';$('mCount').textContent=n;}
 function drawLineChart(target,records,series,yLabel){
