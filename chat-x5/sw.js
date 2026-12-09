@@ -2,8 +2,8 @@
  * v12: preserve Supabase auth in browser storage; update app shell safely.
  * Never cache Supabase/API/auth requests or other cross-origin responses.
  */
-const CACHE = 'chat-x5-v16';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE = 'chat-x5-v17';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-maskable.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
