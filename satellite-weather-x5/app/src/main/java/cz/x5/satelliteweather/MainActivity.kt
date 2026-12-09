@@ -436,7 +436,8 @@ class MainActivity : ComponentActivity() {
         val pairs = length / 2
         if (pairs < 2) return iqMetrics.value.copy(bytesReceived = totalBytes)
         var sumI = 0.0
-        var sumQ = 0.0        var sumPower = 0.0
+        var sumQ = 0.0
+        var sumPower = 0.0
         var peak = 0.0
         var clipped = 0
         for (n in 0 until pairs) {
