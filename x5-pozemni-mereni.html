@@ -56,6 +56,17 @@
 <div class="chartbox"><h3>Historický vývoj teplot FLIR</h3><div id="historyFlir"></div></div>
 <div class="chartbox"><h3>Detekce rychlých změn tlaku</h3><div class="field" style="max-width:320px"><label for="pressureThreshold">Prahová rychlost změny (hPa/h)</label><input id="pressureThreshold" type="number" min="0.1" step="0.1" value="1.0"></div><p class="muted">Jde o technické upozornění na změnu mezi dvěma po sobě jdoucími odečty stejného stanoviště, nikoli o meteorologickou výstrahu.</p><div id="pressureAlerts"></div></div>
 <div class="chartbox"><h3>Měsíční statistiky</h3><div id="monthlyStats" class="table-wrap"></div></div></div>
+<div class="card" id="cloudArchivePanel">
+<h2>☁️ Centrální archiv X-5 · bezpečná synchronizace</h2>
+<p class="muted">Místní měření se po přihlášení zálohují do oddělené databáze. Archiv je soukromý pro přihlášený účet. Záznamy jsou pouze přidávané: aplikace je neumí vzdáleně přepsat ani smazat. Termogramy se do cloudu neposílají.</p>
+<div class="grid">
+<div class="field"><label for="x5CloudEmail">E-mail účtu</label><input id="x5CloudEmail" type="email" autocomplete="username" placeholder="E-mail"></div>
+<div class="field"><label for="x5CloudPassword">Heslo účtu</label><input id="x5CloudPassword" type="password" autocomplete="current-password" placeholder="Heslo"></div>
+</div>
+<div class="row"><button class="btn primary" id="x5CloudLogin">Přihlásit a synchronizovat</button><button class="btn" id="x5CloudSignup">Vytvořit účet</button><button class="btn" id="x5CloudSync" disabled>↻ Synchronizovat nyní</button><button class="btn danger" id="x5CloudLogout" disabled>Odhlásit</button></div>
+<p id="x5CloudStatus" class="muted" role="status">Centrální archiv čeká na přihlášení.</p>
+<p class="hint">Po prvním přihlášení se nahrají dostupné místní záznamy a stáhnou se dříve zálohovaná měření. Použij stejný účet na tabletu i dalších zařízeních. Pokud účet vyžaduje potvrzení e-mailu, nejprve potvrď zprávu v e-mailové schránce.</p>
+</div>
 <div class="card"><h2>🗃️ Místní archiv měření</h2><div class="row"><button class="btn" id="json">Exportovat všechna data (JSON)</button><button class="btn" id="csv">Exportovat tabulku (CSV)</button><button class="btn danger" id="wipe">Smazat místní archiv</button></div><div id="records" class="muted" style="margin-top:12px">Načítám archiv…</div>
 <div class="chartbox"><h3>🛡️ Ochrana a obnova archivu</h3><p id="backupStatus" class="muted">Kontroluji místní zálohy…</p><div class="row"><button class="btn" id="backupExport">Stáhnout zálohu JSON</button><label class="btn" for="backupImport">Obnovit z JSON</label><input id="backupImport" type="file" accept="application/json,.json" hidden></div><p class="muted">Systém uchovává až dvě automatické místní zálohy. Zálohy jsou ve stejném úložišti zařízení, proto nenahrazují stažení JSON souboru mimo prohlížeč.</p></div></div>
 <div class="card"><h2>🔬 Jak modul používat</h2><ol><li>Pořiď odečet barometru a termogram FLIR.</li><li>Zapiš tlak, nadmořskou výšku a souhrnné teploty.</li><li>Ulož záznam; další měření přidávej ve stejném formuláři.</li><li>Pravidelně exportuj JSON nebo CSV jako zálohu.</li><li>Později lze data porovnat s NOAA GFS a nejbližšími stanicemi ČHMÚ.</li></ol><p class="muted">Archiv je zatím uložen pouze v tomto zařízení a prohlížeči. Vymazání dat prohlížeče může archiv odstranit; pravidelně používej export.</p></div>
@@ -229,5 +240,94 @@ $('wipe').onclick=async()=>{if(!confirm('Smazat celý místní archiv měření?
 $('backupExport').onclick=exportBackup;
 $('backupImport').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{await restoreFromFile(file);}catch(err){alert('Obnova se nezdařila: '+err.message);}finally{e.target.value='';}};
 openDB().then(async()=>{await render();await updateBackupStatus();await loadRegionalPressure();}).catch(e=>$('records').textContent='Místní databázi nelze otevřít: '+e.message);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=> {
+ const URL='https://ojjqvhijbjqmqasirjvz.supabase.co';
+ const KEY='sb_publishable_lTnXfnHE3El6At6Hmr3B9Q_eDPuUAiA';
+ const DB='x5-ground-observations', STORE='records';
+ const $=id=>document.getElementById(id);
+ const status=$('x5CloudStatus');
+ if(!window.supabase){status.textContent='Knihovnu centrálního archivu se nepodařilo načíst. Zkontroluj připojení k internetu.';return;}
+ const client=window.supabase.createClient(URL,KEY);
+ let db=null,working=false;
+ function openLocal(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,2);req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error);});}
+ function allLocal(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
+ function putLocal(value){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readwrite').objectStore(STORE).put(value);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+ function addLocal(value){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readwrite').objectStore(STORE).add(value);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+ async function keyFor(v){
+   const stable={time:v.time||'',place:v.place||'',pressure_hpa:v.pressure_hpa??null,altitude_m:v.altitude_m??null,flir_avg_c:v.flir_avg_c??null,flir_max_c:v.flir_max_c??null,flir_min_c:v.flir_min_c??null,flir_points_c:v.flir_points_c||[],notes:v.notes||'',saved_at:v.saved_at||''};
+   const bytes=new TextEncoder().encode(JSON.stringify(stable));
+   const digest=await crypto.subtle.digest('SHA-256',bytes);
+   return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+ }
+ async function sync(){
+  if(working)return; working=true;
+  $('x5CloudSync').disabled=true;
+  try{
+   const {data:{session}}=await client.auth.getSession();
+   if(!session){status.textContent='Nejsi přihlášen. Místní měření zůstávají v tomto zařízení.';return;}
+   const userId=session.user.id;
+   let local=await allLocal(),upload=[];
+   for(const v of local){
+    const recordKey=v.record_key||await keyFor(v);
+    if(!v.record_key){v.record_key=recordKey;await putLocal(v);}
+    const measurement={...v};delete measurement.id;delete measurement.image;delete measurement.record_key;
+    upload.push({user_id:userId,record_key:recordKey,recorded_at:v.time?new Date(v.time).toISOString():new Date(v.saved_at||Date.now()).toISOString(),measurement});
+   }
+   if(upload.length){
+    const {error}=await client.from('x5_ground_measurements').upsert(upload,{onConflict:'user_id,record_key',ignoreDuplicates:true});
+    if(error)throw error;
+   }
+   const {data:remote,error}=await client.from('x5_ground_measurements').select('record_key,recorded_at,measurement').order('recorded_at',{ascending:true});
+   if(error)throw error;
+   const known=new Set((await allLocal()).map(v=>v.record_key).filter(Boolean));
+   let restored=0;
+   for(const row of (remote||[])){
+    if(known.has(row.record_key))continue;
+    await addLocal({...row.measurement,record_key:row.record_key,restored_from_cloud:true});
+    known.add(row.record_key);restored++;
+   }
+   const total=(await allLocal()).length;
+   status.textContent='Synchronizace dokončena. Místní záznamy: '+total+' · centrální archiv: '+(remote||[]).length+' · nově obnovené: '+restored+'.';
+   $('x5CloudSync').disabled=false;
+   if(restored) setTimeout(()=>location.reload(),500);
+  }catch(e){
+   status.textContent='Synchronizace se nezdařila: '+(e.message||'neznámá chyba')+'. Místní data nebyla smazána.';
+  }finally{working=false;$('x5CloudSync').disabled=false;}
+ }
+ async function refreshAuth(){
+  const {data:{session}}=await client.auth.getSession();
+  const logged=!!session;
+  $('x5CloudLogin').disabled=logged;$('x5CloudSignup').disabled=logged;
+  $('x5CloudLogout').disabled=!logged;$('x5CloudSync').disabled=!logged;
+  status.textContent=logged?'Přihlášen účet: '+(session.user.email||'ověřený účet')+'. Kontroluji centrální archiv…':'Centrální archiv čeká na přihlášení.';
+  if(logged)await sync();
+ }
+ $('x5CloudLogin').onclick=async()=>{
+  const email=$('x5CloudEmail').value.trim(),password=$('x5CloudPassword').value;
+  if(!email||!password){status.textContent='Vyplň e-mail a heslo.';return;}
+  status.textContent='Ověřuji přihlášení…';
+  const {error}=await client.auth.signInWithPassword({email,password});
+  if(error){status.textContent='Přihlášení se nezdařilo: '+error.message;return;}
+  await refreshAuth();
+ };
+ $('x5CloudSignup').onclick=async()=>{
+  const email=$('x5CloudEmail').value.trim(),password=$('x5CloudPassword').value;
+  if(!email||password.length<8){status.textContent='Vyplň e-mail a heslo dlouhé alespoň 8 znaků.';return;}
+  status.textContent='Vytvářím účet…';
+  const {data,error}=await client.auth.signUp({email,password});
+  if(error){status.textContent='Registrace se nezdařila: '+error.message;return;}
+  if(!data.session){status.textContent='Účet byl vytvořen. Potvrď registrační e-mail a potom se přihlas.';return;}
+  await refreshAuth();
+ };
+ $('x5CloudSync').onclick=sync;
+ $('x5CloudLogout').onclick=async()=>{await client.auth.signOut();await refreshAuth();};
+ client.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
+ openLocal().then(refreshAuth).catch(e=>status.textContent='Místní archiv nelze otevřít: '+e.message);
+ const save=$('save');
+ if(save)save.addEventListener('click',()=>setTimeout(()=>{client.auth.getSession().then(({data})=>{if(data.session)sync();});},1800));
 })();
 </script></body></html>
