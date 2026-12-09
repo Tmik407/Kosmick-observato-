@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
@@ -31,20 +32,32 @@ class MainActivity : ComponentActivity() {
     private val usbStatus = mutableStateOf("Připoj Airspy HF+ Discovery přes USB OTG.")
     private val usbManager by lazy { getSystemService(USB_SERVICE) as UsbManager }
 
-    private val usbPermissionReceiver = object : BroadcastReceiver() {
+    // Keep the Android USB descriptor alive for a future native airspyhf_open_fd() call.
+    // The connection must be closed only after the native stream has stopped.
+    private var airspyConnection: UsbDeviceConnection? = null
+    private var connectedDeviceName: String? = null
+
+    private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != USB_PERMISSION_ACTION) return
-            val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-            val device = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-            }
-            usbStatus.value = when {
-                device == null -> "USB zařízení se odpojilo."
-                granted -> "Přístup k USB povolen: ${device.deviceName}. Ovladač a datový příjem ještě nejsou aktivní."
-                else -> "Přístup k USB nebyl povolen."
+            when (intent.action) {
+                USB_PERMISSION_ACTION -> {
+                    val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                    val device = intent.usbDeviceExtra()
+                    if (device == null) {
+                        usbStatus.value = "USB zařízení se odpojilo."
+                    } else if (granted) {
+                        openAuthorizedAirspy(device)
+                    } else {
+                        usbStatus.value = "Přístup k USB nebyl povolen."
+                    }
+                }
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    val device = intent.usbDeviceExtra()
+                    if (device != null && device.vendorId == AIRSPY_HF_VENDOR_ID && device.productId == AIRSPY_HF_PRODUCT_ID) {
+                        closeUsbConnection()
+                        usbStatus.value = "Airspy byl odpojen. Připoj přijímač znovu."
+                    }
+                }
             }
         }
     }
@@ -56,17 +69,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter(USB_PERMISSION_ACTION)
+        val filter = IntentFilter().apply {
+            addAction(USB_PERMISSION_ACTION)
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(usbPermissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(usbReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
-            registerReceiver(usbPermissionReceiver, filter)
+            registerReceiver(usbReceiver, filter)
         }
     }
 
     override fun onStop() {
-        runCatching { unregisterReceiver(usbPermissionReceiver) }
+        runCatching { unregisterReceiver(usbReceiver) }
+        // No native streaming exists yet, so it is safe to close the descriptor here.
+        closeUsbConnection()
         super.onStop()
     }
 
@@ -88,7 +106,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (usbManager.hasPermission(airspy)) {
-            usbStatus.value = "Airspy HF+ Discovery nalezen a USB přístup je povolen. Datový ovladač zatím není připojen."
+            openAuthorizedAirspy(airspy)
         } else {
             val permissionIntent = PendingIntent.getBroadcast(
                 this, 0, Intent(USB_PERMISSION_ACTION).setPackage(packageName),
@@ -98,6 +116,30 @@ class MainActivity : ComponentActivity() {
             usbManager.requestPermission(airspy, permissionIntent)
         }
     }
+
+    private fun openAuthorizedAirspy(device: UsbDevice) {
+        closeUsbConnection()
+        val connection = usbManager.openDevice(device)
+        if (connection == null) {
+            usbStatus.value = "Android povolil USB, ale zařízení nelze otevřít. Zkontroluj OTG kabel a napájení."
+            return
+        }
+
+        airspyConnection = connection
+        connectedDeviceName = device.deviceName
+        usbStatus.value = "USB spojení otevřeno: ${device.deviceName}. Descriptor připraven; nativní IQ ovladač zatím není připojen."
+    }
+
+    private fun closeUsbConnection() {
+        runCatching { airspyConnection?.close() }
+        airspyConnection = null
+        connectedDeviceName = null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun Intent.usbDeviceExtra(): UsbDevice? =
+        if (Build.VERSION.SDK_INT >= 33) getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        else getParcelableExtra(UsbManager.EXTRA_DEVICE)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,16 +202,16 @@ private fun SatelliteWeatherScreen(usbStatus: String, onScanUsb: () -> Unit) {
                             Text(selected.name, style = MaterialTheme.typography.headlineSmall)
                             Text(selected.frequency)
                             Button(onClick = { }, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                                Text("PŘÍJEM BUDE AKTIVOVÁN PO DOPLNĚNÍ SDR DEKODÉRU")
+                                Text("PŘÍJEM IQ BUDE ZAPNUT PO DOPLNĚNÍ NATIVNÍHO OVLADAČE")
                             }
                             Text(
-                                "USB vyhledání a žádost o oprávnění jsou připravené. IQ streaming, demodulace LRPT a tvorba snímků zatím nejsou implementovány.",
+                                "USB spojení a descriptor lze připravit. Skutečný IQ stream, demodulace LRPT a tvorba snímků zatím nejsou aktivní.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.2.0", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 0.3.0 • USB descriptor test", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
