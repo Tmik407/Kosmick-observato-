@@ -127,7 +127,19 @@ class MainActivity : ComponentActivity() {
 
         airspyConnection = connection
         connectedDeviceName = device.deviceName
-        usbStatus.value = "USB spojení otevřeno: ${device.deviceName}. Descriptor připraven; nativní IQ ovladač zatím není připojen."
+        val nativeResult = if (NativeAirspyBridge.isLoaded) {
+            NativeAirspyBridge.nativeOpenFromFd(connection.fileDescriptor)
+        } else {
+            Int.MIN_VALUE
+        }
+        usbStatus.value = when {
+            nativeResult == 0 -> "USB a nativní ovladač otevřeny: ${device.deviceName}. Před živým příjmem je ještě nutné ověřit IQ stream."
+            nativeResult == NativeAirspyBridge.BACKEND_NOT_BUNDLED ->
+                "USB spojení otevřeno: ${device.deviceName}. JNI most funguje, ale skutečný Airspy ovladač není přibalen."
+            nativeResult == Int.MIN_VALUE ->
+                "USB spojení otevřeno: ${device.deviceName}. Nativní knihovna se nenačetla."
+            else -> "USB spojení otevřeno, ale nativní ovladač vrátil chybu $nativeResult."
+        }
     }
 
     private fun closeUsbConnection() {
@@ -211,7 +223,7 @@ private fun SatelliteWeatherScreen(usbStatus: String, onScanUsb: () -> Unit) {
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.3.0 • USB descriptor test", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 0.4.0 • JNI bridge", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
