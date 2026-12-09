@@ -2,13 +2,14 @@
 
 Android application prototype for reception of weather images from polar-orbiting satellites.
 
-## Current prototype (0.6.0)
+## Current prototype (0.7.0)
 - Czech-language, tablet-friendly Compose interface.
 - Detects Airspy HF+ Discovery by USB VID:PID `03EB:800C`.
 - Detects the observed RTL-SDR USB ID `0BDA:2838`; the user's hardware photo identifies the receiver as RTL-SDR Blog V4 (R828D / RTL2832U).
 - Uses the external Android SDR Driver app for RTL-SDR V4 USB ownership and driver support.
 - Launches the driver's documented `iqsrc://` activity contract and requests a local rtl_tcp stream on `127.0.0.1:1234`.
 - Reads the rtl_tcp 12-byte device header, sends standard sample-rate and frequency commands, and counts received interleaved unsigned 8-bit IQ bytes.
+- Calculates live IQ diagnostics: RMS and peak levels in relative dBFS, DC offset, clipping percentage, strongest FFT bin offset and a 64-band relative spectrum from a 1024-point complex FFT.
 - Offers Meteor-M LRPT frequency presets (137.900 and 137.100 MHz).
 - Keeps the Airspy USB identification path separate.
 
@@ -25,6 +26,8 @@ The first target is Meteor-M LRPT. The preset frequencies are starting points an
 ## Important limits
 A successful external-driver result and TCP connection prove that the driver opened the device and the local IQ transport connected. A growing byte count confirms data is arriving over TCP, but does not by itself prove a valid antenna signal, correct tuning, usable IQ samples, successful demodulation, or decoded satellite images.
 
+The IQ diagnostics are raw-stream measurements, not calibrated dBm or proof of a valid satellite signal. The spectrum is a coarse 64-band view derived from a 1024-point FFT; it is intended for checking signal presence, DC spike and overload/clipping.
+
 This version does **not** yet implement IQ filtering, carrier/symbol synchronization, LRPT demodulation, error correction, or image reconstruction. Those are the next DSP/decoder stages. No physical reception has yet been verified on the user's tablet.
 
 The RTL-SDR Blog V4 requires V4-capable driver support for its R828D tuner and RF switching. See the [RTL-SDR Blog V4 guide](https://www.rtl-sdr.com/v4/).
@@ -35,13 +38,14 @@ The external SDR Driver app is GPL-2.0-or-later. X-5 launches its documented pub
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support and local networking permission. Connect the SDR using a suitable OTG adapter.
 
-## Development status 0.6.0
+## Development status 0.7.0
 - [x] USB identification for Airspy HF+ Discovery and the observed RTL-SDR ID.
 - [x] Android USB handling retained for Airspy.
 - [x] External SDR Driver launch for RTL-SDR V4 using the documented `iqsrc://` intent contract.
 - [x] Local rtl_tcp connection, device-header read, standard sample-rate/frequency commands and IQ byte counter.
 - [ ] Verify driver hand-off and live IQ byte flow on the user's tablet with the physical V4 dongle.
-- [ ] Add IQ signal-quality diagnostics and buffering/backpressure.
+- [x] Add live IQ RMS/peak, DC offset, clipping and coarse FFT spectrum diagnostics.
+- [ ] Add IQ buffering/backpressure and robust stream-quality checks.
 - [ ] Implement Meteor-M LRPT demodulation, synchronization, error correction and image decoding.
 - [ ] Verify decoded satellite images with a suitable antenna and a real satellite pass.
 
