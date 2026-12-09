@@ -19,8 +19,11 @@ This version recognizes the USB identifiers for Airspy HF+ Discovery and RTL-SDR
 
 RTL-SDR devices are sold with different tuner/board variants and may use different USB identifiers. This first compatibility step explicitly recognizes the ID observed on the user's tablet: `0BDA:2838`. Other RTL-SDR identifiers are not yet included.
 
+## RTL-SDR Blog V4 Android integration
+The known hardware target is RTL-SDR Blog V4 (R828D / RTL2832U), confirmed from the user's hardware photo. The USB ID `0BDA:2838` is detected, but that ID alone does not uniquely identify the V4 board revision. V4 requires a driver with its specific R828D tuner and RF switching changes. See [RTL-SDR Blog V4 Android integration decision](docs/RTL_SDR_BLOG_V4_ANDROID.md).
+
 ## Licensing
-No third-party native SDR driver or LRPT decoder has been bundled in this change. Before selecting a native backend for a commercial distribution, review its license and obtain any required commercial permission. Keep GPL-licensed components out of the commercial app unless distribution is intentionally made license-compliant.
+No third-party native SDR driver or LRPT decoder has been bundled in this change. The RTL-SDR Blog V4-capable driver fork is GPL-2.0; the separate Android SDR Driver app is GPL-2.0-or-later. Before selecting a backend for a commercial distribution, review the license and obtain any required permission. Keep GPL-licensed components out of the commercial app unless distribution is intentionally made license-compliant.
 
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support. Connect the SDR using a suitable OTG adapter.
