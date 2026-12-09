@@ -26,3 +26,7 @@ Open this directory in Android Studio (recent stable version), allow Gradle sync
 5. Image archive and export to Observatory X-5.
 
 The first release targets Meteor-M LRPT. NOAA APT is not a suitable primary target because the NOAA POES satellites have been decommissioned.
+
+## Native integration decision
+
+See [Airspy + Meteor LRPT integration requirements](docs/AIRSPY_METEOR_LRPT_INTEGRATION.md) for the Android USB descriptor lifetime, IQ-to-image processing chain, real-hardware acceptance tests, and GPL licensing considerations that must be resolved before bundling native driver/decoder components.
