@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
+import org.json.JSONObject
 
 private const val USB_PERMISSION_ACTION = "cz.x5.satelliteweather.USB_PERMISSION"
 private const val AIRSPY_HF_VENDOR_ID = 0x03EB
@@ -52,6 +54,8 @@ private data class IqMetrics(
     val dcOffset: Double = 0.0,
     val clippingPercent: Double = 0.0,
     val peakOffsetHz: Double = 0.0,
+    val strongestNonDcDbfs: Double = -120.0,
+    val peakProminenceDb: Double = 0.0,
     val peakBand: Int = 32,
     val dcBinDbfs: Double = -120.0,
     val dcSpikeDetected: Boolean = false,
@@ -64,6 +68,12 @@ private data class IqMetrics(
     val updatedAt: Long = 0L
 )
 
+
+private data class PeakEvent(val timestamp: Long, val centerFrequencyHz: Long, val offsetHz: Long, val levelDbfs: Double, val prominenceDb: Double) {
+    val absoluteFrequencyHz: Long get() = centerFrequencyHz + offsetHz
+}
+private data class SpectrumRecord(val timestamp: Long, val centerFrequencyHz: Long, val rmsDbfs: Double, val averageDbfs: Double, val maximumDbfs: Double, val peakFrequencyHz: Long, val peakLevelDbfs: Double)
+
 private data class SatellitePreset(val name: String, val frequency: String, val note: String) {
     val frequencyHz: Long
         get() = frequency.substringBefore(" ").replace(".", "").toLong() * 1_000L
@@ -71,7 +81,14 @@ private data class SatellitePreset(val name: String, val frequency: String, val 
 
 class MainActivity : ComponentActivity() {
     private val usbStatus = mutableStateOf("Připoj SDR přijímač přes USB OTG.")
+
     private val iqMetrics = mutableStateOf(IqMetrics())
+    private val peakEvents = mutableStateOf<List<PeakEvent>>(emptyList())
+    private val spectrumRecords = mutableStateOf<List<SpectrumRecord>>(emptyList())
+    private val archivePrefs by lazy { getSharedPreferences("x5_signal_archive", MODE_PRIVATE) }
+    @Volatile private var lastPeakLoggedAt = 0L
+    @Volatile private var lastPeakLoggedFrequencyHz = Long.MIN_VALUE
+    @Volatile private var lastSpectrumRecordAt = 0L
     private val usbManager by lazy { getSystemService(USB_SERVICE) as UsbManager }
     private var usbConnection: UsbDeviceConnection? = null
     private var connectedDeviceName: String? = null
@@ -118,12 +135,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadSignalArchive()
         setContent {
             SatelliteWeatherScreen(
-                usbStatus.value,
-                iqMetrics.value,
+                usbStatus.value, iqMetrics.value,
                 onScanUsb = { scanAndRequestUsb() },
-                onStartRtlDriver = { frequencyHz -> launchRtlDriver(frequencyHz) }
+                onStartRtlDriver = { frequencyHz -> launchRtlDriver(frequencyHz) },
+                peakEvents = peakEvents.value,
+                spectrumRecords = spectrumRecords.value,
+                onClearArchive = { clearSignalArchive() },
+                onShareArchive = { shareSignalArchive() }
             )
         }
     }
@@ -213,6 +234,9 @@ class MainActivity : ComponentActivity() {
         stopRtlTcpStream()
         iqMetrics.value = IqMetrics()
         synchronized(rmsHistory) { rmsHistory.clear() }
+        lastPeakLoggedAt = 0L
+        lastPeakLoggedFrequencyHz = Long.MIN_VALUE
+        lastSpectrumRecordAt = 0L
         rtlStreaming.set(true)
         usbStatus.value = "Ovladač potvrdil otevření přijímače. Připojuji IQ stream přes místní TCP…"
         Thread {
@@ -262,6 +286,7 @@ class MainActivity : ComponentActivity() {
                         val displayedMetrics = metrics.copy(rmsHistory = history)
                         runOnUiThread {
                             if (rtlStreaming.get()) {
+                                recordSignalObservations(displayedMetrics, pendingRtlFrequencyHz, now)
                                 iqMetrics.value = displayedMetrics
                                 usbStatus.value = "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
                             }
@@ -283,6 +308,89 @@ class MainActivity : ComponentActivity() {
         }.apply { name = "X5-RTL-TCP"; isDaemon = true }.start()
     }
 
+
+
+    private fun loadSignalArchive() {
+        val events = JSONArray(archivePrefs.getString("peak_events", "[]"))
+        peakEvents.value = (0 until events.length()).mapNotNull { i -> runCatching {
+            val x = events.getJSONObject(i)
+            PeakEvent(x.getLong("timestamp"), x.getLong("centerFrequencyHz"), x.getLong("offsetHz"), x.getDouble("levelDbfs"), x.getDouble("prominenceDb"))
+        }.getOrNull() }
+        val records = JSONArray(archivePrefs.getString("spectrum_records", "[]"))
+        spectrumRecords.value = (0 until records.length()).mapNotNull { i -> runCatching {
+            val x = records.getJSONObject(i)
+            SpectrumRecord(x.getLong("timestamp"), x.getLong("centerFrequencyHz"), x.getDouble("rmsDbfs"), x.getDouble("averageDbfs"), x.getDouble("maximumDbfs"), x.getLong("peakFrequencyHz"), x.getDouble("peakLevelDbfs"))
+        }.getOrNull() }
+        lastPeakLoggedAt = peakEvents.value.lastOrNull()?.timestamp ?: 0L
+        lastPeakLoggedFrequencyHz = peakEvents.value.lastOrNull()?.absoluteFrequencyHz ?: Long.MIN_VALUE
+        lastSpectrumRecordAt = spectrumRecords.value.lastOrNull()?.timestamp ?: 0L
+    }
+
+    private fun persistSignalArchive() {
+        val events = JSONArray()
+        peakEvents.value.forEach { e -> events.put(JSONObject().apply {
+            put("timestamp", e.timestamp); put("centerFrequencyHz", e.centerFrequencyHz); put("offsetHz", e.offsetHz)
+            put("levelDbfs", e.levelDbfs); put("prominenceDb", e.prominenceDb)
+        }) }
+        val records = JSONArray()
+        spectrumRecords.value.forEach { r -> records.put(JSONObject().apply {
+            put("timestamp", r.timestamp); put("centerFrequencyHz", r.centerFrequencyHz); put("rmsDbfs", r.rmsDbfs)
+            put("averageDbfs", r.averageDbfs); put("maximumDbfs", r.maximumDbfs)
+            put("peakFrequencyHz", r.peakFrequencyHz); put("peakLevelDbfs", r.peakLevelDbfs)
+        }) }
+        archivePrefs.edit().putString("peak_events", events.toString()).putString("spectrum_records", records.toString()).apply()
+    }
+
+    private fun recordSignalObservations(m: IqMetrics, centerHz: Long, now: Long) {
+        val absoluteHz = centerHz + m.peakOffsetHz.toLong()
+        val candidate = m.strongestNonDcDbfs > -90.0 && m.peakProminenceDb >= 10.0
+        if (candidate) {
+            val changed = lastPeakLoggedFrequencyHz == Long.MIN_VALUE || kotlin.math.abs(absoluteHz - lastPeakLoggedFrequencyHz) >= 5_000L
+            if (changed || now - lastPeakLoggedAt >= 30_000L) {
+                peakEvents.value = (peakEvents.value + PeakEvent(now, centerHz, m.peakOffsetHz.toLong(), m.strongestNonDcDbfs, m.peakProminenceDb)).takeLast(100)
+                lastPeakLoggedAt = now
+                lastPeakLoggedFrequencyHz = absoluteHz
+                persistSignalArchive()
+            }
+        }
+        if (now - lastSpectrumRecordAt >= 30_000L) {
+            spectrumRecords.value = (spectrumRecords.value + SpectrumRecord(now, centerHz, m.rmsDbfs, m.averageSpectrumDbfs, m.maximumSpectrumDbfs, absoluteHz, m.strongestNonDcDbfs)).takeLast(120)
+            lastSpectrumRecordAt = now
+            persistSignalArchive()
+        }
+    }
+
+    private fun clearSignalArchive() {
+        peakEvents.value = emptyList()
+        spectrumRecords.value = emptyList()
+        lastPeakLoggedAt = 0L
+        lastPeakLoggedFrequencyHz = Long.MIN_VALUE
+        lastSpectrumRecordAt = 0L
+        persistSignalArchive()
+    }
+
+    private fun shareSignalArchive() {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+        val text = buildString {
+            appendLine("SATELLITE WEATHER X-5 • ARCHIV SIGNÁLŮ")
+            appendLine("Spektrální kandidáti (nejde o automatickou identifikaci družice):")
+            peakEvents.value.forEach { e ->
+                appendLine(fmt.format(java.util.Date(e.timestamp)) + "; střed " + e.centerFrequencyHz + " Hz; kandidát " + e.absoluteFrequencyHz + " Hz; úroveň " + String.format(java.util.Locale.US, "%.1f", e.levelDbfs) + " dBFS; převýšení " + String.format(java.util.Locale.US, "%.1f", e.prominenceDb) + " dB")
+            }
+            appendLine()
+            appendLine("Záznamy spektra (přibližně po 30 s):")
+            spectrumRecords.value.forEach { r ->
+                appendLine(fmt.format(java.util.Date(r.timestamp)) + "; RMS " + String.format(java.util.Locale.US, "%.1f", r.rmsDbfs) + "; průměr " + String.format(java.util.Locale.US, "%.1f", r.averageDbfs) + "; maximum " + String.format(java.util.Locale.US, "%.1f", r.maximumDbfs) + " dBFS; kandidát " + r.peakFrequencyHz + " Hz")
+            }
+            appendLine("Relativní digitální IQ diagnostika; nikoli kalibrované RF měření ani potvrzení družicového signálu.")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "X-5 archiv rádiových měření")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "Sdílet archiv X-5"))
+    }
 
     private fun calculateIqMetrics(data: ByteArray, length: Int, totalBytes: Long): IqMetrics {
         val pairs = length / 2
@@ -362,6 +470,8 @@ class MainActivity : ComponentActivity() {
             dcOffset = kotlin.math.sqrt(meanI * meanI + meanQ * meanQ) / 127.5,
             clippingPercent = clipped * 100.0 / pairs,
             peakOffsetHz = (rfPeakBin - centerBin) * RTL_SAMPLE_RATE.toDouble() / nFft,
+            strongestNonDcDbfs = toDbfs(rfPeakMagnitude),
+            peakProminenceDb = toDbfs(rfPeakMagnitude) - averageNonDcSpectrumDbfs,
             peakBand = ((rfPeakBin * 64) / nFft).coerceIn(0, 63),
             dcBinDbfs = dcBinDbfs,
             dcSpikeDetected = dcSpikeDetected,
@@ -561,13 +671,50 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
     }
 }
 
+
+@Composable
+private fun SignalArchiveCard(peakEvents: List<PeakEvent>, spectrumRecords: List<SpectrumRecord>, onClear: () -> Unit, onShare: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ARCHIV A ANALÝZA SIGNÁLŮ X-5", style = MaterialTheme.typography.titleMedium)
+            Text("Kandidáti spektrálních špiček: " + peakEvents.size + " • uložené záznamy spektra: " + spectrumRecords.size)
+            Text("Kandidát se zaznamená při úrovni nad −90 dBFS a převýšení alespoň 10 dB nad průměrem spektra. Stejná frekvence se zaznamenává nejvýše jednou za 30 sekund.", style = MaterialTheme.typography.bodySmall)
+            if (peakEvents.isEmpty()) Text("Zatím nejsou zaznamenány žádné spektrální kandidáty.", style = MaterialTheme.typography.bodySmall)
+            peakEvents.takeLast(5).reversed().forEach { e ->
+                val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(e.timestamp))
+                val freq = String.format(java.util.Locale.US, "%.3f", e.absoluteFrequencyHz / 1_000_000.0)
+                val level = String.format(java.util.Locale.US, "%.1f", e.levelDbfs)
+                val prom = String.format(java.util.Locale.US, "%.1f", e.prominenceDb)
+                Text("$t • $freq MHz • $level dBFS • +$prom dB", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("POROVNÁNÍ SPEKTER • poslední záznamy", style = MaterialTheme.typography.labelLarge)
+            spectrumRecords.takeLast(5).reversed().forEach { r ->
+                val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(r.timestamp))
+                val rms = String.format(java.util.Locale.US, "%.1f", r.rmsDbfs)
+                val avg = String.format(java.util.Locale.US, "%.1f", r.averageDbfs)
+                val max = String.format(java.util.Locale.US, "%.1f", r.maximumDbfs)
+                Text("$t • RMS $rms • průměr $avg • maximum $max dBFS", style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) { Text("SDÍLET ARCHIV") }
+                OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) { Text("VYMAZAT") }
+            }
+            Text("Archiv je uložen lokálně v zařízení. Kandidáti nejsou automaticky rozpoznané rádiové ani družicové signály.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SatelliteWeatherScreen(
     usbStatus: String,
     iqMetrics: IqMetrics,
     onScanUsb: () -> Unit,
-    onStartRtlDriver: (Long) -> Unit
+    onStartRtlDriver: (Long) -> Unit,
+    peakEvents: List<PeakEvent>,
+    spectrumRecords: List<SpectrumRecord>,
+    onClearArchive: () -> Unit,
+    onShareArchive: () -> Unit
 ) {
     val presets = listOf(
         SatellitePreset("Meteor-M N2-3 / N2-4", "137.900 MHz", "LRPT • digitální přenos"),
@@ -606,6 +753,7 @@ private fun SatelliteWeatherScreen(
                     }
                 }
                 item { IqDiagnosticsCard(iqMetrics, selected.frequencyHz) }
+                item { SignalArchiveCard(peakEvents, spectrumRecords, onClearArchive, onShareArchive) }
                 item { Text("DRUŽICE METEOR-M", style = MaterialTheme.typography.titleLarge) }
                 items(presets) { preset ->
                     Card(
@@ -637,7 +785,7 @@ private fun SatelliteWeatherScreen(
                         }
                     }
                 }
-                item { Text("X-5 • Vývojová verze 0.9.0 • pokročilá IQ diagnostika", style = MaterialTheme.typography.labelSmall) }
+                item { Text("X-5 • Vývojová verze 1.0.0 • archiv a analýza signálů", style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
