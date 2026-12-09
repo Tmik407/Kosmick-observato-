@@ -1,13 +1,19 @@
-# X-5 WEATHER INTELLIGENCE (experimental)
+# X-5 WEATHER INTELLIGENCE — experimental
+Standalone experimental forecast workbench, isolated from the production weather page.
 
-Standalone experimental local-forecast workbench. Isolated under this directory; it does not modify the existing weather page or production workflows.
+## Prediction Engine v2
+- Uses time-series tendencies over a nominal 3-hour window: pressure, temperature and relative humidity.
+- Includes humidity, wind and current precipitation signals.
+- Estimates wet-bulb temperature for cautious rain / wet-snow / snow phase guidance.
+- Displays feature contributions transparently.
+- Archives observations and forecasts in browser local storage; supports JSON/CSV import and JSON export.
+- Verifies 3-hour forecasts against later observed precipitation (>=0.1 mm), reporting accuracy, precision, recall, false alarms, misses and a Brier-like diagnostic.
 
-- Manual observations and JSON/CSV import.
-- Explainable baseline using pressure tendency, temperature, humidity and wind.
-- Wet-bulb approximation for cautious rain/snow phase guidance.
-- Forecast archive and later verification against observed precipitation.
-- Browser-local storage; data is not uploaded.
+## Data
+The page reads the existing read-only ČHMÚ station snapshot at `data/chmi-stations-latest.json`. It filters to selected Ústecký-region sites with temperature, pressure and humidity. Snapshot generation and observation timestamps are shown. Existing CHMI workflow is reused; no duplicate collector is added.
 
-This is not a numerical weather prediction model and does not yet ingest live official feeds or use trained machine learning. A reliable model requires timestamped observations, forecast snapshots and verified outcomes. Pressure tendency alone cannot reliably predict precipitation.
+## Important limits
+This is an explainable heuristic, not numerical weather prediction, machine learning, or a calibrated probability forecast. The score is a relative signal only. A single latest station snapshot does not provide a pressure tendency: the browser needs multiple time-stamped observations from the same station. Verification metrics need a sufficiently large, representative sample. Local browser storage is device/browser-specific.
 
-Open index.html in a modern browser. JSON fields: timestamp, temperature_c, pressure_hpa, humidity_pct, optional wind_ms and precipitation_mm. CSV uses the same headers.
+## Run
+Open `index.html` in a modern browser or publish this directory as a static page after review. The live station JSON is fetched read-only; user-entered records remain in local storage.
