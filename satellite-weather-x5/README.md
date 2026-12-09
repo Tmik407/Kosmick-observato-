@@ -2,7 +2,7 @@
 
 Android application prototype for simple reception of weather images from polar-orbiting satellites.
 
-## Current prototype (0.3.0)
+## Current prototype (0.4.0)
 - Czech-language, tablet-friendly Compose interface.
 - Detects Airspy HF+ Discovery by USB VID:PID `03EB:800C`.
 - Requests Android USB permission and opens the authorized Android USB connection.
@@ -19,15 +19,17 @@ Airspy HF+ Discovery covers 64–260 MHz in VHF, including the 137 MHz weather-s
 ## Build
 Open this directory in Android Studio (recent stable version), allow Gradle sync, then run the app on an Android device with USB host support. Connect the SDR using a suitable OTG adapter.
 
-## Development status 0.3.0
+## Development status 0.4.0
 - [x] USB device detection and permission request.
 - [x] Open the authorized Android USB connection and obtain its file descriptor.
 - [x] Close the USB connection on detach or activity stop.
-- [ ] Native Airspy HF+ driver and live IQ streaming.
+- [x] Buildable JNI/CMake bridge scaffold; USB file descriptor reaches native entry point.
+- [ ] Integrate a license-approved Airspy HF+ backend; current native code intentionally returns BACKEND_NOT_BUNDLED.
+- [ ] Live IQ streaming and hardware verification.
 - [ ] Meteor-M LRPT demodulation and image decoding.
 - [ ] Satellite pass prediction, automatic capture and image archive.
 
-The USB descriptor step is implemented in code but still requires physical verification with the Airspy receiver on an Android device. The native driver is not packaged and the app must not claim live reception yet.
+The USB descriptor and JNI boundary are implemented in code but still require an Android build and physical verification. The C++ JNI library is only a stub: it does not contain the Airspy driver, does not tune the radio and does not stream IQ. The app must not claim live reception.
 
 The first release targets Meteor-M LRPT. NOAA APT is not a suitable primary target because the NOAA POES satellites have been decommissioned.
 
