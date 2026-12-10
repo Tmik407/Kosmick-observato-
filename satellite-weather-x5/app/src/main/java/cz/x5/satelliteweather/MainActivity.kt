@@ -320,31 +320,55 @@ class MainActivity : ComponentActivity() {
     private fun refreshSatellitePasses() {
         passStatus.value = "Aktualizuji předpověď průletů pro Litvínov…"
         Thread {
-            try {
-                val url = java.net.URL("https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/main/satellite-weather-x5/data/meteor-passes.json")
-                val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 12_000
-                    readTimeout = 12_000
-                    requestMethod = "GET"
+            var lastError: Exception? = null
+            var loadedRoot: JSONObject? = null
+            val dataUrls = listOf(
+                "https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/main/satellite-weather-x5/data/meteor-passes.json",
+                "https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/feature/satellite-weather-x5-lrpt-core/satellite-weather-x5/data/meteor-passes.json"
+            )
+            for (address in dataUrls) {
+                var connection: java.net.HttpURLConnection? = null
+                try {
+                    connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 12_000
+                        readTimeout = 12_000
+                        requestMethod = "GET"
+                        setRequestProperty("Cache-Control", "no-cache")
+                    }
+                    val statusCode = connection.responseCode
+                    if (statusCode !in 200..299) {
+                        throw java.io.IOException("HTTP $statusCode")
+                    }
+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                    loadedRoot = JSONObject(body)
+                    break
+                } catch (error: Exception) {
+                    lastError = error
+                } finally {
+                    connection?.disconnect()
                 }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-                val root = JSONObject(body)
-                val arr = root.optJSONArray("passes") ?: JSONArray()
-                val parsed = (0 until arr.length()).mapNotNull { i ->
-                    runCatching {
-                        val p = arr.getJSONObject(i)
-                        SatellitePass(p.getString("satellite"), p.getString("aosLocal"), p.getString("maxLocal"), p.getString("losLocal"), p.getDouble("maxElevationDeg"), p.getDouble("azimuthAtMaxDeg"))
-                    }.getOrNull()
-                }
+            }
+            val root = loadedRoot
+            if (root == null) {
                 runOnUiThread {
-                    satellitePasses.value = parsed
-                    val generated = root.optString("generatedLocal", "neznámý čas")
-                    passStatus.value = "Litvínov • aktualizováno $generated • ${parsed.size} průletů v následujících 48 hodinách"
+                    passStatus.value = "Předpověď není dostupná ze zdrojů GitHub. (${lastError?.message ?: "síťová chyba"})"
                 }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    passStatus.value = "Předpověď zatím není dostupná. Počkej na první výpočet. (${error.message ?: "síťová chyba"})"
+                return@Thread
+            }
+            val arr = root.optJSONArray("passes") ?: JSONArray()
+            val parsed = (0 until arr.length()).mapNotNull { i ->
+                runCatching {
+                    val p = arr.getJSONObject(i)
+                    SatellitePass(p.getString("satellite"), p.getString("aosLocal"), p.getString("maxLocal"), p.getString("losLocal"), p.getDouble("maxElevationDeg"), p.getDouble("azimuthAtMaxDeg"))
+                }.getOrNull()
+            }
+            runOnUiThread {
+                satellitePasses.value = parsed
+                val generated = root.optString("generatedLocal", "neznámý čas")
+                passStatus.value = if (root.isNull("generatedUtc") || generated == "neznámý čas") {
+                    "Data pro Litvínov jsou dostupná, ale čekají na první výpočet SGP4."
+                } else {
+                    "Litvínov • aktualizováno $generated • ${parsed.size} průletů v následujících 48 hodinách"
                 }
             }
         }.apply { name = "X5-Pass-Refresh"; isDaemon = true }.start()
