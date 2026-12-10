@@ -80,4 +80,39 @@ class LrptCcsdsCoreTest {
         assertArrayEquals(message + ByteArray(6), decoded)
     }
 
+
+    @Test fun rtlUnsignedIqConversionCentersZeroAtMidpoint() {
+        val converted = LrptDsp.unsigned8IqToFloat(byteArrayOf(0, 127, 128.toByte(), 255.toByte()))
+        assertEquals(-1f, converted[0], 0.0001f)
+        assertEquals(0f, converted[2], 0.0001f)
+        assertEquals(1f, converted[3], 0.0001f)
+    }
+
+    @Test fun lowPassFirHasUnityDcGainAndSymmetricTaps() {
+        val taps = LrptDsp.designLowPass(1_024_000.0, 100_000.0, 9)
+        assertEquals(1f, taps.sum(), 0.0001f)
+        for (i in taps.indices) assertEquals(taps[i], taps[taps.lastIndex - i], 0.000001f)
+    }
+
+    @Test fun complexFirPreservesConstantIqAwayFromEdges() {
+        val taps = LrptDsp.designLowPass(1_024_000.0, 100_000.0, 9)
+        val input = FloatArray(200 * 2)
+        for (i in 0 until 200) { input[2 * i] = 0.25f; input[2 * i + 1] = -0.5f }
+        val filtered = LrptDsp.filterComplex(input, taps)
+        for (i in 10 until 190) {
+            assertEquals(0.25f, filtered[2 * i], 0.0001f)
+            assertEquals(-0.5f, filtered[2 * i + 1], 0.0001f)
+        }
+    }
+
+    @Test fun linearResamplerPreservesEndpointsAndComplexPairing() {
+        val input = floatArrayOf(0f, 1f, 2f, 3f, 4f, 5f, 6f, 7f)
+        val output = LrptDsp.resampleLinear(input, 4.0, 2.0)
+        assertEquals(4, output.size / 2)
+        assertEquals(0f, output[0], 0.0001f)
+        assertEquals(1f, output[1], 0.0001f)
+        assertEquals(6f, output[6], 0.0001f)
+        assertEquals(7f, output[7], 0.0001f)
+    }
+
 }
