@@ -90,5 +90,5 @@ internal object LrptDsp {
         return result
     }
 
-    private const val nineTaps =  nine
+    private const val nineTaps = 9
 }
