@@ -2,17 +2,17 @@
 """Archive Kyoto WDC hourly Dst index for Observatory X-5 (UTC, no interpolation)."""
 import json, urllib.request
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path\nfrom urllib.error import HTTPError
 
 OUT=Path("dst-history.json")
-URL="https://wdcvmweb.kugi.kyoto-u.ac.jp/hapi/data"
+URL="https://wdc.kugi.kyoto-u.ac.jp/hapi/data"
 
 def iso(d):
     return d.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 
 def fetch(start,end):
     from urllib.parse import urlencode
-    params={"dataset":"hour_dst","start":iso(start),"stop":iso(end),"format":"json"}
+    params={"id":"hour_dst","time.min":iso(start),"time.max":iso(end),"format":"json"}
     req=urllib.request.Request(URL+"?"+urlencode(params),headers={"User-Agent":"Kosmicka-Observator-X5/1.0","Cache-Control":"no-cache"})
     with urllib.request.urlopen(req,timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
