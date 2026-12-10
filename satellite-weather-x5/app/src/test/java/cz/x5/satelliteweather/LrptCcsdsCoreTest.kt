@@ -115,4 +115,35 @@ class LrptCcsdsCoreTest {
         assertEquals(7f, output[7], 0.0001f)
     }
 
+
+    @Test fun streamingConditionerIsInvariantToTcpChunkBoundaries() {
+        val input = ByteArray(4096) { ((it * 37 + 11) and 0xFF).toByte() }
+        val whole = LrptDsp.StreamingIqConditioner().process(input)
+        val chunkedConditioner = LrptDsp.StreamingIqConditioner()
+        val pieces = ArrayList<Float>()
+        var offset = 0
+        val sizes = intArrayOf(1, 17, 128, 3, 511, 64, 1024, 7, 2341)
+        var part = 0
+        while (offset < input.size) {
+            val count = minOf(sizes[part % sizes.size], input.size - offset)
+            val chunk = input.copyOfRange(offset, offset + count)
+            pieces.addAll(chunkedConditioner.process(chunk).toList())
+            offset += count
+            part++
+        }
+        assertEquals(whole.size, pieces.size)
+        for (i in whole.indices) assertEquals(whole[i], pieces[i], 0.000001f)
+    }
+
+    @Test fun streamingConditionerCarriesOddByteAcrossChunks() {
+        val input = byteArrayOf(0, 127, 128.toByte(), 255.toByte(), 10, 20, 30, 40)
+        val single = LrptDsp.StreamingIqConditioner(decimation = 1).process(input)
+        val split = LrptDsp.StreamingIqConditioner(decimation = 1)
+        val first = split.process(input.copyOfRange(0, 3))
+        val second = split.process(input.copyOfRange(3, input.size))
+        assertEquals(single.size, first.size + second.size)
+        val joined = first + second
+        for (i in single.indices) assertEquals(single[i], joined[i], 0.000001f)
+    }
+
 }
