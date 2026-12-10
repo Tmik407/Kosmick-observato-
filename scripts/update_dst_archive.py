@@ -12,7 +12,7 @@ def iso(d):
 
 def fetch(start,end):
     from urllib.parse import urlencode
-    params={"id":"hour_dst","time.min":iso(start),"time.max":iso(end),"format":"json"}
+    params={"dataset":"hour_dst","start":iso(start),"stop":iso(end),"format":"json"}
     req=urllib.request.Request(URL+"?"+urlencode(params),headers={"User-Agent":"Kosmicka-Observator-X5/1.0","Cache-Control":"no-cache"})
     with urllib.request.urlopen(req,timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
