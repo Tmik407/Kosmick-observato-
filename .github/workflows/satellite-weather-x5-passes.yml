@@ -1,6 +1,12 @@
 name: SATELLITE WEATHER X-5 pass predictions
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "feature/satellite-weather-x5-lrpt-core"
+    paths:
+      - ".github/workflows/satellite-weather-x5-passes.yml"
+      - "scripts/generate_meteor_passes.py"
   schedule:
     - cron: "17 */6 * * *"
 permissions:

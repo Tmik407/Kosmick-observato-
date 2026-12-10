@@ -15,7 +15,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -275,6 +275,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val buffer = ByteArray(64 * 1024)
+                val lrptConditioner = LrptDsp.StreamingIqConditioner()
+                var conditionedSamples = 0L
                 var totalBytes = 0L
                 var lastReport = System.currentTimeMillis()
                 while (rtlStreaming.get()) {
@@ -282,6 +284,8 @@ class MainActivity : ComponentActivity() {
                     if (count < 0) throw IllegalStateException("IQ stream byl ukončen.")
                     if (count == 0) continue
                     totalBytes += count
+                    val conditionedIq = lrptConditioner.process(buffer, count)
+                    conditionedSamples += conditionedIq.size / 2
                     val metrics = calculateIqMetrics(buffer, count, totalBytes)
                     val now = System.currentTimeMillis()
                     if (now - lastReport >= 1_000) {
@@ -295,7 +299,7 @@ class MainActivity : ComponentActivity() {
                             if (rtlStreaming.get()) {
                                 recordSignalObservations(displayedMetrics, pendingRtlFrequencyHz, now)
                                 iqMetrics.value = displayedMetrics
-                                usbStatus.value = "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
+                                usbStatus.value = "RTL-SDR Blog V4: IQ stream běží. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT filtr: 60 kHz, výstup 256 kS/s; zpracováno ${conditionedSamples / 1_000} k komplexních vzorků. Demodulace a dekódování rámců jsou další etapa."
                             }
                         }
                         lastReport = now
@@ -320,31 +324,55 @@ class MainActivity : ComponentActivity() {
     private fun refreshSatellitePasses() {
         passStatus.value = "Aktualizuji předpověď průletů pro Litvínov…"
         Thread {
-            try {
-                val url = java.net.URL("https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/main/satellite-weather-x5/data/meteor-passes.json")
-                val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 12_000
-                    readTimeout = 12_000
-                    requestMethod = "GET"
+            var lastError: Exception? = null
+            var loadedRoot: JSONObject? = null
+            val dataUrls = listOf(
+                "https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/main/satellite-weather-x5/data/meteor-passes.json",
+                "https://raw.githubusercontent.com/Tmik407/Kosmick-observato-/feature/satellite-weather-x5-lrpt-core/satellite-weather-x5/data/meteor-passes.json"
+            )
+            for (address in dataUrls) {
+                var connection: java.net.HttpURLConnection? = null
+                try {
+                    connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 12_000
+                        readTimeout = 12_000
+                        requestMethod = "GET"
+                        setRequestProperty("Cache-Control", "no-cache")
+                    }
+                    val statusCode = connection.responseCode
+                    if (statusCode !in 200..299) {
+                        throw java.io.IOException("HTTP $statusCode")
+                    }
+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                    loadedRoot = JSONObject(body)
+                    break
+                } catch (error: Exception) {
+                    lastError = error
+                } finally {
+                    connection?.disconnect()
                 }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-                val root = JSONObject(body)
-                val arr = root.optJSONArray("passes") ?: JSONArray()
-                val parsed = (0 until arr.length()).mapNotNull { i ->
-                    runCatching {
-                        val p = arr.getJSONObject(i)
-                        SatellitePass(p.getString("satellite"), p.getString("aosLocal"), p.getString("maxLocal"), p.getString("losLocal"), p.getDouble("maxElevationDeg"), p.getDouble("azimuthAtMaxDeg"))
-                    }.getOrNull()
-                }
+            }
+            val root = loadedRoot
+            if (root == null) {
                 runOnUiThread {
-                    satellitePasses.value = parsed
-                    val generated = root.optString("generatedLocal", "neznámý čas")
-                    passStatus.value = "Litvínov • aktualizováno $generated • ${parsed.size} průletů v následujících 48 hodinách"
+                    passStatus.value = "Předpověď není dostupná ze zdrojů GitHub. (${lastError?.message ?: "síťová chyba"})"
                 }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    passStatus.value = "Předpověď zatím není dostupná. Počkej na první výpočet. (${error.message ?: "síťová chyba"})"
+                return@Thread
+            }
+            val arr = root.optJSONArray("passes") ?: JSONArray()
+            val parsed = (0 until arr.length()).mapNotNull { i ->
+                runCatching {
+                    val p = arr.getJSONObject(i)
+                    SatellitePass(p.getString("satellite"), p.getString("aosLocal"), p.getString("maxLocal"), p.getString("losLocal"), p.getDouble("maxElevationDeg"), p.getDouble("azimuthAtMaxDeg"))
+                }.getOrNull()
+            }
+            runOnUiThread {
+                satellitePasses.value = parsed
+                val generated = root.optString("generatedLocal", "neznámý čas")
+                passStatus.value = if (root.isNull("generatedUtc") || generated == "neznámý čas") {
+                    "Data pro Litvínov jsou dostupná, ale čekají na první výpočet SGP4."
+                } else {
+                    "Litvínov • aktualizováno $generated • ${parsed.size} průletů v následujících 48 hodinách"
                 }
             }
         }.apply { name = "X5-Pass-Refresh"; isDaemon = true }.start()
@@ -436,7 +464,8 @@ class MainActivity : ComponentActivity() {
         val pairs = length / 2
         if (pairs < 2) return iqMetrics.value.copy(bytesReceived = totalBytes)
         var sumI = 0.0
-        var sumQ = 0.0        var sumPower = 0.0
+        var sumQ = 0.0
+        var sumPower = 0.0
         var peak = 0.0
         var clipped = 0
         for (n in 0 until pairs) {
@@ -655,23 +684,19 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
                     listOf("0", "−20", "−40", "−60", "−80", "−100").forEach {
                         Text(it, style = MaterialTheme.typography.labelSmall)
                     }
-                }                Canvas(Modifier.weight(1f).fillMaxHeight()) {
-                    val count = metrics.spectrum.size
-                    val plotHeight = size.height
-                    val gap = 2.dp.toPx()
-                    val barWidth = (size.width - gap * (count - 1)) / count
-                    listOf(0f, -20f, -40f, -60f, -80f, -100f).forEach { db ->
-                        val y = ((0f - db) / 100f) * plotHeight
-                        drawLine(Color.Gray.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                    }
+                }
+                Row(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     metrics.spectrum.forEachIndexed { index, db ->
                         val normalized = ((db + 100f) / 100f).coerceIn(0f, 1f)
-                        val barHeight = normalized * plotHeight
                         val color = if (index == metrics.peakBand) Color(0xFFE07A32) else Color(0xFF6550A4)
-                        drawRect(
-                            color = color,
-                            topLeft = Offset(index * (barWidth + gap), plotHeight - barHeight),
-                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                        Box(
+                            Modifier.weight(1f)
+                                .fillMaxHeight(normalized.coerceAtLeast(0.02f))
+                                .background(color, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
                         )
                     }
                 }
@@ -685,20 +710,18 @@ private fun IqDiagnosticsCard(metrics: IqMetrics, centerFrequencyHz: Long) {
             }
             Text("OSA X: MHz • rozsah ±512 kHz • oranžově nejsilnější oblast mimo střed", style = MaterialTheme.typography.bodySmall)
             Text("HISTORIE RMS • posledních až 60 sekund", style = MaterialTheme.typography.labelMedium)
-            Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-                val history = metrics.rmsHistory
-                if (history.size >= 2) {
-                    val minDb = -100f
-                    val maxDb = 0f
-                    val points = history.mapIndexed { index, value ->
-                        Offset(
-                            x = index.toFloat() / (history.size - 1) * size.width,
-                            y = size.height - ((value.coerceIn(minDb, maxDb) - minDb) / (maxDb - minDb)) * size.height
-                        )
-                    }
-                    for (i in 0 until points.lastIndex) {
-                        drawLine(Color(0xFF6550A4), points[i], points[i + 1], 2.dp.toPx())
-                    }
+            Row(
+                Modifier.fillMaxWidth().height(72.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                metrics.rmsHistory.forEach { value ->
+                    val normalized = ((value + 100f) / 100f).coerceIn(0f, 1f)
+                    Box(
+                        Modifier.weight(1f)
+                            .fillMaxHeight(normalized.coerceAtLeast(0.02f))
+                            .background(Color(0xFF6550A4), RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                    )
                 }
             }
             Text(if (metrics.rmsHistory.isEmpty()) "Čekám na průběh měření…" else "Průběh RMS v čase • rozsah −100 až 0 dBFS",
