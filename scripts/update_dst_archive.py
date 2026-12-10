@@ -2,7 +2,8 @@
 """Archive Kyoto WDC hourly Dst index for Observatory X-5 (UTC, no interpolation)."""
 import json, urllib.request
 from datetime import datetime, timedelta, timezone
-from pathlib import Path\nfrom urllib.error import HTTPError
+from pathlib import Path
+from urllib.error import HTTPError
 
 OUT=Path("dst-history.json")
 URL="https://wdc.kugi.kyoto-u.ac.jp/hapi/data"
