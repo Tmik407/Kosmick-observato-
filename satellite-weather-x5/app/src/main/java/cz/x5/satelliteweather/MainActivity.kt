@@ -275,6 +275,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val buffer = ByteArray(64 * 1024)
+                val lrptConditioner = LrptDsp.StreamingIqConditioner()
+                var conditionedSamples = 0L
                 var totalBytes = 0L
                 var lastReport = System.currentTimeMillis()
                 while (rtlStreaming.get()) {
@@ -282,6 +284,8 @@ class MainActivity : ComponentActivity() {
                     if (count < 0) throw IllegalStateException("IQ stream byl ukončen.")
                     if (count == 0) continue
                     totalBytes += count
+                    val conditionedIq = lrptConditioner.process(buffer, count)
+                    conditionedSamples += conditionedIq.size / 2
                     val metrics = calculateIqMetrics(buffer, count, totalBytes)
                     val now = System.currentTimeMillis()
                     if (now - lastReport >= 1_000) {
@@ -295,7 +299,7 @@ class MainActivity : ComponentActivity() {
                             if (rtlStreaming.get()) {
                                 recordSignalObservations(displayedMetrics, pendingRtlFrequencyHz, now)
                                 iqMetrics.value = displayedMetrics
-                                usbStatus.value = "RTL-SDR Blog V4: přijímám IQ data přes TCP. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT dekodér zatím není připojen."
+                                usbStatus.value = "RTL-SDR Blog V4: IQ stream běží. ${totalBytes / 1_000_000} MB přijato; ${pendingRtlFrequencyHz / 1_000_000.0} MHz. LRPT filtr: 60 kHz, výstup 256 kS/s; zpracováno ${conditionedSamples / 1_000} k komplexních vzorků. Demodulace a dekódování rámců jsou další etapa."
                             }
                         }
                         lastReport = now
