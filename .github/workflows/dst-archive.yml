@@ -1,0 +1,51 @@
+name: Archiv hodinového indexu Dst X-5
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/update_dst_archive.py"
+      - ".github/workflows/dst-archive.yml"
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: x5-dst-archive-writes
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Aktualizovat archiv Dst z Kyoto WDC
+        run: python scripts/update_dst_archive.py
+      - name: Ověřit archiv Dst
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("dst-history.json").read_text(encoding="utf-8"))
+          rows=d.get("rows")
+          assert isinstance(rows,list) and len(rows)>=24, "Dst archive unexpectedly short"
+          assert all(isinstance(r.get("t"),int) and isinstance(r.get("dst_nt"),(int,float)) for r in rows)
+          assert all(a["t"]<b["t"] for a,b in zip(rows,rows[1:])), "Dst timestamps not strictly increasing"
+          assert d.get("interpolation") is False
+          print(f"DST archive integrity OK: {len(rows)} rows")
+          PY
+      - name: Uložit archiv Dst
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp dst-history.json /tmp/dst-history.json
+          git pull --rebase origin main
+          cp /tmp/dst-history.json dst-history.json
+          git add dst-history.json
+          if git diff --cached --quiet; then echo "Dst archive unchanged"; exit 0; fi
+          git commit -m "Aktualizace hodinového archivu Dst"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          exit 1
