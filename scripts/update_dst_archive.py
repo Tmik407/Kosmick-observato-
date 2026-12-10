@@ -27,8 +27,8 @@ def main():
     start=now-timedelta(days=90)
     rows=[]
     cursor=start
-    while cursor < now+timedelta(hours=1):
-        stop=min(cursor+timedelta(days=14),now+timedelta(hours=1))
+    while cursor < now:
+        stop=min(cursor+timedelta(days=14),now)
         payload=fetch(cursor,stop)
         for item in payload.get("data",[]):
             try:
