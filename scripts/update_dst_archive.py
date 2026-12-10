@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 OUT=Path("dst-history.json")
-URL="https://wdc.kugi.kyoto-u.ac.jp/hapi/data"
+URL="https://wdcvmweb.kugi.kyoto-u.ac.jp/hapi/data"
 
 def iso(d):
     return d.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
