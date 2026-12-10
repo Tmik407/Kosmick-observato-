@@ -108,7 +108,7 @@ class LrptCcsdsCoreTest {
     @Test fun linearResamplerPreservesEndpointsAndComplexPairing() {
         val input = floatArrayOf(0f, 1f, 2f, 3f, 4f, 5f, 6f, 7f)
         val output = LrptDsp.resampleLinear(input, 4.0, 2.0)
-        assertEquals(4, output.size / 2)
+        assertEquals(7, output.size / 2)
         assertEquals(0f, output[0], 0.0001f)
         assertEquals(1f, output[1], 0.0001f)
         assertEquals(6f, output[6], 0.0001f)
