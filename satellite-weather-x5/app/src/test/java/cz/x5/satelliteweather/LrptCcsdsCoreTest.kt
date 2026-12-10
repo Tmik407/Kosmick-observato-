@@ -41,4 +41,43 @@ class LrptCcsdsCoreTest {
         assertArrayEquals(floatArrayOf(0.8f, -0.7f, -0.2f, 0.3f), soft, 0.0001f)
         assertArrayEquals(byteArrayOf(0, 1, 1, 0), LrptCcsdsCore.hardBits(soft))
     }
+
+    private fun convolutionallyEncode(input: ByteArray, tailBits: Int = 0): FloatArray {
+        var state = 0
+        val output = FloatArray((input.size + tailBits) * 2)
+        val polynomials = intArrayOf(0x79, 0x5B)
+        fun parity(value: Int) = Integer.bitCount(value) and 1
+        for (index in 0 until input.size + tailBits) {
+            val bit = if (index < input.size) input[index].toInt() else 0
+            val reg = ((state shl 1) or bit) and 0x7F
+            output[index * 2] = if (parity(reg and polynomials[0]) == 0) 1f else -1f
+            output[index * 2 + 1] = if (parity(reg and polynomials[1]) == 0) 1f else -1f
+            state = reg and 0x3F
+        }
+        return output
+    }
+
+    @Test fun viterbiDecodesKnownSequenceWithZeroTermination() {
+        val message = byteArrayOf(1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1)
+        val coded = convolutionallyEncode(message, tailBits = 6)
+        val decoded = LrptCcsdsCore.viterbiDecode(coded, forceZeroTermination = true)
+        assertArrayEquals(message + ByteArray(6), decoded)
+    }
+
+    @Test fun viterbiDecodesUnterminatedSequenceFromBestFinalState() {
+        val message = byteArrayOf(1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1)
+        val coded = convolutionallyEncode(message)
+        val decoded = LrptCcsdsCore.viterbiDecode(coded, forceZeroTermination = false)
+        assertArrayEquals(message, decoded)
+    }
+
+    @Test fun viterbiCorrectsLowConfidenceBitErrors() {
+        val message = byteArrayOf(1, 0, 1, 1, 1, 0, 0, 1, 0, 1)
+        val coded = convolutionallyEncode(message, tailBits = 6)
+        coded[5] = -coded[5] * 0.08f
+        coded[12] = -coded[12] * 0.12f
+        val decoded = LrptCcsdsCore.viterbiDecode(coded, forceZeroTermination = true)
+        assertArrayEquals(message + ByteArray(6), decoded)
+    }
+
 }
