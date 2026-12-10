@@ -25,22 +25,26 @@ def fetch(start,end):
 def main():
     now=datetime.now(timezone.utc)
     start=now-timedelta(days=90)
-    payload=fetch(start,now+timedelta(hours=1))
     rows=[]
-    for item in payload.get("data",[]):
-        try:
-            if isinstance(item,list):
-                stamp,value=item[0],item[1]
-            else:
-                stamp=item.get("Time",item.get("time"))
-                value=item.get("dstValue",item.get("dst"))
-            t=datetime.fromisoformat(str(stamp).replace("Z","+00:00"))
-            if t.tzinfo is None:t=t.replace(tzinfo=timezone.utc)
-            value=float(value)
-            if value == -9999 or value == -999.9 or not (-5000 < value < 5000):continue
-            rows.append({"t":int(t.timestamp()*1000),"dst_nt":value})
-        except (ValueError,TypeError,IndexError,KeyError):
-            continue
+    cursor=start
+    while cursor < now+timedelta(hours=1):
+        stop=min(cursor+timedelta(days=14),now+timedelta(hours=1))
+        payload=fetch(cursor,stop)
+        for item in payload.get("data",[]):
+            try:
+                if isinstance(item,list):
+                    stamp,value=item[0],item[1]
+                else:
+                    stamp=item.get("Time",item.get("time"))
+                    value=item.get("dstValue",item.get("dst"))
+                t=datetime.fromisoformat(str(stamp).replace("Z","+00:00"))
+                if t.tzinfo is None:t=t.replace(tzinfo=timezone.utc)
+                value=float(value)
+                if value in (99999,9999,-9999,-999.9) or not (-5000 < value < 5000):continue
+                rows.append({"t":int(t.timestamp()*1000),"dst_nt":value})
+            except (ValueError,TypeError,IndexError,KeyError):
+                continue
+        cursor=stop
     old=[]
     if OUT.exists():
         try:old=json.loads(OUT.read_text(encoding="utf-8")).get("rows",[])
