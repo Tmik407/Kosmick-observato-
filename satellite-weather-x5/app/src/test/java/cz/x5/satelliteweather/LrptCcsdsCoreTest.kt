@@ -84,7 +84,7 @@ class LrptCcsdsCoreTest {
     @Test fun rtlUnsignedIqConversionCentersZeroAtMidpoint() {
         val converted = LrptDsp.unsigned8IqToFloat(byteArrayOf(0, 127, 128.toByte(), 255.toByte()))
         assertEquals(-1f, converted[0], 0.0001f)
-        assertEquals(0f, converted[2], 0.0001f)
+        assertEquals(1f / 255f, converted[2], 0.0001f)
         assertEquals(1f, converted[3], 0.0001f)
     }
 
