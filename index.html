@@ -2390,9 +2390,10 @@ startWhenNear("aceComparePanel",refreshAceComparison,10*60*1000);
    const now=new Date(),end=new Date(now.getTime()+3600000),start=new Date(now.getTime()-7*86400000);
    const iso=d=>d.toISOString().replace(".000Z","Z");
    const kpUrl="https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
-   const dstUrl="https://wdc.kugi.kyoto-u.ac.jp/hapi/data?id=hour_dst&time.min="+encodeURIComponent(iso(start))+"&time.max="+encodeURIComponent(iso(end))+"&format=json";
-   const [kr,dr,wr]=await Promise.all([
+   const dstUrl="https://wdc.kugi-u.ac.jp/hapi/data?id=hour_dst&time.min="+encodeURIComponent(iso(start))+"&time.max="+encodeURIComponent(iso(end))+"&format=json";
+   const [kr,ar,dr,wr]=await Promise.all([
     fetch(kpUrl,{cache:"no-store"}),
+    fetch("./dst-history.json?ts="+Date.now(),{cache:"no-store"}),
     fetch(dstUrl,{cache:"no-store"}),
     fetch("./space-weather-history.json?ts="+Date.now(),{cache:"no-store"})
    ]);
@@ -2400,11 +2401,17 @@ startWhenNear("aceComparePanel",refreshAceComparison,10*60*1000);
    const raw=await kr.json(),kpRows=Array.isArray(raw)?raw.map(r=>({t:Date.parse(r.time_tag||r.time),kp:Number(r.Kp??r.kp)})).filter(r=>Number.isFinite(r.t)&&Number.isFinite(r.kp)&&r.kp>=0&&r.kp<=9).sort((a,b)=>a.t-b.t):[];
    if(!kpRows.length)throw Error("NOAA neposkytla platné Kp záznamy");
    let dstRows=[],dstNote="Dst nedostupné";
-   if(dr.ok){
+   if(ar.ok){
+    const archive=await ar.json(),data=Array.isArray(archive.rows)?archive.rows:[];
+    dstRows=data.map(r=>({t:Number(r.t),dst:Number(r.dst_nt)})).filter(r=>Number.isFinite(r.t)&&Number.isFinite(r.dst)&&Math.abs(r.dst)<5000&&r.t>=start.getTime()&&r.t<=end.getTime()).sort((a,b)=>a.t-b.t);
+    if(dstRows.length)dstNote="Dst archiv Kyoto: "+dstRows.length+" platných hodinových hodnot";
+   }
+   if(!dstRows.length&&dr.ok){
     const d=await dr.json(),data=Array.isArray(d.data)?d.data:[];
     dstRows=data.map(r=>Array.isArray(r)?{t:Date.parse(r[0]),dst:Number(r[1])}:({t:Date.parse(r.Time||r.time),dst:Number(r.dstValue??r.dst)})).filter(r=>Number.isFinite(r.t)&&Number.isFinite(r.dst)&&Math.abs(r.dst)<5000).sort((a,b)=>a.t-b.t);
-    if(dstRows.length)dstNote="Dst Kyoto HAPI: "+dstRows.length+" platných hodinových hodnot";
-   }else dstNote="Dst Kyoto HAPI HTTP "+dr.status;
+    if(dstRows.length)dstNote="Dst Kyoto HAPI (živý zdroj): "+dstRows.length+" platných hodinových hodnot";
+   }
+   if(!dstRows.length)dstNote="Dst nedostupné · "+(dr.ok?"archiv bez záznamů":"Kyoto HAPI HTTP "+dr.status);
    let wind=[];
    if(wr.ok){const d=await wr.json();wind=(d.rows||[]).map(r=>({t:Date.parse(r.t),v:Number(r.speed_kms),bz:Number(r.bz_gsm_nt)})).filter(r=>Number.isFinite(r.t)).sort((a,b)=>a.t-b.t)}
    const events=[];
