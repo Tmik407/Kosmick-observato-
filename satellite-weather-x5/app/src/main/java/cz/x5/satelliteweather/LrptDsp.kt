@@ -91,4 +91,71 @@ internal object LrptDsp {
     }
 
     private const val nineTaps = 9
+
+    /**
+     * Stateful RTL-SDR byte-stream conditioner. Preserves FIR history,
+     * decimation phase and odd-byte alignment across arbitrary TCP chunks.
+     * Default output is 256 kcomplex-samples/s from the 1.024 MS/s RTL stream.
+     */
+    class StreamingIqConditioner(
+        private val decimation: Int = 4,
+        sampleRateHz: Double = 1_024_000.0,
+        cutoffHz: Double = 60_000.0,
+        tapCount: Int =  nineTaps
+    ) {
+        private val taps = designLowPass(sampleRateHz, cutoffHz, tapCount)
+        private val historyI = FloatArray(taps.size)
+        private val historyQ = FloatArray(taps.size)
+        private var historyPosition = 0
+        private var samplePhase = 0
+        private var pendingByte: Int? = null
+
+        init { require(decimation >= 1) }
+
+        /** Accepts any byte chunk boundary; returns filtered/decimated I/Q pairs. */
+        @Synchronized
+        fun process(bytes: ByteArray, length: Int = bytes.size): FloatArray {
+            require(length in 0..bytes.size)
+            val output = ArrayList<Float>()
+            var index = 0
+            while (index < length) {
+                val iByte: Int
+                val qByte: Int
+                val pending = pendingByte
+                if (pending == null) {
+                    if (index + 1 >= length) {
+                        pendingByte = bytes[index].toInt() and 0xFF
+                        break
+                    }
+                    iByte = bytes[index].toInt() and 0xFF
+                    qByte = bytes[index + 1].toInt() and 0xFF
+                    index += 2
+                } else {
+                    if (index >= length) break
+                    iByte = pending
+                    qByte = bytes[index].toInt() and 0xFF
+                    pendingByte = null
+                    index += 1
+                }
+                historyI[historyPosition] = (iByte - 127.5f) / 127.5f
+                historyQ[historyPosition] = (qByte - 127.5f) / 127.5f
+                samplePhase++
+                if (samplePhase >= decimation) {
+                    samplePhase = 0
+                    var filteredI = 0.0
+                    var filteredQ = 0.0
+                    for (tap in taps.indices) {
+                        val historyIndex = (historyPosition - tap + taps.size) % taps.size
+                        filteredI += historyI[historyIndex] * taps[tap]
+                        filteredQ += historyQ[historyIndex] * taps[tap]
+                    }
+                    output.add(filteredI.toFloat())
+                    output.add(filteredQ.toFloat())
+                }
+                historyPosition = (historyPosition + 1) % taps.size
+            }
+            return FloatArray(output.size) { output[it] }
+        }
+    }
+
 }
