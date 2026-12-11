@@ -6,7 +6,7 @@
 <p class="footnote">Model se automaticky neučí. Historie ČHMÚ se načítá z odděleného hodinového archivu po jeho zveřejnění; ověření vyžaduje dostatečný počet předpovědí a následných měření.</p></main><footer>X-5 WEATHER INTELLIGENCE • samostatný experimentální modul</footer>
 <script src="model.js"></script><script>
 (()=>{const $=id=>document.getElementById(id),K="x5-weather-intelligence-v1";let d=JSON.parse(localStorage.getItem(K)||'{"observations":[],"forecasts":[]}');let selectedStation=null,stationHistory=[];
-function current(){return {timestamp:selectedStation?.observed_utc||new Date().toISOString(),station_id:selectedStation?.id||null,station:selectedStation?.name||"Ruční měření",temperature_c:Number($("t").value),pressure_hpa:Number($("p").value),humidity_pct:Number($("rh").value),wind_ms:Number($("w").value),precipitation_mm:selectedStation?.precipitation_mm??null}}
+function current(){return {timestamp:new Date().toISOString(),station_id:selectedStation?.id||null,station:selectedStation?.name||"Ruční měření",temperature_c:Number($("t").value),pressure_hpa:Number($("p").value),humidity_pct:Number($("rh").value),wind_ms:Number($("w").value),precipitation_mm:selectedStation?.precipitation_mm??null}}
 function persist(){localStorage.setItem(K,JSON.stringify(d));render()}
 function render(){$("archive").textContent="Ruční / importovaná měření: "+d.observations.length+" • lokální předpovědi: "+d.forecasts.length+" • historie vybrané stanice: "+stationHistory.length;let verifyRows=stationHistory.length?stationHistory:d.observations;let verifyForecasts=d.forecasts.filter(f=>!selectedStation||f.station_id===selectedStation.id);$("verify").textContent=JSON.stringify(X5WeatherModel.verify(verifyForecasts,verifyRows))}
 $("save").onclick=()=>{let x=current();if(![x.temperature_c,x.pressure_hpa,x.humidity_pct].every(Number.isFinite)||x.humidity_pct<1||x.humidity_pct>100){$("status").textContent="Zkontrolujte zadané hodnoty.";return}d.observations.push(x);persist();$("status").textContent="Měření uloženo."};
@@ -22,7 +22,7 @@ async function loadChmi(){
   const doc=await response.json();
   const regionIds=new Set(["0-20000-0-11509","0-20000-0-11433","0-20000-0-11464","0-20000-0-11438","0-20000-0-11502"]);
   const read=(s,k)=>{const v=s.measurements?.[k]?.value;return v===undefined?undefined:Number(v)};
-  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)).map(s=>({...s,pressure_hpa:s.pressure_hpa??read(s,"P"),humidity_pct:s.humidity_pct??read(s,"H"),wind_ms:s.wind_ms??read(s,"F"),precipitation_mm:s.precipitation_mm??read(s,"SRA10M")})).filter(s=>s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
+  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)).map(s=>({...s,temperature_c:s.temperature_c??read(s,"T"),pressure_hpa:s.pressure_hpa??read(s,"P"),humidity_pct:s.humidity_pct??read(s,"H"),wind_ms:s.wind_ms??read(s,"F"),precipitation_mm:s.precipitation_mm??read(s,"SRA10M")})).filter(s=>s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
   const select=$("station");select.innerHTML='<option value="">Vyberte stanici</option>';
   stations.sort((a,b)=>a.name.localeCompare(b.name,"cs"));
   stations.forEach((s,i)=>{let o=document.createElement("option");o.value=String(i);o.textContent=s.name+(s.pressure_hpa===undefined?" (bez tlaku)":"");select.appendChild(o)});
