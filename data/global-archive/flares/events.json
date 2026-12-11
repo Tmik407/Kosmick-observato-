@@ -2,15 +2,15 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "GOES X-ray flare events derived from archived samples",
-  "generated_at_utc": "2026-12-10T10:47:19.160592Z",
+  "generated_at_utc": "2026-12-11T04:21:39.816822Z",
   "source": "NOAA GOES X-ray flux, 0.1–0.8 nm long channel",
   "source_endpoint": "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
   "archive_coverage": {
     "first_sample_utc": "2026-11-27T12:07:00Z",
-    "last_sample_utc": "2026-12-10T10:43:00Z",
-    "archived_days": 53,
-    "total_archive_samples": 131652,
-    "clean_long_channel_samples": 13002
+    "last_sample_utc": "2026-12-11T04:17:00Z",
+    "archived_days": 54,
+    "total_archive_samples": 139641,
+    "clean_long_channel_samples": 14053
   },
   "methodology": {
     "threshold_w_m2": 1e-06,
@@ -31,19 +31,19 @@
   "satellite_selection": {
     "selected_satellite": "18",
     "satellites_seen": {
-      "18": 13002,
+      "18": 14053,
       "19": 1438
     },
     "electron_contamination_rejected": 0
   },
   "summary": {
-    "events_total": 44,
+    "events_total": 50,
     "class_counts": {
-      "C": 42,
+      "C": 48,
       "M": 2,
       "X": 0
     },
-    "events_c_or_higher": 44
+    "events_c_or_higher": 50
   },
   "events": [
     {
@@ -702,6 +702,96 @@
       "class_group": "C",
       "duration_minutes": 4.0,
       "samples_above_c1": 5,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261210T1611Z-18",
+      "start_utc": "2026-12-10T16:11:00Z",
+      "peak_time_utc": "2026-12-10T16:12:00Z",
+      "end_utc": "2026-12-10T16:20:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.2955734973729705e-06,
+      "peak_class": "C1.3",
+      "class_group": "C",
+      "duration_minutes": 9.0,
+      "samples_above_c1": 10,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261210T1656Z-18",
+      "start_utc": "2026-12-10T16:56:00Z",
+      "peak_time_utc": "2026-12-10T17:00:00Z",
+      "end_utc": "2026-12-10T17:03:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.0227721531919087e-06,
+      "peak_class": "C1.0",
+      "class_group": "C",
+      "duration_minutes": 7.0,
+      "samples_above_c1": 8,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261210T1754Z-18",
+      "start_utc": "2026-12-10T17:54:00Z",
+      "peak_time_utc": "2026-12-10T17:56:00Z",
+      "end_utc": "2026-12-10T18:00:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.0616722647682764e-06,
+      "peak_class": "C1.1",
+      "class_group": "C",
+      "duration_minutes": 6.0,
+      "samples_above_c1": 7,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261210T1832Z-18",
+      "start_utc": "2026-12-10T18:32:00Z",
+      "peak_time_utc": "2026-12-10T18:39:00Z",
+      "end_utc": "2026-12-10T18:51:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 2.0731242784677306e-06,
+      "peak_class": "C2.1",
+      "class_group": "C",
+      "duration_minutes": 19.0,
+      "samples_above_c1": 19,
+      "max_gap_seconds_within_event": 120,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261210T2244Z-18",
+      "start_utc": "2026-12-10T22:44:00Z",
+      "peak_time_utc": "2026-12-10T22:45:00Z",
+      "end_utc": "2026-12-10T22:53:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 2.0043610220454866e-06,
+      "peak_class": "C2.0",
+      "class_group": "C",
+      "duration_minutes": 9.0,
+      "samples_above_c1": 10,
+      "max_gap_seconds_within_event": 60,
+      "detection_threshold_w_m2": 1e-06,
+      "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
+    },
+    {
+      "event_id": "GOES-20261211T0415Z-18",
+      "start_utc": "2026-12-11T04:15:00Z",
+      "peak_time_utc": "2026-12-11T04:15:00Z",
+      "end_utc": "2026-12-11T04:16:00Z",
+      "satellite": "18",
+      "peak_flux_w_m2": 1.0376149930380052e-06,
+      "peak_class": "C1.0",
+      "class_group": "C",
+      "duration_minutes": 1.0,
+      "samples_above_c1": 2,
       "max_gap_seconds_within_event": 60,
       "detection_threshold_w_m2": 1e-06,
       "method": "GOES 0.1–0.8 nm flux threshold; gaps up to 10 min merged; no interpolation"
