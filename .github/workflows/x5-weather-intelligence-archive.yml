@@ -1,0 +1,40 @@
+name: X-5 Weather Intelligence hourly archive
+on:
+  workflow_dispatch:
+  schedule:
+    # Hourly, offset from the CHMI collector's quarter-hour schedule.
+    - cron: "23 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: x5-weather-intelligence-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Archive latest CHMI observations
+        run: |
+          python -m py_compile scripts/archive_x5_weather_intelligence.py
+          python scripts/archive_x5_weather_intelligence.py
+      - name: Publish archive
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/weather-intelligence/
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive hourly X-5 weather observations"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin
+              git rebase origin/$(git branch --show-current)
+              if git push; then exit 0; fi
+              sleep $((attempt * 3))
+            done
+            exit 1
+          fi
