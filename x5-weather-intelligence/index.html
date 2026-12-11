@@ -21,7 +21,8 @@ async function loadChmi(){
   if(!response.ok)throw Error("HTTP "+response.status);
   const doc=await response.json();
   const regionIds=new Set(["0-20000-0-11509","0-20000-0-11433","0-20000-0-11464","0-20000-0-11438","0-20000-0-11502"]);
-  const read=(s,k)=>{const v=s.measurements?.[k]?.value;return v===undefined?undefined:Number(v)};\n  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)).map(s=>({...s,pressure_hpa:s.pressure_hpa??read(s,"P"),humidity_pct:s.humidity_pct??read(s,"H"),wind_ms:s.wind_ms??read(s,"F"),precipitation_mm:s.precipitation_mm??read(s,"SRA10M")})).filter(s=>s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
+  const read=(s,k)=>{const v=s.measurements?.[k]?.value;return v===undefined?undefined:Number(v)};
+  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)).map(s=>({...s,pressure_hpa:s.pressure_hpa??read(s,"P"),humidity_pct:s.humidity_pct??read(s,"H"),wind_ms:s.wind_ms??read(s,"F"),precipitation_mm:s.precipitation_mm??read(s,"SRA10M")})).filter(s=>s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
   const select=$("station");select.innerHTML='<option value="">Vyberte stanici</option>';
   stations.sort((a,b)=>a.name.localeCompare(b.name,"cs"));
   stations.forEach((s,i)=>{let o=document.createElement("option");o.value=String(i);o.textContent=s.name+(s.pressure_hpa===undefined?" (bez tlaku)":"");select.appendChild(o)});
