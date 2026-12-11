@@ -58,7 +58,7 @@ def main():
             "station": station.get("name"),
             "observed_utc": observed,
             "temperature_c": station.get("temperature_c", value("T")),
-            "pressure_hpa": value("P"),
+            "pressure_hpa": station.get("pressure_hpa", value("P")),
             "humidity_pct": station.get("humidity_pct", value("H")),
             "wind_ms": station.get("wind_ms", value("F")),
             "precipitation_mm": value("SRA10M"),
