@@ -14,7 +14,59 @@
 <section class="overlay" id="overlay"><div class="panel"><img class="mascot" id="mascot" alt="Zelená příšerka Žrout"><h1 id="heading">ŽROUT</h1><p id="message">Dobrodružství v džungli X-5 začíná! Skákej po plošinách, sbírej hvězdy a vyhýbej se létajícím robotům.</p><button class="primary" id="start">HRÁT</button><div class="small">Na tabletu používej dotyková tlačítka. Hra se ukládá do zařízení.</div></div></section>
 </main>
 <script>
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="0.8" y2="1"><stop stop-color="#c5ff42"/><stop offset=".48" stop-color="#64c91c"/><stop offset="1" stop-color="#237d19"/></linearGradient><linearGradient id="ear"><stop stop-color="#ffb0a5"/><stop offset="1" stop-color="#c75c68"/></linearGradient><radialGradient id="eye"><stop stop-color="#fff"/><stop offset=".15" stop-color="#c9ff66"/><stop offset=".55" stop-color="#5cae20"/><stop offset="1" stop-color="#07180a"/></radialGradient></defs><g stroke="#173d12" stroke-width="7" stroke-linejoin="round"><path fill="url(#g)" d="M92 92Q16 2 12 20Q-2 89 58 147L91 151M208 92Q284 2 288 20Q300 89 242 147L209 151"/><path fill="url(#ear)" stroke-width="4" d="M78 104Q32 37 29 40Q22 90 76 132M222 104Q268 37 271 40Q278 90 224 132"/><path fill="url(#g)" d="M81 105Q150 48 219 105Q246 139 232 210Q218 278 150 280Q82 278 68 210Q54 139 81 105Z"/><path fill="#d9e8a4" stroke-width="4" d="M105 204Q150 185 195 204Q204 249 150 258Q96 249 105 204Z"/><path fill="#172516" d="M87 155Q94 116 127 129Q145 145 128 177Q103 190 87 155ZM213 155Q206 116 173 129Q155 145 172 177Q197 190 213 155Z"/><ellipse cx="109" cy="151" rx="22" ry="25" fill="url(#eye)" stroke-width="3"/><ellipse cx="191" cy="151" rx="22" ry="25" fill="url(#eye)" stroke-width="3"/><ellipse cx="115" cy="149" rx="7" ry="10" fill="white" stroke="none"/><ellipse cx="197" cy="149" rx="7" ry="10" fill="white" stroke="none"/><path fill="#28352b" d="M128 182Q150 167 172 182Q166 201 150 201Q134 201 128 182Z"/><path fill="#17210d" d="M91 195Q150 248 209 195Q203 239 150 242Q97 239 91 195Z"/><path fill="#fff5c9" stroke-width="2" d="M105 203l15 4-6 17ZM130 215l14 3-5 17ZM166 218l14-4-3 20ZM187 207l12-5-7 19Z"/><path fill="#a5ef35" d="M119 93Q128 50 150 66Q170 37 180 92L163 83L150 98L139 82Z"/><path fill="none" stroke="#173d12" stroke-width="10" d="M115 103l15 10m55-10-15 10M145 113l10 13"/><path fill="url(#g)" d="M79 213Q49 231 57 267Q66 292 100 276L118 248M221 213Q251 231 243 267Q234 292 200 276L182 248"/><path fill="#26351b" d="M61 262l-3 20 15-10 10 13 10-19M239 262l3 20-15-10-10 13-10-19"/></g><path d="M94 111l14-9m98 9-14-9M135 105l15-12 15 12" stroke="#245b14" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<defs>
+ <linearGradient id="fur" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#dcff55"/><stop offset=".35" stop-color="#8ee52b"/><stop offset=".72" stop-color="#45a91c"/><stop offset="1" stop-color="#1b6419"/></linearGradient>
+ <linearGradient id="inner" x2=".2" y2="1"><stop stop-color="#ffc0ad"/><stop offset="1" stop-color="#b84e64"/></linearGradient>
+ <radialGradient id="iris"><stop stop-color="#fff"/><stop offset=".12" stop-color="#eaff8a"/><stop offset=".42" stop-color="#a8e52d"/><stop offset=".78" stop-color="#478b1d"/><stop offset="1" stop-color="#101b0b"/></radialGradient>
+ <linearGradient id="belly" x2="0" y2="1"><stop stop-color="#f0edb8"/><stop offset="1" stop-color="#a6b96b"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<ellipse cx="151" cy="281" rx="88" ry="12" fill="#06140b" opacity=".35" filter="url(#shadow)"/>
+<!-- ears -->
+<path d="M91 111Q28 -12 12 23Q-7 111 62 166L104 160Z" fill="url(#fur)" stroke="#173c12" stroke-width="8"/>
+<path d="M209 111Q272 -12 288 23Q307 111 238 166L196 160Z" fill="url(#fur)" stroke="#173c12" stroke-width="8"/>
+<path d="M78 127Q35 45 32 47Q24 103 83 151Z" fill="url(#inner)"/>
+<path d="M222 127Q265 45 268 47Q276 103 217 151Z" fill="url(#inner)"/>
+<!-- tail -->
+<path d="M205 231Q267 236 258 190Q253 169 239 174Q250 207 218 207" fill="none" stroke="#286f18" stroke-width="19" stroke-linecap="round"/>
+<path d="M251 204l-17-5 5-15" fill="none" stroke="#183e13" stroke-width="8"/>
+<!-- body -->
+<path d="M83 112Q150 60 217 112Q249 151 232 224Q219 282 151 283Q81 282 68 224Q51 151 83 112Z" fill="url(#fur)" stroke="#173c12" stroke-width="8"/>
+<!-- back/forehead markings -->
+<path d="M116 95l-9 37 25-15 11-27 12 25 21 9-5-35 22 36 18 2-14-42" fill="#24551a" opacity=".94"/>
+<path d="M132 100l-8 22m39-27 12 29" stroke="#173c12" stroke-width="8" stroke-linecap="round"/>
+<!-- belly -->
+<path d="M108 195Q150 174 192 195Q209 252 151 265Q93 252 108 195Z" fill="url(#belly)" stroke="#456b26" stroke-width="4"/>
+<path d="M115 216q35-14 70 0M120 235q30-11 60 0" fill="none" stroke="#8b9b52" stroke-width="3" opacity=".55"/>
+<!-- arms -->
+<path d="M82 174Q48 183 49 223Q48 245 75 250L111 217Z" fill="url(#fur)" stroke="#173c12" stroke-width="7"/>
+<path d="M218 174Q252 183 251 223Q252 245 225 250L189 217Z" fill="url(#fur)" stroke="#173c12" stroke-width="7"/>
+<!-- claws -->
+<path d="M58 232l-13 22 22-7 10 18 9-20 17 10-2-26M242 232l13 22-22-7-10 18-9-20-17 10 2-26" fill="#202c19" stroke="#101c0e" stroke-width="5" stroke-linejoin="round"/>
+<!-- giant eyes -->
+<ellipse cx="108" cy="157" rx="43" ry="48" fill="#172516" stroke="#244d17" stroke-width="6"/>
+<ellipse cx="192" cy="157" rx="43" ry="48" fill="#172516" stroke="#244d17" stroke-width="6"/>
+<ellipse cx="111" cy="157" rx="32" ry="38" fill="url(#iris)"/>
+<ellipse cx="189" cy="157" rx="32" ry="38" fill="url(#iris)"/>
+<ellipse cx="116" cy="158" rx="15" ry="24" fill="#07140a"/>
+<ellipse cx="184" cy="158" rx="15" ry="24" fill="#07140a"/>
+<ellipse cx="101" cy="142" rx="10" ry="12" fill="#fff"/><ellipse cx="174" cy="142" rx="10" ry="12" fill="#fff"/>
+<circle cx="124" cy="171" r="4" fill="#caff70"/><circle cx="192" cy="171" r="4" fill="#caff70"/>
+<!-- muzzle and nose -->
+<path d="M124 184Q150 169 176 184Q171 205 150 208Q129 205 124 184Z" fill="#253b20" stroke="#10220f" stroke-width="4"/>
+<ellipse cx="150" cy="187" rx="17" ry="11" fill="#18221b"/><ellipse cx="145" cy="183" rx="5" ry="3" fill="#a8b8a0"/>
+<!-- mouth and teeth -->
+<path d="M83 203Q150 267 217 203Q211 252 151 253Q90 252 83 203Z" fill="#182015" stroke="#173b12" stroke-width="6"/>
+<path d="M96 214l17 8-7 19ZM119 227l17 7-5 19ZM164 234l17-7 3 25ZM190 220l16-9-8 23Z" fill="#fff1c9" stroke="#9a9a69" stroke-width="2"/>
+<path d="M133 250q17 8 34 0" stroke="#e78c8a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<!-- cheek tufts -->
+<path d="M78 187l-17 4 15 13-19 6 25 5M222 187l17 4-15 13 19 6-25 5" fill="#77d62a" stroke="#285b19" stroke-width="4" stroke-linejoin="round"/>
+<!-- top fur tuft -->
+<path d="M119 94Q111 54 136 72L146 44 159 73Q181 45 183 94L163 84 150 104 136 84Z" fill="url(#fur)" stroke="#24551a" stroke-width="5" stroke-linejoin="round"/>
+<!-- little fur texture strokes -->
+<g stroke="#d7ff70" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M87 130l-8 14m17-28-4 12m119 2 8 14m-17-28 4 12M92 232l-7 8m123-8 7 8"/></g>
+</svg>`;
 const mascot=new Image();mascot.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);document.getElementById('mascot').src=mascot.src;
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=960,H=540,dpr=1,last=0,raf=0,state='menu',score=0,lives=3,camera=0,world=0,speed=260,platforms=[],stars=[],drones=[],bits=[],keys={left:false,right:false},jumpQueued=false,player={x:140,y:0,w:84,h:84,vy:0,on:false,inv:0};
 function resize(){let r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}new ResizeObserver(resize).observe(canvas);resize();function floor(){return H-82}
