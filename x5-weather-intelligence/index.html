@@ -1,0 +1,58 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b43"><title>X-5 WEATHER INTELLIGENCE</title><link rel="stylesheet" href="style.css"></head><body>
+<header><small>KOSMICKÁ OBSERVATOŘ X-5 • EXPERIMENTÁLNÍ MODEL</small><h1>🌦️ X-5 WEATHER INTELLIGENCE</h1><p>Lokální analýza počasí • Ústecký kraj</p><b class="badge">VÝZKUMNÁ VERZE — NEOVĚŘENÁ PŘEDPOVĚĎ</b></header><main>
+<div class="notice"><b>Důležité:</b> Jde o transparentní testovací algoritmus, nikoli profesionální numerickou předpověď. Skóre srážek není kalibrovaná pravděpodobnost. Tlak sám o sobě srážky spolehlivě nepředpoví.</div>
+<section><div class="sectionhead"><h2>Živá data ČHMÚ</h2><button id="loadChmi" class="alt">Načíst stanice ČHMÚ</button></div><p id="chmiStatus">Připojení k veřejnému archivu ČHMÚ čeká na načtení.</p><div class="grid"><label>Stanice s teplotou, tlakem a vlhkostí<select id="station"><option value="">Vyberte stanici</option></select></label></div><div id="stationInfo" class="muted">Po načtení se zobrazí aktuální teplota, tlak, vlhkost, vítr a čas měření. Dostupné prvky se mezi stanicemi liší.</div></section><section><div class="sectionhead"><h2>Historie stanice</h2><button id="loadHistory" class="alt">Načíst archiv ČHMÚ (3 dny)</button></div><p id="historyStatus">Vyberte stanici a načtěte její historická měření.</p></section><section><h2>Vstupní měření</h2><div class="grid"><label>Teplota °C<input id="t" type="number" step=".1" value="2.4"></label><label>Tlak hPa<input id="p" type="number" step=".1" value="1004.8"></label><label>Vlhkost %<input id="rh" type="number" min="1" max="100" value="88"></label><label>Vítr m/s<input id="w" type="number" step=".1" value="3.2"></label></div><div class="buttons"><button id="save">Uložit měření</button><button id="calc">Vypočítat analýzu</button><button id="demo" class="alt">Ukázková data</button><label class="upload">Import JSON/CSV<input id="file" type="file" accept=".json,.csv"></label></div><p id="status">Data zůstávají v tomto prohlížeči.</p></section>
+<section><h2>Analýza na 3 hodiny</h2><div id="result">Zadejte měření a spusťte analýzu.</div></section><section><h2>Archiv a ověření</h2><p id="archive">Zatím bez uložených měření.</p><p id="verify"></p><button id="export" class="alt">Exportovat archiv JSON</button></section>
+<p class="footnote">Model se automaticky neučí. Historie ČHMÚ se načítá z odděleného hodinového archivu po jeho zveřejnění; ověření vyžaduje dostatečný počet předpovědí a následných měření.</p></main><footer>X-5 WEATHER INTELLIGENCE • samostatný experimentální modul</footer>
+<script src="model.js"></script><script>
+(()=>{const $=id=>document.getElementById(id),K="x5-weather-intelligence-v1";let d=JSON.parse(localStorage.getItem(K)||'{"observations":[],"forecasts":[]}');let selectedStation=null,stationHistory=[];
+function current(){return {timestamp:new Date().toISOString(),station_id:selectedStation?.id||null,station:selectedStation?.name||"Ruční měření",temperature_c:Number($("t").value),pressure_hpa:Number($("p").value),humidity_pct:Number($("rh").value),wind_ms:Number($("w").value),precipitation_mm:selectedStation?.precipitation_mm??null}}
+function persist(){localStorage.setItem(K,JSON.stringify(d));render()}
+function render(){$("archive").textContent="Ruční / importovaná měření: "+d.observations.length+" • lokální předpovědi: "+d.forecasts.length+" • historie vybrané stanice: "+stationHistory.length;let verifyRows=stationHistory.length?stationHistory:d.observations;let verifyForecasts=d.forecasts.filter(f=>!selectedStation||f.station_id===selectedStation.id);$("verify").textContent=JSON.stringify(X5WeatherModel.verify(verifyForecasts,verifyRows))}
+$("save").onclick=()=>{let x=current();if(![x.temperature_c,x.pressure_hpa,x.humidity_pct].every(Number.isFinite)||x.humidity_pct<1||x.humidity_pct>100){$("status").textContent="Zkontrolujte zadané hodnoty.";return}d.observations.push(x);persist();$("status").textContent="Měření uloženo."};
+$("calc").onclick=()=>{try{let live=current();let series=stationHistory.length?stationHistory.concat([live]):d.observations.filter(x=>!live.station_id||x.station_id===live.station_id).concat([live]);let f=X5WeatherModel.predict(series);f.station_id=live.station_id;f.station=live.station;d.forecasts.push(f);persist();$("result").innerHTML="<div class='metrics'><div>Signál srážek<strong>"+f.precipitation_signal_level+" • "+f.precipitation_signal_score+"/100</strong></div><div>Mokrá teplota<strong>"+f.wet_bulb_c+" °C</strong></div><div>Tlak / 3 h<strong>"+(f.pressure_tendency_3h_hpa===null?"nedostatek dat":f.pressure_tendency_3h_hpa+" hPa")+"</strong></div><div>Teplota / 3 h<strong>"+(f.temperature_tendency_3h_c===null?"nedostatek dat":f.temperature_tendency_3h_c+" °C")+"</strong></div><div>Vlhkost / 3 h<strong>"+(f.humidity_tendency_3h_pct===null?"nedostatek dat":f.humidity_tendency_3h_pct+" bodů")+"</strong></div></div><p><b>Fáze:</b> "+f.precipitation_phase_hint+"</p><p><b>Detekované signály:</b> "+f.reasons.join(", ")+"</p><p><b>Vstupní faktory:</b> "+f.features.map(x=>x.name+": "+(x.value===null?"nedostatek dat":x.value)+" (váha "+x.points+")").join(" • ")+"</p><p><b>Spolehlivost:</b> "+f.confidence+"</p>";$("status").textContent="Analýza uložena."}catch(e){$("status").textContent=e.message}};
+$("demo").onclick=()=>{let now=Date.now();d.observations=[{timestamp:new Date(now-10800000).toISOString(),temperature_c:3.1,pressure_hpa:1007.2,humidity_pct:76,wind_ms:2.5},{timestamp:new Date(now).toISOString(),temperature_c:2.4,pressure_hpa:1004.8,humidity_pct:88,wind_ms:3.2}];persist();$("status").textContent="Načtena ukázková, nikoli skutečná data."};
+$("file").onchange=async e=>{try{let f=e.target.files[0],s=await f.text(),rows;if(f.name.endsWith(".json")){let j=JSON.parse(s);rows=Array.isArray(j)?j:(j.observations||j.measurements||[j])}else{let lines=s.trim().split(/\r?\n/),h=lines.shift().split(",").map(x=>x.trim());rows=lines.map(l=>Object.fromEntries(l.split(",").map((v,i)=>[h[i],v.trim()]))) }d.observations.push(...rows.map(X5WeatherModel.norm));d.observations.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));persist();$("status").textContent="Importováno "+rows.length+" měření."}catch(err){$("status").textContent="Chyba importu: "+err.message}};
+$("export").onclick=()=>{let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.href=u;a.download="X5_weather_intelligence_archive.json";a.click();URL.revokeObjectURL(u)};render();
+async function loadChmi(){
+ $("chmiStatus").textContent="Stahuji poslední zveřejněný soubor ČHMÚ…";
+ try{
+  const response=await fetch("../data/chmi-stations-latest.json?ts="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const doc=await response.json();
+  const regionIds=new Set(["0-20000-0-11509","0-20000-0-11433","0-20000-0-11464","0-20000-0-11438","0-20000-0-11502"]);
+  const read=(s,k)=>{const v=s.measurements?.[k]?.value;return v===undefined?undefined:Number(v)};
+  const stations=(doc.stations||[]).filter(s=>regionIds.has(s.id)).map(s=>({...s,temperature_c:s.temperature_c??read(s,"T"),pressure_hpa:s.pressure_hpa??read(s,"P"),humidity_pct:s.humidity_pct??read(s,"H"),wind_ms:s.wind_ms??read(s,"F"),precipitation_mm:s.precipitation_mm??read(s,"SRA10M")})).filter(s=>s.temperature_c!==undefined&&s.humidity_pct!==undefined&&s.pressure_hpa!==undefined);
+  const select=$("station");select.innerHTML='<option value="">Vyberte stanici</option>';
+  stations.sort((a,b)=>a.name.localeCompare(b.name,"cs"));
+  stations.forEach((s,i)=>{let o=document.createElement("option");o.value=String(i);o.textContent=s.name+(s.pressure_hpa===undefined?" (bez tlaku)":"");select.appendChild(o)});
+  select.onchange=()=>{selectedStation=stations[Number(select.value)]||null;stationHistory=[];showStation(selectedStation);$("historyStatus").textContent=selectedStation?"Stanice vybrána: "+selectedStation.name+". Načtěte její archiv.":"Vyberte stanici.";};
+  $("chmiStatus").textContent="Zdroj: ČHMÚ Open Data • aktualizováno "+new Date(doc.generated_utc).toLocaleString("cs-CZ")+" • vhodných stanic v oblasti: "+stations.length+".";
+  if(!stations.length)$("stationInfo").textContent="V aktuálním souboru nejsou vhodné stanice v oblasti.";
+ }catch(e){$("chmiStatus").textContent="Načtení se nezdařilo: "+e.message+" • Ověřte publikování stránky a cestu k datům."}
+}
+function showStation(s){
+ if(!s)return;
+ const p=s.pressure_hpa,t=s.temperature_c,rh=s.humidity_pct,w=s.wind_ms;
+ $("stationInfo").innerHTML="<b>"+s.name+"</b> • "+(s.elevation_m??"—")+" m n. m.<br>Teplota: "+t+" °C • Vlhkost: "+rh+" % • Tlak: "+(p===undefined?"není měřen":p+" hPa")+" • Vítr: "+(w===undefined?"—":w+" m/s")+"<br>Poslední měření: "+new Date(s.observed_utc).toLocaleString("cs-CZ")+" • prvky: "+(s.elements||[]).join(", ");
+ $("t").value=t;$("rh").value=rh;if(w!==undefined)$("w").value=w;if(p!==undefined)$("p").value=p;
+ $("status").textContent="Hodnoty převzaty ze stanice "+s.name+". Pro výpočet tlakové tendence je nutná historie stejné stanice.";
+}
+async function loadHistory(){
+ if(!selectedStation){$("historyStatus").textContent="Nejprve vyberte stanici.";return}
+ $("historyStatus").textContent="Načítám archiv stanice "+selectedStation.name+"…";
+ try{
+  const days=[];for(let i=0;i<3;i++){const date=new Date();date.setUTCDate(date.getUTCDate()-i);days.push(date.toISOString().slice(0,10))}
+  const base="../data/weather-intelligence/";
+  const batches=await Promise.all(days.map(async day=>{const r=await fetch(base+day+".jsonl?ts="+Date.now(),{cache:"no-store"});if(r.status===404)return [];if(!r.ok)throw Error("HTTP "+r.status+" při čtení "+day);const txt=await r.text();return txt.split(String.fromCharCode(10)).filter(Boolean).map(line=>JSON.parse(line))}));
+  const rows=batches.flat().filter(x=>x.station_id===selectedStation.id&&x.temperature_c!==null&&x.pressure_hpa!==null&&x.humidity_pct!==null).map(x=>({timestamp:x.observed_utc,station_id:x.station_id,station:x.station,temperature_c:Number(x.temperature_c),pressure_hpa:Number(x.pressure_hpa),humidity_pct:Number(x.humidity_pct),wind_ms:x.wind_ms===null?null:Number(x.wind_ms),precipitation_mm:x.precipitation_mm===null?null:Number(x.precipitation_mm)})).sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+  stationHistory=rows;
+  $("historyStatus").textContent="Archiv: "+rows.length+" měření za poslední 3 dny • "+selectedStation.name+(rows.length?" • poslední záznam "+new Date(rows[rows.length-1].timestamp).toLocaleString("cs-CZ"):" • zatím nejsou zveřejněna historická data. Sběr začne po sloučení PR.");
+  if(rows.length){const latest=rows[rows.length-1];$("t").value=latest.temperature_c;$("p").value=latest.pressure_hpa;$("rh").value=latest.humidity_pct;if(latest.wind_ms!==null)$("w").value=latest.wind_ms;}
+  render();
+ }catch(e){$("historyStatus").textContent="Archiv se nepodařilo načíst: "+e.message}
+}
+$("loadHistory").onclick=loadHistory;
+$("loadChmi").onclick=loadChmi;
+})();
+</script></body></html>

@@ -1,0 +1,61 @@
+name: X-5 Weather Intelligence checks
+on:
+  pull_request:
+    paths:
+      - "x5-weather-intelligence/**"
+      - "scripts/archive_x5_weather_intelligence.py"
+      - ".github/workflows/x5-weather-intelligence-checks.yml"
+  push:
+    branches:
+      - "feature/x5-weather-intelligence"
+    paths:
+      - "x5-weather-intelligence/**"
+      - "scripts/archive_x5_weather_intelligence.py"
+      - ".github/workflows/x5-weather-intelligence-checks.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check JavaScript syntax
+        run: |
+          node --check x5-weather-intelligence/model.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("x5-weather-intelligence/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline application script, found {len(scripts)}")
+          Path("/tmp/x5-weather-intelligence-inline.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/x5-weather-intelligence-inline.js
+      - name: Check archive collector syntax
+        run: python -m py_compile scripts/archive_x5_weather_intelligence.py
+      - name: Run prediction smoke test
+        run: |
+          node <<'JS'
+          global.window = global;
+          require("./x5-weather-intelligence/model.js");
+          const now = Date.now();
+          const rows = [
+            {timestamp:new Date(now-3*3600000).toISOString(),station_id:"test",temperature_c:4,pressure_hpa:1010,humidity_pct:70,wind_ms:2,precipitation_mm:0},
+            {timestamp:new Date(now).toISOString(),station_id:"test",temperature_c:2,pressure_hpa:1006,humidity_pct:82,wind_ms:3,precipitation_mm:0}
+          ];
+          const forecast = X5WeatherModel.predict(rows);
+          if (forecast.pressure_tendency_3h_hpa === null || Math.abs(forecast.pressure_tendency_3h_hpa + 4) > 0.1) {
+            throw new Error("Three-hour pressure tendency smoke test failed");
+          }
+          if (!Number.isFinite(forecast.precipitation_signal_score)) {
+            throw new Error("Prediction score is not finite");
+          }
+          console.log("Prediction smoke test passed:", forecast.pressure_tendency_3h_hpa, "hPa");
+          JS
