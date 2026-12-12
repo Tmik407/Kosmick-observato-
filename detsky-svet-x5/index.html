@@ -176,6 +176,29 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   </div>
  </section>
 
+
+ <section id="meteor" class="panel center">
+  <div class="panelhead"><h2>☄️ Meteorický déšť</h2><button class="btn secondary" onclick="meteorStart()">Nová hra</button></div>
+  <p class="status" id="meteorStatus">Za 20 sekund chyť co nejvíce meteoritů!</p>
+  <div class="options" id="meteorGrid" style="max-width:420px;grid-template-columns:repeat(3,1fr)"></div>
+ </section>
+ <section id="equations" class="panel center">
+  <div class="panelhead"><h2>🧮 Kosmické rovnice</h2><button class="btn secondary" onclick="equationStart()">Nová hra</button></div>
+  <p class="status" id="equationStatus">Vyřeš 10 příkladů a získej body.</p><div class="question" id="equationQuestion">Připrav se!</div>
+  <div class="options" id="equationOptions"></div>
+ </section>
+ <section id="sorting" class="panel center">
+  <div class="panelhead"><h2>♻️ Vesmírná třídírna</h2><button class="btn secondary" onclick="sortingStart()">Nová hra</button></div>
+  <p class="status" id="sortingStatus">Vyber správný kontejner pro každý předmět.</p>
+  <div class="question" id="sortingItem">🚀</div><div class="options" id="sortingOptions"></div>
+ </section>
+ <section id="rocketcode" class="panel center">
+  <div class="panelhead"><h2>🔐 Kód rakety</h2><button class="btn secondary" onclick="rocketCodeStart()">Nová hra</button></div>
+  <p class="status" id="rocketCodeStatus">Zapamatuj si kód a potom ho zadej.</p>
+  <div class="question" id="rocketCodeDisplay">••••</div>
+  <div class="answerrow"><input id="rocketCodeInput" inputmode="numeric" maxlength="6" placeholder="Zadej kód"><button class="btn" onclick="rocketCodeCheck()">Odemknout</button></div>
+ </section>
+
 </main>
 <footer>DĚTSKÝ SVĚT X-5 • Hraj fér, uč se a dobře se bav!<br><span class="small">Hry fungují přímo v prohlížeči. Bez registrace a bez odesílání výsledků.</span></footer>
 <script>
