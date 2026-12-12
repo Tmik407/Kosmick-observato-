@@ -74,6 +74,9 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <button class="game" onclick="showGame('snake')"><div class="icon">🐍</div><h3>Hadí výzva</h3><p>Sbírej hvězdičky a vyhýbej se nárazu do sebe.</p><span class="tag">Arkádová hra</span></button>
   <button class="game" onclick="showGame('breakout')"><div class="icon">🧱</div><h3>Rozbij kostky</h3><p>Odpaluj míček a rozbij všechny barevné kostky.</p><span class="tag">Arkádová hra</span></button>
   <button class="game" onclick="showGame('space')"><div class="icon">🛸</div><h3>Vesmírná obrana</h3><p>Uhýbej asteroidům a sestřeluj je laserem.</p><span class="tag">Arkádová hra</span></button>
+  <button class="game" onclick="showGame('simon')"><div class="icon">🧠</div><h3>Vesmírná sekvence</h3><p>Zapamatuj si světelnou řadu a zopakuj ji.</p><span class="tag">Paměťová hra</span></button>
+  <button class="game" onclick="showGame('stars')"><div class="icon">⭐</div><h3>Lov hvězd</h3><p>Najdi co nejvíce hvězd během 20 sekund.</p><span class="tag">Postřeh</span></button>
+  <button class="game" onclick="showGame('planets')"><div class="icon">🪐</div><h3>Planety v pořadí</h3><p>Seřaď planety od Slunce až k Neptunu.</p><span class="tag">Vesmírné znalosti</span></button>
  </section>
 
  <section id="memory" class="panel">
@@ -116,6 +119,27 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <div class="arcade-wrap"><p class="status" id="spaceStatus">Znič asteroidy a vyhýbej se srážkám.</p><canvas id="spaceCanvas" class="arcade-canvas" width="520" height="360"></canvas>
   <div class="arcade-controls"><button onclick="spaceMove(-1)">⬅️</button><button onclick="spaceShoot()">🔫</button><button onclick="spaceMove(1)">➡️</button></div><p class="arcade-help">Ovládání šipkami, tlačítky nebo prstem. Mezerník vystřelí.</p></div>
  </section>
+ <section id="simon" class="panel center">
+  <div class="panelhead"><h2>🧠 Vesmírná sekvence</h2><button class="btn secondary" onclick="simonStart()">Nová hra</button></div>
+  <p class="status" id="simonStatus">Sleduj světla a zopakuj jejich pořadí.</p>
+  <div class="options" style="max-width:420px">
+   <button class="simon-pad" id="simon0" style="background:#ef4444;color:white" onclick="simonPress(0)">🔴</button>
+   <button class="simon-pad" id="simon1" style="background:#2563eb;color:white" onclick="simonPress(1)">🔵</button>
+   <button class="simon-pad" id="simon2" style="background:#16a34a;color:white" onclick="simonPress(2)">🟢</button>
+   <button class="simon-pad" id="simon3" style="background:#eab308;color:#172554" onclick="simonPress(3)">🟡</button>
+  </div>
+  <p class="small">Každé kolo přidá jedno světlo. Za dokončené kolo získáš 5 bodů.</p>
+ </section>
+ <section id="stars" class="panel center">
+  <div class="panelhead"><h2>⭐ Lov hvězd</h2><button class="btn secondary" onclick="starsStart()">Spustit znovu</button></div>
+  <p class="status" id="starsStatus">Za 20 sekund chyť co nejvíce hvězd!</p>
+  <div class="options" id="starsGrid" style="max-width:420px;grid-template-columns:repeat(3,1fr)"></div>
+ </section>
+ <section id="planets" class="panel center">
+  <div class="panelhead"><h2>🪐 Planety v pořadí</h2><button class="btn secondary" onclick="planetsStart()">Nová hra</button></div>
+  <p class="status" id="planetsStatus">Vyber planety ve správném pořadí od Slunce.</p>
+  <div class="options" id="planetsGrid" style="max-width:620px"></div>
+ </section>
 
 </main>
 <footer>DĚTSKÝ SVĚT X-5 • Hraj fér, uč se a dobře se bav!<br><span class="small">Hry fungují přímo v prohlížeči. Bez registrace a bez odesílání výsledků.</span></footer>
@@ -142,7 +166,7 @@ function refreshPlayer(){
  if(score>=500)medals.push('💎 Legenda X-5');
  document.getElementById('medalText').textContent=medals.length?medals.join(' • '):'Zatím žádná medaile. První získáš za 10 bodů.';
 }
-function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart()}
+function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart()}
 let memoryReady=false,deck=[],first=null,lock=false,matches=0,moves=0;
 function newMemory(){memoryReady=true;let icons=['🚀','🌙','🪐','⭐','👽','☄️'];deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;matches=0;moves=0;document.getElementById('memStatus').textContent='Najdi 6 dvojic. Tahy: 0';let g=document.getElementById('memoryGrid');g.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile';b.textContent='❔';b.setAttribute('aria-label','Zakrytá karta');b.onclick=()=>flip(b,i);g.appendChild(b)})}
 function flip(b,i){if(lock||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=deck[i];b.classList.add('open');if(first===null){first={b,i};return}moves++;if(deck[first.i]===deck[i]){first.b.classList.add('done');b.classList.add('done');first=null;matches++;addPoints(5);document.getElementById('memStatus').textContent=`Dvojice ${matches}/6 • Tahy: ${moves}`;if(matches===6)document.getElementById('memStatus').textContent=`Výborně! Dokončeno za ${moves} tahů. Získáváš 30 bodů!`}else{lock=true;let old=first;first=null;setTimeout(()=>{old.b.textContent='❔';b.textContent='❔';old.b.classList.remove('open');b.classList.remove('open');lock=false;document.getElementById('memStatus').textContent=`Najdi 6 dvojic. Tahy: ${moves}`},750)}}
@@ -207,6 +231,24 @@ function spaceMove(d){if(spaceState)spaceState.ship=Math.max(18,Math.min(502,spa
 function spaceShoot(){if(spaceState?.alive)spaceState.shots.push({x:spaceState.ship,y:310})}
 function spaceLoop(t=0){let s=spaceState;if(!s?.alive||!document.getElementById('space').classList.contains('active'))return;if(gameKeys.ArrowLeft)spaceMove(-1);if(gameKeys.ArrowRight)spaceMove(1);if(gameKeys[' ']&&t-lastShot>260){spaceShoot();lastShot=t}s.rocks.forEach(r=>r.y+=r.s);s.shots.forEach(v=>v.y-=6);s.shots=s.shots.filter(v=>v.y>0);for(let r of s.rocks){if(Math.abs(r.x-s.ship)<r.r+12&&r.y>300&&r.y<345){s.alive=false;document.getElementById('spaceStatus').textContent='Konec hry! Skóre: '+s.score+'. Zkus novou hru.';break}for(let v of s.shots){if(Math.hypot(v.x-r.x,v.y-r.y)<r.r+5&&r.y<350){r.y=390;v.y=-20;s.score+=10;addPoints(2)}}if(r.y>370){r.y=-20;r.x=Math.random()*490+15}}let c=document.getElementById('spaceCanvas'),x=c.getContext('2d');x.fillStyle='#0b102b';x.fillRect(0,0,520,360);x.fillStyle='#fff';for(let i=0;i<45;i++){x.fillRect((i*83)%520,(i*47+Math.floor(t/40))%360,2,2)}x.font='25px sans-serif';x.fillText('🚀',s.ship-14,337);x.fillStyle='#fde047';s.rocks.forEach(r=>{x.beginPath();x.arc(r.x,r.y,r.r,0,7);x.fill()});x.fillStyle='#67e8f9';s.shots.forEach(v=>x.fillRect(v.x-2,v.y,4,12));if(s.alive){document.getElementById('spaceStatus').textContent='Skóre: '+s.score+' • Braň vesmír!';spaceFrame=requestAnimationFrame(spaceLoop)}}
 let sc=document.getElementById('spaceCanvas');sc.addEventListener('pointermove',e=>{if(spaceState&&e.buttons){let r=sc.getBoundingClientRect();spaceState.ship=Math.max(18,Math.min(502,(e.clientX-r.left)/r.width*520))}});sc.addEventListener('pointerdown',spaceShoot);
+
+// Tři nové minihry X-5
+let extraTimers=[],simonSeq=[],simonPos=0,simonBusy=false,simonRound=0;
+function extraTimer(fn,ms){const id=setTimeout(()=>{extraTimers=extraTimers.filter(x=>x!==id);fn()},ms);extraTimers.push(id);return id}
+function extraInterval(fn,ms){const id=setInterval(fn,ms);extraTimers.push(id);return id}
+function stopExtraGames(){extraTimers.forEach(id=>{clearTimeout(id);clearInterval(id)});extraTimers=[];simonBusy=true}
+function simonStart(){extraTimers.forEach(id=>clearTimeout(id));extraTimers=[];simonSeq=[];simonPos=0;simonRound=0;simonBusy=true;document.getElementById("simonStatus").textContent="Připrav se…";extraTimer(simonNext,500)}
+function simonNext(){simonSeq.push(Math.floor(Math.random()*4));simonPos=0;simonRound++;simonBusy=true;document.getElementById("simonStatus").textContent="Kolo "+simonRound+" • Sleduj světla";let i=0;function flash(){if(i>=simonSeq.length){simonBusy=false;document.getElementById("simonStatus").textContent="Teď zopakuj pořadí!";return}const pad=document.getElementById("simon"+simonSeq[i]);pad.style.filter="brightness(1.8)";extraTimer(()=>{pad.style.filter="";i++;extraTimer(flash,180)},420)}flash()}
+function simonPress(n){if(simonBusy||!simonSeq.length)return;if(n!==simonSeq[simonPos]){simonBusy=true;document.getElementById("simonStatus").textContent="To nevadí! Dosáhl/a jsi kola "+Math.max(0,simonRound-1)+". Zkus novou hru.";return}simonPos++;if(simonPos===simonSeq.length){simonBusy=true;addPoints(5);document.getElementById("simonStatus").textContent="Správně! Kolo "+simonRound+" dokončeno. +5 bodů.";extraTimer(simonNext,850)}}
+let starsScore=0,starsTime=20,starsTarget=-1;
+function starsStart(){extraTimers.forEach(id=>{clearTimeout(id);clearInterval(id)});extraTimers=[];starsScore=0;starsTime=20;starsTarget=-1;const g=document.getElementById("starsGrid");g.innerHTML="";for(let i=0;i<9;i++){const b=document.createElement("button");b.textContent="🌌";b.dataset.index=i;b.onclick=()=>starsHit(i);g.appendChild(b)}starsMove();document.getElementById("starsStatus").textContent="Čas: 20 s • Hvězdy: 0";extraInterval(()=>{starsTime--;document.getElementById("starsStatus").textContent="Čas: "+starsTime+" s • Hvězdy: "+starsScore;if(starsTime<=0){stopExtraGames();document.getElementById("starsStatus").textContent="Konec! Chytil/a jsi "+starsScore+" hvězd. Získáváš "+starsScore*2+" bodů.";addPoints(starsScore*2)}},1000);extraInterval(starsMove,650)}
+function starsMove(){if(starsTime<=0)return;const buttons=[...document.querySelectorAll("#starsGrid button")];buttons.forEach(b=>b.textContent="🌌");starsTarget=Math.floor(Math.random()*9);if(buttons[starsTarget])buttons[starsTarget].textContent="⭐"}
+function starsHit(i){if(starsTime<=0||i!==starsTarget)return;starsScore++;starsMove();document.getElementById("starsStatus").textContent="Čas: "+starsTime+" s • Hvězdy: "+starsScore}
+const planetNames=["Merkur","Venuše","Země","Mars","Jupiter","Saturn","Uran","Neptun"],planetIcons=["☿","♀","🌍","🔴","🟠","🪐","🔵","🔷"];
+let planetStep=0,planetOrder=[];
+function planetsStart(){planetStep=0;planetOrder=[...planetNames].sort(()=>Math.random()-.5);const g=document.getElementById("planetsGrid");g.innerHTML="";planetOrder.forEach(name=>{const i=planetNames.indexOf(name),b=document.createElement("button");b.textContent=planetIcons[i]+" "+name;b.onclick=()=>planetPick(name,b);g.appendChild(b)});document.getElementById("planetsStatus").textContent="Najdi 8 planet ve správném pořadí od Slunce. ("+planetStep+"/8)"}
+function planetPick(name,b){if(b.disabled)return;if(name!==planetNames[planetStep]){document.getElementById("planetsStatus").textContent="Ještě ne. Zkus planetu blíže ke Slunci.";b.disabled=true;b.style.opacity=".35";return}b.disabled=true;b.style.background="#dcfce7";planetStep++;if(planetStep===8){document.getElementById("planetsStatus").textContent="Výborně! Seřadil/a jsi všech 8 planet. +20 bodů!";addPoints(20)}else document.getElementById("planetsStatus").textContent="Správně! Další planeta. ("+planetStep+"/8)"}
+
 
 </script>
 </body></html>
