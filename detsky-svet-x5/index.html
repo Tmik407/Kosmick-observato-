@@ -61,6 +61,7 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <div class="game" style="cursor:default"><div class="icon">⭐</div><h3>Úroveň <span id="playerLevel">1</span> / 10</h3><p id="levelText">Začni hrát a sbírej body.</p></div>
   <div class="game" style="cursor:default"><div class="icon">🏅</div><h3>Medaile</h3><p id="medalText">První medaile čeká na tebe!</p></div>
   <div class="game" style="cursor:default"><div class="icon">🏆</div><h3>Nejlepší skóre</h3><p id="bestText">0 bodů</p></div>
+  <div class="game" style="cursor:default"><div class="icon">🎖️</div><h3>Úspěchy</h3><p id="achievementText">Objev první hru a odemkni odznaky.</p></div>
  </div>
  <p class="small">Přezdívka a výsledky zůstávají v úložišti tohoto prohlížeče. Neodesílají se na server.</p>
 </section>
@@ -195,8 +196,19 @@ function refreshPlayer(){
  if(score>=300)medals.push('🚀 Vesmírný šampion');
  if(score>=500)medals.push('💎 Legenda X-5');
  document.getElementById('medalText').textContent=medals.length?medals.join(' • '):'Zatím žádná medaile. První získáš za 10 bodů.';
+ const played=JSON.parse(localStorage.getItem('x5_played_games')||'[]');
+ const achievements=[];
+ if(played.length>=1)achievements.push('🚀 První start');
+ if(played.length>=5)achievements.push('🧭 Průzkumník (5 her)');
+ if(played.length>=10)achievements.push('🌌 Kosmický cestovatel (10 her)');
+ if(played.length>=15)achievements.push('🏅 Mistr všech her (15 her)');
+ if(score>=100)achievements.push('⭐ Sběratel bodů (100)');
+ if(score>=500)achievements.push('💎 Legenda X-5 (500)');
+ const missionBest=Number(localStorage.getItem('x5_mission_best')||0);
+ if(missionBest>=100)achievements.push('🛸 Eso pilot (mise 100)');
+ document.getElementById('achievementText').textContent=achievements.length?achievements.join(' • '):'Zahraj si první hru a odemkni odznaky.';
 }
-function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart();if(id==='mission')missionStart()}
+function showGame(id){if(!['playerPanel'].includes(id)){const played=JSON.parse(localStorage.getItem('x5_played_games')||'[]');if(!played.includes(id)){played.push(id);localStorage.setItem('x5_played_games',JSON.stringify(played))}}if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart();if(id==='mission')missionStart()}
 let memoryReady=false,deck=[],first=null,lock=false,matches=0,moves=0;
 function newMemory(){memoryReady=true;let icons=['🚀','🌙','🪐','⭐','👽','☄️'];deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;matches=0;moves=0;document.getElementById('memStatus').textContent='Najdi 6 dvojic. Tahy: 0';let g=document.getElementById('memoryGrid');g.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile';b.textContent='❔';b.setAttribute('aria-label','Zakrytá karta');b.onclick=()=>flip(b,i);g.appendChild(b)})}
 function flip(b,i){if(lock||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=deck[i];b.classList.add('open');if(first===null){first={b,i};return}moves++;if(deck[first.i]===deck[i]){first.b.classList.add('done');b.classList.add('done');first=null;matches++;addPoints(5);document.getElementById('memStatus').textContent=`Dvojice ${matches}/6 • Tahy: ${moves}`;if(matches===6)document.getElementById('memStatus').textContent=`Výborně! Dokončeno za ${moves} tahů. Získáváš 30 bodů!`}else{lock=true;let old=first;first=null;setTimeout(()=>{old.b.textContent='❔';b.textContent='❔';old.b.classList.remove('open');b.classList.remove('open');lock=false;document.getElementById('memStatus').textContent=`Najdi 6 dvojic. Tahy: ${moves}`},750)}}
@@ -349,7 +361,7 @@ function missionDraw(t){
 function missionEnd(){
  const s=missionState;if(!s)return;s.running=false;cancelAnimationFrame(missionFrame);missionFrame=0;
  const best=Math.max(s.best,s.score);localStorage.setItem('x5_mission_best',String(best));const reward=Math.floor(s.score/5);if(reward>0)addPoints(reward);
- document.getElementById('missionStatus').textContent='Mise dokončena! Skóre: '+s.score+' • Odměna: +'+reward+' bodů • Rekord: '+best+'. Stiskni Nová mise.';
+ document.getElementById('missionStatus').textContent='Mise dokončena! Skóre: '+s.score+' • Odměna: +'+reward+' bodů • Rekord: '+best+'. Stiskni Nová mise.';refreshPlayer();
 }
 const missionCanvas=document.getElementById('missionCanvas');
 missionCanvas.addEventListener('pointermove',e=>{if(missionState&&missionState.running){const r=missionCanvas.getBoundingClientRect();missionState.ship=Math.max(22,Math.min(498,(e.clientX-r.left)/r.width*520))}});
