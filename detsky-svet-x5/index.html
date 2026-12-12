@@ -80,6 +80,7 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <button class="game" onclick="showGame('maze')"><div class="icon">🧭</div><h3>Vesmírný labyrint</h3><p>Doveď astronauta bludištěm až k raketě.</p><span class="tag">Logika</span></button>
   <button class="game" onclick="showGame('tictactoe')"><div class="icon">⭕</div><h3>Piškvorky X-5</h3><p>Zahraj si piškvorky proti počítači.</p><span class="tag">Strategie</span></button>
   <button class="game" onclick="showGame('number')"><div class="icon">🔢</div><h3>Číselný detektiv</h3><p>Uhodni tajné číslo v sedmi pokusech.</p><span class="tag">Dedukce</span></button>
+  <button class="game" onclick="showGame('mission')"><div class="icon">🚀</div><h3>Vesmírná mise X-5</h3><p>Pilotuj loď, uhýbej asteroidům a sbírej energetické krystaly.</p><span class="tag">Vesmírná arkáda</span></button>
  </section>
 
  <section id="memory" class="panel">
@@ -161,6 +162,14 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <div class="answerrow"><input id="numberGuess" type="number" min="1" max="100" inputmode="numeric" placeholder="Zadej číslo"><button class="btn" onclick="numberCheck()">Tipnout</button></div>
   <p id="numberFeedback" class="status" aria-live="polite"></p>
  </section>
+ <section id="mission" class="panel center">
+  <div class="panelhead"><h2>🚀 Vesmírná mise X-5</h2><button class="btn secondary" onclick="missionStart()">Nová mise</button></div>
+  <p class="status" id="missionStatus">Pilotuj loď, sbírej krystaly a vyhýbej se asteroidům.</p>
+  <div class="arcade-wrap"><canvas id="missionCanvas" class="arcade-canvas" width="520" height="420" style="touch-action:none"></canvas>
+   <div class="arcade-controls"><button onclick="missionMove(-1)">⬅️</button><button onclick="missionShoot()">🔫</button><button onclick="missionMove(1)">➡️</button></div>
+   <p class="arcade-help">Loď ovládej tlačítky nebo tažením prstu. Laserem odstraňuj asteroidy. Sbírej krystaly!</p>
+  </div>
+ </section>
 
 </main>
 <footer>DĚTSKÝ SVĚT X-5 • Hraj fér, uč se a dobře se bav!<br><span class="small">Hry fungují přímo v prohlížeči. Bez registrace a bez odesílání výsledků.</span></footer>
@@ -187,7 +196,7 @@ function refreshPlayer(){
  if(score>=500)medals.push('💎 Legenda X-5');
  document.getElementById('medalText').textContent=medals.length?medals.join(' • '):'Zatím žádná medaile. První získáš za 10 bodů.';
 }
-function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart()}
+function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart();if(id==='mission')missionStart()}
 let memoryReady=false,deck=[],first=null,lock=false,matches=0,moves=0;
 function newMemory(){memoryReady=true;let icons=['🚀','🌙','🪐','⭐','👽','☄️'];deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;matches=0;moves=0;document.getElementById('memStatus').textContent='Najdi 6 dvojic. Tahy: 0';let g=document.getElementById('memoryGrid');g.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile';b.textContent='❔';b.setAttribute('aria-label','Zakrytá karta');b.onclick=()=>flip(b,i);g.appendChild(b)})}
 function flip(b,i){if(lock||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=deck[i];b.classList.add('open');if(first===null){first={b,i};return}moves++;if(deck[first.i]===deck[i]){first.b.classList.add('done');b.classList.add('done');first=null;matches++;addPoints(5);document.getElementById('memStatus').textContent=`Dvojice ${matches}/6 • Tahy: ${moves}`;if(matches===6)document.getElementById('memStatus').textContent=`Výborně! Dokončeno za ${moves} tahů. Získáváš 30 bodů!`}else{lock=true;let old=first;first=null;setTimeout(()=>{old.b.textContent='❔';b.textContent='❔';old.b.classList.remove('open');b.classList.remove('open');lock=false;document.getElementById('memStatus').textContent=`Najdi 6 dvojic. Tahy: ${moves}`},750)}}
@@ -257,7 +266,7 @@ let sc=document.getElementById('spaceCanvas');sc.addEventListener('pointermove',
 let extraTimers=[],simonSeq=[],simonPos=0,simonBusy=false,simonRound=0;
 function extraTimer(fn,ms){const id=setTimeout(()=>{extraTimers=extraTimers.filter(x=>x!==id);fn()},ms);extraTimers.push(id);return id}
 function extraInterval(fn,ms){const id=setInterval(fn,ms);extraTimers.push(id);return id}
-function stopExtraGames(){extraTimers.forEach(id=>{clearTimeout(id);clearInterval(id)});extraTimers=[];simonBusy=true}
+function stopExtraGames(){extraTimers.forEach(id=>{clearTimeout(id);clearInterval(id)});extraTimers=[];simonBusy=true;if(typeof missionStop==='function')missionStop()}
 function simonStart(){extraTimers.forEach(id=>clearTimeout(id));extraTimers=[];simonSeq=[];simonPos=0;simonRound=0;simonBusy=true;document.getElementById("simonStatus").textContent="Připrav se…";extraTimer(simonNext,500)}
 function simonNext(){simonSeq.push(Math.floor(Math.random()*4));simonPos=0;simonRound++;simonBusy=true;document.getElementById("simonStatus").textContent="Kolo "+simonRound+" • Sleduj světla";let i=0;function flash(){if(i>=simonSeq.length){simonBusy=false;document.getElementById("simonStatus").textContent="Teď zopakuj pořadí!";return}const pad=document.getElementById("simon"+simonSeq[i]);pad.style.filter="brightness(1.8)";extraTimer(()=>{pad.style.filter="";i++;extraTimer(flash,180)},420)}flash()}
 function simonPress(n){if(simonBusy||!simonSeq.length)return;if(n!==simonSeq[simonPos]){simonBusy=true;document.getElementById("simonStatus").textContent="To nevadí! Dosáhl/a jsi kola "+Math.max(0,simonRound-1)+". Zkus novou hru.";return}simonPos++;if(simonPos===simonSeq.length){simonBusy=true;addPoints(5);document.getElementById("simonStatus").textContent="Správně! Kolo "+simonRound+" dokončeno. +5 bodů.";extraTimer(simonNext,850)}}
@@ -296,6 +305,55 @@ function planetPick(name,b){if(b.disabled)return;if(name!==planetNames[planetSte
  function numberStart(){secretNumber=Math.floor(Math.random()*100)+1;numberTries=0;numberOver=false;document.getElementById("numberGuess").value="";document.getElementById("numberFeedback").textContent="";document.getElementById("numberStatus").textContent="Myslím si číslo od 1 do 100. Máš 7 pokusů."}
  function numberCheck(){if(numberOver)return;const input=document.getElementById("numberGuess"),v=Number(input.value);if(!input.value||!Number.isInteger(v)||v<1||v>100){document.getElementById("numberFeedback").textContent="Zadej celé číslo od 1 do 100.";return}numberTries++;if(v===secretNumber){numberOver=true;document.getElementById("numberFeedback").textContent="Správně! Našel/našla jsi číslo na "+numberTries+". pokus. +"+Math.max(5,15-numberTries)+" bodů!";addPoints(Math.max(5,15-numberTries))}else if(numberTries>=7){numberOver=true;document.getElementById("numberFeedback").textContent="Došly pokusy. Tajné číslo bylo "+secretNumber+"."}else document.getElementById("numberFeedback").textContent=(v<secretNumber?"Tajné číslo je VĚTŠÍ.":"Tajné číslo je MENŠÍ.")+" Zbývá pokusů: "+(7-numberTries);input.value=""}
  document.addEventListener("keydown",e=>{if(document.getElementById("maze").classList.contains("active")){const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(m[e.key]){e.preventDefault();mazeMove(...m[e.key])}}});
+
+
+// 15. hra X-5: Vesmírná mise
+let missionFrame=0,missionState=null,missionLast=0;
+function missionStop(){if(missionFrame)cancelAnimationFrame(missionFrame);missionFrame=0;if(missionState)missionState.running=false}
+function missionStart(){
+ missionStop();const best=Number(localStorage.getItem('x5_mission_best')||0);
+ missionState={ship:260,rocks:[],crystals:[],shots:[],score:0,level:1,lives:3,running:true,invuln:0,spawn:0,crystalSpawn:0,shootAt:0,best};
+ for(let i=0;i<5;i++)missionState.rocks.push({x:30+Math.random()*460,y:-i*95-30,r:13+Math.random()*10,s:1.6+Math.random()*.8});
+ document.getElementById('missionStatus').textContent='Mise začíná! • Životy: 3 • Rekord: '+best;
+ missionLast=0;missionDraw(0);missionFrame=requestAnimationFrame(missionLoop);
+}
+function missionMove(d){if(missionState&&missionState.running)missionState.ship=Math.max(22,Math.min(498,missionState.ship+d*27))}
+function missionShoot(){if(missionState&&missionState.running)missionState.shots.push({x:missionState.ship,y:365})}
+function missionLoop(t){
+ const s=missionState;if(!s||!s.running||!document.getElementById('mission').classList.contains('active'))return;
+ const dt=Math.min(2,(t-(missionLast||t))/16.67);missionLast=t;s.spawn+=dt;s.crystalSpawn+=dt;s.shootAt+=dt;
+ if(s.spawn>Math.max(18,55-s.level*3)){s.spawn=0;s.rocks.push({x:18+Math.random()*484,y:-25,r:12+Math.random()*13,s:1.5+Math.random()*1.1+s.level*.22})}
+ if(s.crystalSpawn>105){s.crystalSpawn=0;s.crystals.push({x:22+Math.random()*476,y:-15,s:1.8+s.level*.12})}
+ if(s.shootAt>13){s.shootAt=0;s.shots.push({x:s.ship,y:365})}
+ s.rocks.forEach(r=>r.y+=r.s*dt);s.crystals.forEach(c=>c.y+=c.s*dt);s.shots.forEach(v=>v.y-=8*dt);
+ s.shots=s.shots.filter(v=>v.y>-15);
+ for(const r of s.rocks){if(r.dead)continue;for(const v of s.shots){if(!v.dead&&Math.hypot(v.x-r.x,v.y-r.y)<r.r+5){r.dead=true;v.dead=true;s.score+=2;break}}
+ if(!r.dead&&s.invuln<=0&&Math.abs(r.x-s.ship)<r.r+13&&r.y>345&&r.y<405){s.lives--;s.invuln=90;if(s.lives<=0){missionEnd();return}}}
+ s.rocks=s.rocks.filter(r=>!r.dead&&r.y<450);s.shots=s.shots.filter(v=>!v.dead);s.crystals=s.crystals.filter(c=>c.y<440);
+ for(const c of s.crystals){if(!c.got&&Math.hypot(c.x-s.ship,c.y-380)<24){c.got=true;s.score+=10;const next=1+Math.floor(s.score/60);if(next>s.level)s.level=next}}
+ s.crystals=s.crystals.filter(c=>!c.got);if(s.invuln>0)s.invuln-=dt;
+ missionDraw(t);document.getElementById('missionStatus').textContent='Úroveň '+s.level+' • Skóre: '+s.score+' • Životy: '+('❤️'.repeat(s.lives))+' • Rekord: '+s.best;
+ missionFrame=requestAnimationFrame(missionLoop);
+}
+function missionDraw(t){
+ const c=document.getElementById('missionCanvas'),x=c.getContext('2d'),s=missionState;if(!s)return;
+ x.fillStyle='#071329';x.fillRect(0,0,520,420);
+ for(let i=0;i<65;i++){x.fillStyle='#cbd5e1';x.globalAlpha=.35+(i%4)*.15;x.fillRect((i*79)%520,(i*53+Math.floor(t/35))%420,2,2)}x.globalAlpha=1;
+ x.fillStyle='#2563eb';x.beginPath();x.arc(430,75,42,0,Math.PI*2);x.fill();
+ for(const r of s.rocks){x.fillStyle='#94a3b8';x.beginPath();x.arc(r.x,r.y,r.r,0,Math.PI*2);x.fill();x.fillStyle='#64748b';x.fillRect(r.x-r.r*.45,r.y-r.r*.2,5,4)}
+ for(const q of s.crystals){x.save();x.translate(q.x,q.y);x.rotate(Math.PI/4);x.fillStyle='#67e8f9';x.fillRect(-7,-7,14,14);x.restore()}
+ x.fillStyle='#facc15';for(const v of s.shots)x.fillRect(v.x-2,v.y,4,15);
+ if(s.invuln<=0||Math.floor(t/100)%2===0){x.save();x.translate(s.ship,380);x.fillStyle='#e2e8f0';x.beginPath();x.moveTo(0,-23);x.lineTo(17,17);x.lineTo(0,10);x.lineTo(-17,17);x.closePath();x.fill();x.fillStyle='#38bdf8';x.fillRect(-4,15,8,12);x.restore()}
+ x.fillStyle='#fff';x.font='bold 15px system-ui';x.fillText('X-5 • LVL '+s.level,14,24);
+}
+function missionEnd(){
+ const s=missionState;if(!s)return;s.running=false;cancelAnimationFrame(missionFrame);missionFrame=0;
+ const best=Math.max(s.best,s.score);localStorage.setItem('x5_mission_best',String(best));const reward=Math.floor(s.score/5);if(reward>0)addPoints(reward);
+ document.getElementById('missionStatus').textContent='Mise dokončena! Skóre: '+s.score+' • Odměna: +'+reward+' bodů • Rekord: '+best+'. Stiskni Nová mise.';
+}
+const missionCanvas=document.getElementById('missionCanvas');
+missionCanvas.addEventListener('pointermove',e=>{if(missionState&&missionState.running){const r=missionCanvas.getBoundingClientRect();missionState.ship=Math.max(22,Math.min(498,(e.clientX-r.left)/r.width*520))}});
+missionCanvas.addEventListener('pointerdown',e=>{missionCanvas.setPointerCapture(e.pointerId);missionShoot()});
 
 </script>
 </body></html>
