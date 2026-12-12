@@ -201,14 +201,14 @@ function refreshPlayer(){
  if(played.length>=1)achievements.push('🚀 První start');
  if(played.length>=5)achievements.push('🧭 Průzkumník (5 her)');
  if(played.length>=10)achievements.push('🌌 Kosmický cestovatel (10 her)');
- if(played.length>=15)achievements.push('🏅 Mistr všech her (15 her)');
+ if(played.length>=19)achievements.push('🏅 Mistr všech her (19 her)');
  if(score>=100)achievements.push('⭐ Sběratel bodů (100)');
  if(score>=500)achievements.push('💎 Legenda X-5 (500)');
  const missionBest=Number(localStorage.getItem('x5_mission_best')||0);
  if(missionBest>=100)achievements.push('🛸 Eso pilot (mise 100)');
  document.getElementById('achievementText').textContent=achievements.length?achievements.join(' • '):'Zahraj si první hru a odemkni odznaky.';
 }
-function showGame(id){if(!['playerPanel'].includes(id)){const played=JSON.parse(localStorage.getItem('x5_played_games')||'[]');if(!played.includes(id)){played.push(id);localStorage.setItem('x5_played_games',JSON.stringify(played))}}if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart();if(id==='mission')missionStart()}
+function showGame(id){if(!['playerPanel'].includes(id)){const played=JSON.parse(localStorage.getItem('x5_played_games')||'[]');if(!played.includes(id)){played.push(id);localStorage.setItem('x5_played_games',JSON.stringify(played))}}if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart();if(id==='mission')missionStart();if(id==='meteor')meteorStart();if(id==='equations')equationStart();if(id==='sorting')sortingStart();if(id==='rocketcode')rocketCodeStart()}
 let memoryReady=false,deck=[],first=null,lock=false,matches=0,moves=0;
 function newMemory(){memoryReady=true;let icons=['🚀','🌙','🪐','⭐','👽','☄️'];deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;matches=0;moves=0;document.getElementById('memStatus').textContent='Najdi 6 dvojic. Tahy: 0';let g=document.getElementById('memoryGrid');g.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile';b.textContent='❔';b.setAttribute('aria-label','Zakrytá karta');b.onclick=()=>flip(b,i);g.appendChild(b)})}
 function flip(b,i){if(lock||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=deck[i];b.classList.add('open');if(first===null){first={b,i};return}moves++;if(deck[first.i]===deck[i]){first.b.classList.add('done');b.classList.add('done');first=null;matches++;addPoints(5);document.getElementById('memStatus').textContent=`Dvojice ${matches}/6 • Tahy: ${moves}`;if(matches===6)document.getElementById('memStatus').textContent=`Výborně! Dokončeno za ${moves} tahů. Získáváš 30 bodů!`}else{lock=true;let old=first;first=null;setTimeout(()=>{old.b.textContent='❔';b.textContent='❔';old.b.classList.remove('open');b.classList.remove('open');lock=false;document.getElementById('memStatus').textContent=`Najdi 6 dvojic. Tahy: ${moves}`},750)}}
@@ -366,6 +366,44 @@ function missionEnd(){
 const missionCanvas=document.getElementById('missionCanvas');
 missionCanvas.addEventListener('pointermove',e=>{if(missionState&&missionState.running){const r=missionCanvas.getBoundingClientRect();missionState.ship=Math.max(22,Math.min(498,(e.clientX-r.left)/r.width*520))}});
 missionCanvas.addEventListener('pointerdown',e=>{missionCanvas.setPointerCapture(e.pointerId);missionShoot()});
+
+
+ 
+// Čtyři nové minihry X-5 (16–19)
+let meteorTime=20,meteorHits=0,meteorTarget=0,meteorTick=null;
+function meteorStart(){
+ extraTimers.forEach(id=>{clearTimeout(id);clearInterval(id)});extraTimers=[];
+ meteorTime=20;meteorHits=0;meteorTarget=Math.floor(Math.random()*9);
+ const g=document.getElementById('meteorGrid');g.innerHTML='';
+ for(let i=0;i<9;i++){const b=document.createElement('button');b.textContent='🌌';b.onclick=()=>meteorHit(i);g.appendChild(b)}
+ meteorDraw();document.getElementById('meteorStatus').textContent='Čas: 20 s • Meteory: 0';
+ extraInterval(()=>{meteorTime--;if(meteorTime<=0){stopExtraGames();document.getElementById('meteorStatus').textContent='Hotovo! Zachránil/a jsi '+meteorHits+' meteoritů. +'+meteorHits*2+' bodů.';addPoints(meteorHits*2)}else document.getElementById('meteorStatus').textContent='Čas: '+meteorTime+' s • Meteory: '+meteorHits},1000);
+ extraInterval(()=>{meteorTarget=Math.floor(Math.random()*9);meteorDraw()},650);
+}
+function meteorDraw(){const bs=document.querySelectorAll('#meteorGrid button');bs.forEach((b,i)=>b.textContent=i===meteorTarget?'☄️':'🌌')}
+function meteorHit(i){if(meteorTime<=0||i!==meteorTarget)return;meteorHits++;meteorTarget=Math.floor(Math.random()*9);meteorDraw();document.getElementById('meteorStatus').textContent='Čas: '+meteorTime+' s • Meteory: '+meteorHits}
+let equationRound=0,equationAnswer=0;
+function equationStart(){equationRound=0;equationNext()}
+function equationNext(){
+ if(equationRound>=10){document.getElementById('equationQuestion').textContent='Mise splněna!';document.getElementById('equationOptions').innerHTML='';document.getElementById('equationStatus').textContent='Vyřešil/a jsi všech 10 příkladů. +20 bodů!';addPoints(20);return}
+ equationRound++;const a=2+Math.floor(Math.random()*18),b=2+Math.floor(Math.random()*12),op=Math.random()<.5?'+':'×';equationAnswer=op==='+'?a+b:a*b;
+ document.getElementById('equationQuestion').textContent=a+' '+op+' '+b+' = ?';document.getElementById('equationStatus').textContent='Příklad '+equationRound+' / 10';
+ const vals=new Set([equationAnswer]);while(vals.size<4)vals.add(Math.max(1,equationAnswer+Math.floor(Math.random()*15)-7));
+ const g=document.getElementById('equationOptions');g.innerHTML='';[...vals].sort(()=>Math.random()-.5).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{if(v===equationAnswer){addPoints(2);document.getElementById('equationStatus').textContent='Správně! +2 body.'}else document.getElementById('equationStatus').textContent='Správná odpověď byla '+equationAnswer+'.';setTimeout(equationNext,450)};g.appendChild(b)})
+}
+const sortItems=[['🥫 Plechovka','Kov'],['📰 Noviny','Papír'],['🍾 Skleněná láhev','Sklo'],['🧴 Plastová láhev','Plast'],['📦 Karton','Papír'],['🥤 Plastový kelímek','Plast'],['🫙 Sklenice','Sklo'],['🔩 Šroubek','Kov']];
+let sortingIndex=0,sortingPoints=0,sortingOrder=[];
+function sortingStart(){sortingIndex=0;sortingPoints=0;sortingOrder=[...sortItems].sort(()=>Math.random()-.5);sortingNext()}
+function sortingNext(){
+ if(sortingIndex>=sortingOrder.length){document.getElementById('sortingItem').textContent='🌍 Planeta děkuje!';document.getElementById('sortingOptions').innerHTML='';document.getElementById('sortingStatus').textContent='Správně: '+sortingPoints+' z 8. Odměna: +'+sortingPoints*2+' bodů.';addPoints(sortingPoints*2);return}
+ const item=sortingOrder[sortingIndex];document.getElementById('sortingItem').textContent=item[0];document.getElementById('sortingStatus').textContent='Předmět '+(sortingIndex+1)+' / 8 • Vyber materiál.';
+ const g=document.getElementById('sortingOptions');g.innerHTML='';
+ ['Papír','Plast','Sklo','Kov'].forEach(type=>{const b=document.createElement('button');b.textContent=type;b.onclick=()=>{if(type===item[1]){sortingPoints++;document.getElementById('sortingStatus').textContent='Správně!'}else document.getElementById('sortingStatus').textContent='Správně patří do: '+item[1]+'.';sortingIndex++;setTimeout(sortingNext,450)};g.appendChild(b)})
+}
+let rocketCode='',rocketCodeLevel=0;
+function rocketCodeStart(){rocketCodeLevel=0;rocketCodeNext()}
+function rocketCodeNext(){rocketCodeLevel++;rocketCode=Array.from({length:3+Math.min(3,Math.floor((rocketCodeLevel-1)/2))},()=>Math.floor(Math.random()*10)).join('');document.getElementById('rocketCodeInput').value='';document.getElementById('rocketCodeDisplay').textContent=rocketCode;document.getElementById('rocketCodeStatus').textContent='Úroveň '+rocketCodeLevel+' • Zapamatuj si kód!';setTimeout(()=>{if(document.getElementById('rocketcode').classList.contains('active'))document.getElementById('rocketCodeDisplay').textContent='🔒 Zadej zapamatovaný kód'},1800)}
+function rocketCodeCheck(){const v=document.getElementById('rocketCodeInput').value;if(!v)return;if(v===rocketCode){addPoints(5);document.getElementById('rocketCodeStatus').textContent='Správně! +5 bodů. Připrav se na další kód.';setTimeout(rocketCodeNext,700)}else{document.getElementById('rocketCodeStatus').textContent='Kód nesouhlasí. Správný kód byl '+rocketCode+'. Spusť novou hru.';document.getElementById('rocketCodeDisplay').textContent='🔒'}}
 
 </script>
 </body></html>
