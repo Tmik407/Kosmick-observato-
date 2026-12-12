@@ -77,6 +77,9 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <button class="game" onclick="showGame('simon')"><div class="icon">🧠</div><h3>Vesmírná sekvence</h3><p>Zapamatuj si světelnou řadu a zopakuj ji.</p><span class="tag">Paměťová hra</span></button>
   <button class="game" onclick="showGame('stars')"><div class="icon">⭐</div><h3>Lov hvězd</h3><p>Najdi co nejvíce hvězd během 20 sekund.</p><span class="tag">Postřeh</span></button>
   <button class="game" onclick="showGame('planets')"><div class="icon">🪐</div><h3>Planety v pořadí</h3><p>Seřaď planety od Slunce až k Neptunu.</p><span class="tag">Vesmírné znalosti</span></button>
+  <button class="game" onclick="showGame('maze')"><div class="icon">🧭</div><h3>Vesmírný labyrint</h3><p>Doveď astronauta bludištěm až k raketě.</p><span class="tag">Logika</span></button>
+  <button class="game" onclick="showGame('tictactoe')"><div class="icon">⭕</div><h3>Piškvorky X-5</h3><p>Zahraj si piškvorky proti počítači.</p><span class="tag">Strategie</span></button>
+  <button class="game" onclick="showGame('number')"><div class="icon">🔢</div><h3>Číselný detektiv</h3><p>Uhodni tajné číslo v sedmi pokusech.</p><span class="tag">Dedukce</span></button>
  </section>
 
  <section id="memory" class="panel">
@@ -140,6 +143,24 @@ footer{text-align:center;color:#64748b;padding:18px;font-size:13px}
   <p class="status" id="planetsStatus">Vyber planety ve správném pořadí od Slunce.</p>
   <div class="options" id="planetsGrid" style="max-width:620px"></div>
  </section>
+ <section id="maze" class="panel center">
+  <div class="panelhead"><h2>🧭 Vesmírný labyrint</h2><button class="btn secondary" onclick="mazeStart()">Nový labyrint</button></div>
+  <p class="status" id="mazeStatus">Dostaň astronauta 🚀 k cíli.</p>
+  <div id="mazeGrid" class="options" style="max-width:350px;grid-template-columns:repeat(7,1fr);gap:4px"></div>
+  <div class="arcade-controls"><button onclick="mazeMove(0,-1)">⬆️</button><button onclick="mazeMove(-1,0)">⬅️</button><button onclick="mazeMove(0,1)">⬇️</button><button onclick="mazeMove(1,0)">➡️</button></div>
+  <p class="small">Můžeš použít také šipky na klávesnici.</p>
+ </section>
+ <section id="tictactoe" class="panel center">
+  <div class="panelhead"><h2>⭕ Piškvorky X-5</h2><button class="btn secondary" onclick="tttStart()">Nová partie</button></div>
+  <p class="status" id="tttStatus">Ty hraješ ✖️, počítač hraje ⭕.</p>
+  <div id="tttGrid" class="options" style="max-width:330px;grid-template-columns:repeat(3,1fr)"></div>
+ </section>
+ <section id="number" class="panel center">
+  <div class="panelhead"><h2>🔢 Číselný detektiv</h2><button class="btn secondary" onclick="numberStart()">Nové číslo</button></div>
+  <p class="status" id="numberStatus">Myslím si číslo od 1 do 100. Máš 7 pokusů.</p>
+  <div class="answerrow"><input id="numberGuess" type="number" min="1" max="100" inputmode="numeric" placeholder="Zadej číslo"><button class="btn" onclick="numberCheck()">Tipnout</button></div>
+  <p id="numberFeedback" class="status" aria-live="polite"></p>
+ </section>
 
 </main>
 <footer>DĚTSKÝ SVĚT X-5 • Hraj fér, uč se a dobře se bav!<br><span class="small">Hry fungují přímo v prohlížeči. Bez registrace a bez odesílání výsledků.</span></footer>
@@ -166,7 +187,7 @@ function refreshPlayer(){
  if(score>=500)medals.push('💎 Legenda X-5');
  document.getElementById('medalText').textContent=medals.length?medals.join(' • '):'Zatím žádná medaile. První získáš za 10 bodů.';
 }
-function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart()}
+function showGame(id){if(id!=='snake'&&typeof snakeTimer!=='undefined')clearInterval(snakeTimer);if(typeof stopExtraGames==='function')stopExtraGames();document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});if(id==='memory'&&!memoryReady)newMemory();if(id==='math'&&!mathReady)newMath();if(id==='quiz'&&!quizReady)newQuiz();if(id==='words'&&!wordReady)newWord();if(id==='snake')snakeStart();if(id==='breakout'){brickStart();brickLaunch()}if(id==='space')spaceStart();if(id==='simon')simonStart();if(id==='stars')starsStart();if(id==='planets')planetsStart();if(id==='maze')mazeStart();if(id==='tictactoe')tttStart();if(id==='number')numberStart()}
 let memoryReady=false,deck=[],first=null,lock=false,matches=0,moves=0;
 function newMemory(){memoryReady=true;let icons=['🚀','🌙','🪐','⭐','👽','☄️'];deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;matches=0;moves=0;document.getElementById('memStatus').textContent='Najdi 6 dvojic. Tahy: 0';let g=document.getElementById('memoryGrid');g.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile';b.textContent='❔';b.setAttribute('aria-label','Zakrytá karta');b.onclick=()=>flip(b,i);g.appendChild(b)})}
 function flip(b,i){if(lock||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=deck[i];b.classList.add('open');if(first===null){first={b,i};return}moves++;if(deck[first.i]===deck[i]){first.b.classList.add('done');b.classList.add('done');first=null;matches++;addPoints(5);document.getElementById('memStatus').textContent=`Dvojice ${matches}/6 • Tahy: ${moves}`;if(matches===6)document.getElementById('memStatus').textContent=`Výborně! Dokončeno za ${moves} tahů. Získáváš 30 bodů!`}else{lock=true;let old=first;first=null;setTimeout(()=>{old.b.textContent='❔';b.textContent='❔';old.b.classList.remove('open');b.classList.remove('open');lock=false;document.getElementById('memStatus').textContent=`Najdi 6 dvojic. Tahy: ${moves}`},750)}}
@@ -249,6 +270,32 @@ let planetStep=0,planetOrder=[];
 function planetsStart(){planetStep=0;planetOrder=[...planetNames].sort(()=>Math.random()-.5);const g=document.getElementById("planetsGrid");g.innerHTML="";planetOrder.forEach(name=>{const i=planetNames.indexOf(name),b=document.createElement("button");b.textContent=planetIcons[i]+" "+name;b.onclick=()=>planetPick(name,b);g.appendChild(b)});document.getElementById("planetsStatus").textContent="Najdi 8 planet ve správném pořadí od Slunce. ("+planetStep+"/8)"}
 function planetPick(name,b){if(b.disabled)return;if(name!==planetNames[planetStep]){document.getElementById("planetsStatus").textContent="Ještě ne. Zkus planetu blíže ke Slunci.";b.disabled=true;b.style.opacity=".35";return}b.disabled=true;b.style.background="#dcfce7";planetStep++;if(planetStep===8){document.getElementById("planetsStatus").textContent="Výborně! Seřadil/a jsi všech 8 planet. +20 bodů!";addPoints(20)}else document.getElementById("planetsStatus").textContent="Správně! Další planeta. ("+planetStep+"/8)"}
 
+
+
+ // Tři další hry: bludiště, piškvorky a číselná hádanka
+ const mazeMap=[
+  "S..#...",
+  "##.#.#.",
+  "...#.#.",
+  ".###...",
+  "...##.#",
+  "#....#.",
+  "...#..E"
+ ];
+ let mazeX=0,mazeY=0,mazeDone=false;
+ function mazeStart(){mazeX=0;mazeY=0;mazeDone=false;mazeDraw();document.getElementById("mazeStatus").textContent="Najdi cestu k raketě. Použij šipky."}
+ function mazeDraw(){const g=document.getElementById("mazeGrid");g.innerHTML="";for(let y=0;y<7;y++)for(let x=0;x<7;x++){const cell=mazeMap[y][x],b=document.createElement("button");b.disabled=cell==="#";b.style.cssText="min-width:0;padding:10px 0;font-size:20px;border-radius:8px;"+(cell==="#"?"background:#334155;color:#334155;border-color:#334155":"");b.textContent=(x===mazeX&&y===mazeY)?"👨‍🚀":cell==="E"?"🚀":cell==="#"?"":"·";g.appendChild(b)}}
+ function mazeMove(dx,dy){if(mazeDone)return;const nx=mazeX+dx,ny=mazeY+dy;if(nx<0||nx>6||ny<0||ny>6||mazeMap[ny][nx]==="#")return;mazeX=nx;mazeY=ny;mazeDraw();if(mazeMap[ny][nx]==="E"){mazeDone=true;document.getElementById("mazeStatus").textContent="Skvěle! Astronaut dorazil k raketě. +15 bodů!";addPoints(15)}else document.getElementById("mazeStatus").textContent="Pokračuj! Cíl je v pravém dolním rohu."}
+ let tttBoard=[],tttOver=false;
+ function tttStart(){tttBoard=Array(9).fill("");tttOver=false;tttDraw();document.getElementById("tttStatus").textContent="Ty jsi ✖️. Začni svůj tah."}
+ function tttWinner(board){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(const line of lines){const [a,b,c]=line;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return board[a]}return board.every(Boolean)?"draw":""}
+ function tttDraw(){const g=document.getElementById("tttGrid");g.innerHTML="";tttBoard.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v||"　";b.style.cssText="min-height:76px;font-size:30px;font-weight:900";b.disabled=!!v||tttOver;b.onclick=()=>tttPlay(i);g.appendChild(b)})}
+ function tttPlay(i){if(tttOver||tttBoard[i])return;tttBoard[i]="✖";let w=tttWinner(tttBoard);if(w){tttFinish(w);return}let options=tttBoard.map((v,j)=>v? -1:j).filter(j=>j>=0);let choice=-1;for(const mark of ["⭕","✖"]){for(const j of options){const test=[...tttBoard];test[j]=mark;if(tttWinner(test)===mark){choice=j;break}}if(choice>=0)break}if(choice<0){const pref=[4,0,2,6,8,1,3,5,7];choice=pref.find(j=>tttBoard[j]==="")??options[0]}tttBoard[choice]="⭕";w=tttWinner(tttBoard);if(w)tttFinish(w);else{tttDraw();document.getElementById("tttStatus").textContent="Tvůj tah – vyber volné políčko."}}
+ function tttFinish(w){tttOver=true;tttDraw();if(w==="✖"){document.getElementById("tttStatus").textContent="Vyhrál/a jsi! +10 bodů 🎉";addPoints(10)}else if(w==="⭕")document.getElementById("tttStatus").textContent="Tentokrát vyhrál počítač. Zkus odvetu!";else document.getElementById("tttStatus").textContent="Remíza! Dobrá hra."}
+ let secretNumber=0,numberTries=0,numberOver=false;
+ function numberStart(){secretNumber=Math.floor(Math.random()*100)+1;numberTries=0;numberOver=false;document.getElementById("numberGuess").value="";document.getElementById("numberFeedback").textContent="";document.getElementById("numberStatus").textContent="Myslím si číslo od 1 do 100. Máš 7 pokusů."}
+ function numberCheck(){if(numberOver)return;const input=document.getElementById("numberGuess"),v=Number(input.value);if(!input.value||!Number.isInteger(v)||v<1||v>100){document.getElementById("numberFeedback").textContent="Zadej celé číslo od 1 do 100.";return}numberTries++;if(v===secretNumber){numberOver=true;document.getElementById("numberFeedback").textContent="Správně! Našel/našla jsi číslo na "+numberTries+". pokus. +"+Math.max(5,15-numberTries)+" bodů!";addPoints(Math.max(5,15-numberTries))}else if(numberTries>=7){numberOver=true;document.getElementById("numberFeedback").textContent="Došly pokusy. Tajné číslo bylo "+secretNumber+"."}else document.getElementById("numberFeedback").textContent=(v<secretNumber?"Tajné číslo je VĚTŠÍ.":"Tajné číslo je MENŠÍ.")+" Zbývá pokusů: "+(7-numberTries);input.value=""}
+ document.addEventListener("keydown",e=>{if(document.getElementById("maze").classList.contains("active")){const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(m[e.key]){e.preventDefault();mazeMove(...m[e.key])}}});
 
 </script>
 </body></html>
