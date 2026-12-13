@@ -60,8 +60,26 @@ def main():
     path = "/locations/" + quote(",".join(ids.values()), safe=",") + "/" + start + "," + stop + "/geo,gse/"
     url = BASE + path + "?resolutionFactor=1"
     result = get_json(url)
-    print("SSCWeb location response keys:", list(result) if isinstance(result, dict) else type(result).__name__)
-    print("SSCWeb response sample:", json.dumps(result, ensure_ascii=False)[:7000])
-    raise RuntimeError("SSCWeb diagnostic completed; parser and data schema need verification before publishing.")
+    root = result[1] if isinstance(result, list) and len(result) == 2 else result
+    result_node = root.get("Result", root) if isinstance(root, dict) else root
+    result_obj = result_node[1] if isinstance(result_node, list) and len(result_node) == 2 else result_node
+    data_node = result_obj.get("Data", []) if isinstance(result_obj, dict) else []
+    data_list = data_node[1] if isinstance(data_node, list) and len(data_node) == 2 else data_node
+    for entry in data_list if isinstance(data_list, list) else []:
+        sat_obj = entry[1] if isinstance(entry, list) and len(entry) == 2 else entry
+        print("SATELLITE OBJECT KEYS:", list(sat_obj) if isinstance(sat_obj, dict) else type(sat_obj).__name__)
+        if not isinstance(sat_obj, dict):
+            continue
+        for key, value in sat_obj.items():
+            if key.lower() == "coordinates":
+                coords = value[1] if isinstance(value, list) and len(value) == 2 else value
+                for coord in coords if isinstance(coords, list) else []:
+                    co = coord[1] if isinstance(coord, list) and len(coord) == 2 else coord
+                    print("COORDINATE SUMMARY:", {k: (v[1][:2] + ["..."] + v[1][-2:] if isinstance(v, list) and len(v) == 2 and isinstance(v[1], list) else v) for k, v in co.items()})
+            elif isinstance(value, list) and len(value) == 2 and isinstance(value[1], list):
+                print("ARRAY SUMMARY", key, "count", len(value[1]), "first/last", value[1][:2], value[1][-2:])
+            else:
+                print("FIELD", key, repr(value)[:300])
+    raise RuntimeError("SSCWeb schema inspection completed; final conversion will follow.")
 if __name__ == "__main__":
     main()
