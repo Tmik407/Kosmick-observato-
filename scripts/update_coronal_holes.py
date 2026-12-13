@@ -64,15 +64,15 @@ def legacy_listing(url):
 
 def newest_legacy_product():
     years = sorted([x.strip("/") for x in legacy_listing(LEGACY_BASE)
-                    if re.fullmatch(r"20\\d{2}/?", x)], reverse=True)
+                    if re.fullmatch(r"20\d{2}/?", x)], reverse=True)
     for year in years:
         year_url = LEGACY_BASE + year + "/"
         months = sorted([x.strip("/") for x in legacy_listing(year_url)
-                         if re.fullmatch(r"\\d{2}/?", x)], reverse=True)
+                         if re.fullmatch(r"\d{2}/?", x)], reverse=True)
         for month in months:
             month_url = year_url + month + "/"
             days = sorted([x.strip("/") for x in legacy_listing(month_url)
-                           if re.fullmatch(r"\\d{2}/?", x)], reverse=True)
+                           if re.fullmatch(r"\d{2}/?", x)], reverse=True)
             for day in days:
                 day_url = month_url + day + "/"
                 files = sorted(x for x in legacy_listing(day_url)
@@ -150,7 +150,7 @@ def newest_spot_product():
         )
 
     def product_time(key):
-        match = re.search(r"_s(\\d{8}T\\d{6})Z", key)
+        match = re.search(r"_s(\d{8}T\d{6})Z", key)
         return match.group(1) if match else key
 
     key = sorted(matches, key=product_time)[-1]
@@ -272,7 +272,7 @@ def main():
         "rows": rows,
         "events": events
     }
-    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
         f"NOAA product {filename}: {current['num_coronal_holes']} holes; "
         f"degraded_status={current['degraded_status']}"
