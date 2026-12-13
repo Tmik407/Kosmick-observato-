@@ -21,8 +21,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install NetCDF reader
-        run: python -m pip install --disable-pip-version-check numpy netCDF4
       - name: Download and extract NOAA GOES ephemeris
         run: python scripts/update_goes_ephemeris.py
       - name: Commit position context when changed
