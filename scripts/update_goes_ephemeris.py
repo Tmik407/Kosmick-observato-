@@ -31,10 +31,13 @@ def latest_file(sat: int) -> tuple[str, str]:
     for folder in folders:
         try:
             html = unescape(get(folder, timeout=45).decode("utf-8", "replace"))
+            print(f"NOAA listing {folder}: {len(html)} bytes; preview={html[:180]!r}")
         except Exception as exc:
             print(f"Directory listing unavailable ({folder}): {exc}")
             continue
-        for filename in set(file_pattern.findall(html)):
+        found = set(file_pattern.findall(html))
+        print(f"NOAA listing matched {len(found)} GOES-{sat} NetCDF filenames")
+        for filename in found:
             daily = re.search(r"_d(\d{8})_", filename, re.I)
             yearly = re.search(r"_y(\d{4})_", filename, re.I)
             merged = re.search(r"_s\d{8}_e(\d{8})_", filename, re.I)
