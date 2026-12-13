@@ -31,12 +31,16 @@ def latest_file(sat: int) -> tuple[str, str]:
     for folder in folders:
         try:
             html = unescape(get(folder, timeout=45).decode("utf-8", "replace"))
-            print(f"NOAA listing {folder}: {len(html)} bytes; preview={html[:180]!r}")
         except Exception as exc:
             print(f"Directory listing unavailable ({folder}): {exc}")
             continue
+        if "cloud-access/space-weather-portal" in html:
+            raise RuntimeError(
+                "NOAA NCEI legacy directory has been replaced by the cloud Space Weather Portal; "
+                "the old directory listing is no longer available."
+            )
         found = set(file_pattern.findall(html))
-        print(f"NOAA listing matched {len(found)} GOES-{sat} NetCDF filenames")
+        print(f"NOAA listing {folder}: {len(found)} matching GOES-{sat} NetCDF files")
         for filename in found:
             daily = re.search(r"_d(\d{8})_", filename, re.I)
             yearly = re.search(r"_y(\d{4})_", filename, re.I)
@@ -116,12 +120,24 @@ def extract(sat: int) -> dict:
         }
 
 def main():
+    try:
+        satellites = {"18": extract(18), "19": extract(19)}
+    except Exception as exc:
+        if OUT.exists():
+            print(
+                "WARNING: NOAA GOES ephemeris could not be refreshed: "
+                f"{exc}. Existing snapshot is preserved with its original timestamp; "
+                "the page's stale-data guard must keep it out of current screening."
+            )
+            return
+        raise
+
     result = {
         "generated_at": NOW.isoformat().replace("+00:00", "Z"),
         "source": "NOAA NCEI GOES-R Level-2 Ephemeris, 1-minute daily files",
         "cadence": "PT1M",
         "note": "Produkt poskytuje GEO a GSE souřadnice a GEO místní čas; neobsahuje MLT ani geomagnetickou šířku.",
-        "satellites": {"18": extract(18), "19": extract(19)},
+        "satellites": satellites,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
