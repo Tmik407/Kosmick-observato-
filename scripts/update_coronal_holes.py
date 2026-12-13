@@ -17,7 +17,7 @@ from netCDF4 import Dataset
 LEGACY_BASE = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/"
 S3_ENDPOINT = "https://archive.data.noaa.gov"
 S3_BUCKET = "satellite-spaceweather"
-S3_ROOTS = ("SWFO/GOES-19/",)
+S3_ROOTS = ("GOES-R/",)
 OUT = Path("coronal-hole-history.json")
 
 
