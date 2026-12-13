@@ -36,10 +36,9 @@ def listing(url):
                     final_url=r.geturl()
                     html=r.read().decode("utf-8","replace")
                 p=Links(); p.feed(html)
-                hrefs=[urljoin(final_url,h) for h in p.hrefs]
-                # Keep only links that are children of this directory.
-                base=urlparse(final_url)._replace(query="",fragment="").geturl()
-                hrefs=[h for h in hrefs if h.startswith(base) and not h.rstrip("/").endswith("/..")]
+                # Apache autoindex uses relative child names; preserve them because
+                # newest_product() validates year/month/day names with regular expressions.
+                hrefs=[h for h in p.hrefs if h and not h.rstrip("/").endswith("..")]
                 if hrefs:
                     return hrefs
                 if "space-weather-portal" in final_url or "enable JavaScript" in html:
