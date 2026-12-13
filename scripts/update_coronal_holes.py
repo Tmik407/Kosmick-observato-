@@ -17,7 +17,7 @@ from netCDF4 import Dataset
 LEGACY_BASE = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/"
 S3_ENDPOINT = "https://archive.data.noaa.gov"
 S3_BUCKET = "satellite-spaceweather"
-S3_ROOTS = ("SWFO/GOES-19/", "GOES-R/")
+S3_ROOTS = ("SWFO/GOES-19/",)
 OUT = Path("coronal-hole-history.json")
 
 
@@ -121,7 +121,7 @@ def newest_spot_product():
             continue
         visited.add(prefix)
         examined += 1
-        if examined > 2500:
+        if examined > 500:
             raise RuntimeError("SPOT S3 discovery safety limit reached before locating SUVI CHBND")
         try:
             files, folders = list_level(client, prefix)
