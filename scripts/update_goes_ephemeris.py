@@ -18,40 +18,40 @@ def get(url: str, timeout: int = 120) -> bytes:
         return response.read()
 
 def latest_file(sat: int) -> tuple[str, str]:
-    """Find the newest available daily, yearly, or merged NOAA ephemeris file.
+    """Find the newest available daily, yearly, or merged NOAA ephemeris file."""
+    from html import unescape
 
-    NOAA publishes yearly (yYYYY) and merged (s..._e...) products as well
-    as occasional daily (dYYYYMMDD) files. Do not assume the old YYYY/MM
-    daily directory structure still exists.
-    """
     base = f"{ROOT}/goes{sat}/l2/data/ephe-l2-orb1m/"
     folders = [base, f"{base}{NOW.year:04d}/", f"{base}{NOW.year - 1:04d}/"]
-    pattern = re.compile(
-        r"(dn_ephe-l2-orb1m_g" + str(sat) +
-        r"_(?:d(\d{8})|y(\d{4})|s(\d{8})_e(\d{8}))_v[\w.-]+\.nc)",
+    file_pattern = re.compile(
+        r"dn_ephe-l2-orb1m_g" + str(sat) + r"_[A-Za-z0-9_.-]+\.nc",
         re.I,
     )
     candidates = {}
     for folder in folders:
         try:
-            html = get(folder, timeout=45).decode("utf-8", "replace")
+            html = unescape(get(folder, timeout=45).decode("utf-8", "replace"))
         except Exception as exc:
             print(f"Directory listing unavailable ({folder}): {exc}")
             continue
-        for match in pattern.finditer(html):
-            filename = match.group(1)
-            daily, yearly, merged_start, merged_end = match.groups()[1:]
+        for filename in set(file_pattern.findall(html)):
+            daily = re.search(r"_d(\d{8})_", filename, re.I)
+            yearly = re.search(r"_y(\d{4})_", filename, re.I)
+            merged = re.search(r"_s\d{8}_e(\d{8})_", filename, re.I)
             if daily:
-                day, priority = daily, 3
-            elif merged_end:
-                day, priority = merged_end, 2
+                day, priority = daily.group(1), 3
+            elif merged:
+                day, priority = merged.group(1), 2
+            elif yearly:
+                day, priority = yearly.group(1) + "1231", 1
             else:
-                day, priority = yearly + "1231", 1
+                continue
             url = folder + filename
             candidates[url] = (day, priority, url)
     if not candidates:
         raise RuntimeError(f"No supported ephemeris NetCDF file found for GOES-{sat}")
     day, _priority, url = max(candidates.values(), key=lambda item: (item[0], item[1]))
+    print(f"GOES-{sat}: selected {url.rsplit('/', 1)[-1]}")
     return day, url
 
 def value(var, index):
