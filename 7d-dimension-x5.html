@@ -17,7 +17,7 @@ main{max-width:1400px;margin:auto;padding:18px clamp(12px,3vw,32px) 36px}
 .canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 46%,#f8fcff,#eaf2fc 72%,#e4edf8);min-height:360px}
 canvas{display:block;width:100%;height:min(67vh,680px);min-height:360px;touch-action:pan-y}
 .overlay{position:absolute;left:14px;top:12px;padding:7px 10px;border:1px solid #d5e2f2;border-radius:10px;background:#ffffffd9;color:#526781;font-size:.78rem}
-.actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}\n.compare-wrap{padding:14px;border-top:1px solid var(--line);background:#f8fbff}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.compare-card{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}.compare-card h3{margin:0;padding:10px 12px;font-size:.95rem;border-bottom:1px solid var(--line)}.compare-card canvas{height:300px;min-height:240px;background:radial-gradient(ellipse at center,#f8fcff,#eaf2fc)}.compare-note{margin:8px 2px 0;color:var(--muted);font-size:.82rem}@media(max-width:650px){.compare-grid{grid-template-columns:1fr}.compare-card canvas{height:260px;min-height:220px}}
 button{border:1px solid #cbd9ea;background:#fff;color:var(--ink);padding:9px 13px;border-radius:10px;font:inherit;font-weight:650;cursor:pointer}
 button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #7bb4ff;outline-offset:2px}
 .controls{padding:16px}.controls h2{margin:0 0 10px;font-size:1.08rem}.hint{color:var(--muted);font-size:.88rem;margin:0 0 14px}
@@ -37,7 +37,7 @@ footer{padding:16px clamp(16px,4vw,48px);color:var(--muted);font-size:.82rem;tex
 <section class="panel" aria-label="Vizualizace modelu">
 <div class="canvas-wrap"><canvas id="scene" aria-label="Projekce sedmirozměrné hyperkrychle"></canvas><div class="overlay" id="readout">128 vrcholů • 448 hran • projekce 7D → 3D</div></div>
 <div class="actions"><button class="primary" id="rotate">⏸ Pozastavit rotaci</button><button id="reset">Obnovit model</button><button id="showAll">Zapnout 1–7</button><button id="hideAll">Vypnout 1–7</button><button id="sectionOnly" aria-pressed="false">◉ Zobrazit pouze průřez</button></div>
-<div class="status" id="status" aria-live="polite">Aktivní osy: 1, 2, 3, 4, 5, 6, 7 • Tažením otáčej modelem.</div>
+<div class="status" id="status" aria-live="polite">Aktivní osy: 1, 2, 3, 4, 5, 6, 7 • Tažením otáčej modelem.</div><div class="actions"><button id="compareToggle" aria-expanded="false">⇄ Porovnat projekce</button></div><div class="compare-wrap" id="compareWrap" hidden><div class="compare-grid"><div class="compare-card"><h3>Celý model 7D → 3D</h3><canvas id="compareFull" aria-label="Celá projekce sedmirozměrného modelu"></canvas></div><div class="compare-card"><h3>Průřez 6D → 3D</h3><canvas id="compareSection" aria-label="Projekce šestirozměrného průřezu"></canvas></div></div><p class="compare-note">Obě projekce používají stejné natočení a stejnou polohu řezu. Zlatá barva označuje průřez.</p></div>
 </section>
 <aside class="panel controls">
 <h2>Ovládání dimenzí</h2><p class="hint">Zaškrtávátko zobrazuje hrany příslušné osy. Posuvník mění rotační parametr v projekci.</p>
@@ -60,7 +60,7 @@ const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),dims=d
 const names=['1. dimenze – délka','2. dimenze – šířka','3. dimenze – výška','4. dimenze – časový parametr','5. dimenze – souřadnice A','6. dimenze – souřadnice B','7. dimenze – souřadnice C'];
 const colors=['#2868c7','#16a6bd','#7557c8','#e08a35','#27966d','#cf5b8b','#64748b'];
 const active=Array(7).fill(true),angles=Array(7).fill(0),vertices=[];
-let sliceT=0,sectionOnly=false;
+let sliceT=0,sectionOnly=false,compareVisible=false;\nconst compareFull=document.getElementById('compareFull'),compareSection=document.getElementById('compareSection');
 for(let n=0;n<128;n++){const v=[];for(let d=0;d<7;d++)v.push((n>>d&1)?1:-1);vertices.push(v)}
 const edges=[];for(let i=0;i<128;i++)for(let d=0;d<7;d++)if(!(i>>d&1))edges.push([i,i|(1<<d),d]);
 let yaw=-.55,pitch=.38,drag=null,spin=true,last=0,raf=0;
@@ -71,18 +71,18 @@ function rotate7(v){const a=v.slice();for(let i=0;i<7;i++)for(let j=i+1;j<7;j++)
 const basis=[[1,0,0],[0,1,0],[0,0,1],[.58,.58,.58],[-.65,.42,.55],[.55,-.68,.4],[-.45,-.5,.72]];
 function project(v){const q=rotate7(v);let x=0,y=0,z=0;for(let i=0;i<7;i++){x+=q[i]*basis[i][0];y+=q[i]*basis[i][1];z+=q[i]*basis[i][2]}const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);const xx=x*cy-z*sy,zz=x*sy+z*cy,yy=y*cp-zz*sp,zzz=y*sp+zz*cp;const f=3.9/(4.8+zzz);return{x:xx*f,y:yy*f,z:zzz}}
 function size(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);const pts=vertices.map(project),scale=Math.min(w,h)*.34,cx=w/2,cy=h/2;
-ctx.lineWidth=1;if(!sectionOnly)for(const [a,b,d] of edges){if(!active[d])continue;const p=pts[a],q=pts[b];ctx.beginPath();ctx.moveTo(cx+p.x*scale,cy-p.y*scale);ctx.lineTo(cx+q.x*scale,cy-q.y*scale);ctx.strokeStyle=colors[d];ctx.globalAlpha=.25+Math.min(1,(p.z+q.z+5)/12)*.55;ctx.lineWidth=d<3?1.7:1.15;ctx.stroke()}ctx.globalAlpha=1;
-// Průřez x7 = t: 6D hyperkrychle se 64 vrcholy a 192 hran.
+function drawScene(target,onlySection){const g=target.getContext('2d'),w=target.clientWidth,h=target.clientHeight;if(!w||!h)return;g.clearRect(0,0,w,h);const pts=vertices.map(project),scale=Math.min(w,h)*.34,cx=w/2,cy=h/2;
+g.lineWidth=1;if(!onlySection)for(const [a,b,d] of edges){if(!active[d])continue;const p=pts[a],q=pts[b];g.beginPath();g.moveTo(cx+p.x*scale,cy-p.y*scale);g.lineTo(cx+q.x*scale,cy-q.y*scale);g.strokeStyle=colors[d];g.globalAlpha=.25+Math.min(1,(p.z+q.z+5)/12)*.55;g.lineWidth=d<3?1.7:1.15;g.stroke()}g.globalAlpha=1;
 const section=[];for(let n=0;n<64;n++){const v=[];for(let d=0;d<6;d++)v.push((n>>d&1)?1:-1);v.push(sliceT);section.push(project(v))}
-ctx.save();ctx.strokeStyle='#d18a28';ctx.fillStyle='#b87316';ctx.lineWidth=2.6;ctx.globalAlpha=.92;for(let i=0;i<64;i++)for(let d=0;d<6;d++)if(!(i>>d&1)){const p=section[i],q=section[i|(1<<d)];ctx.beginPath();ctx.moveTo(cx+p.x*scale,cy-p.y*scale);ctx.lineTo(cx+q.x*scale,cy-q.y*scale);ctx.stroke()}for(const p of section){ctx.beginPath();ctx.arc(cx+p.x*scale,cy-p.y*scale,2.7,0,Math.PI*2);ctx.fill()}ctx.restore();
-if(!sectionOnly){const sorted=pts.map((p,i)=>({...p,i})).sort((a,b)=>a.z-b.z);for(const p of sorted){const r=1.5+Math.max(0,p.z+1)*.65;ctx.beginPath();ctx.arc(cx+p.x*scale,cy-p.y*scale,r,0,Math.PI*2);ctx.fillStyle='#1d426e';ctx.globalAlpha=.48+Math.max(0,p.z+1)*.1;ctx.fill()}ctx.globalAlpha=1;
-ctx.fillStyle='#60718a';ctx.font='12px system-ui';ctx.fillText('7D → 3D • matematická projekce',14,h-15)}
-}
+g.save();g.strokeStyle='#d18a28';g.fillStyle='#b87316';g.lineWidth=2.6;g.globalAlpha=.92;for(let i=0;i<64;i++)for(let d=0;d<6;d++)if(!(i>>d&1)){const p=section[i],q=section[i|(1<<d)];g.beginPath();g.moveTo(cx+p.x*scale,cy-p.y*scale);g.lineTo(cx+q.x*scale,cy-q.y*scale);g.stroke()}for(const p of section){g.beginPath();g.arc(cx+p.x*scale,cy-p.y*scale,2.7,0,Math.PI*2);g.fill()}g.restore();
+if(!onlySection){const sorted=pts.map((p,i)=>({...p,i})).sort((a,b)=>a.z-b.z);for(const p of sorted){const r=1.5+Math.max(0,p.z+1)*.65;g.beginPath();g.arc(cx+p.x*scale,cy-p.y*scale,r,0,Math.PI*2);g.fillStyle='#1d426e';g.globalAlpha=.48+Math.max(0,p.z+1)*.1;g.fill()}g.globalAlpha=1;g.fillStyle='#60718a';g.font='12px system-ui';g.fillText('7D → 3D • matematická projekce',12,h-14)}}
+function draw(){drawScene(canvas,sectionOnly);if(compareVisible){drawScene(compareFull,false);drawScene(compareSection,true)}}
+function resizeCanvas(target){const r=target.getBoundingClientRect();if(!r.width||!r.height)return;const dpr=Math.min(devicePixelRatio||1,2);target.width=Math.round(r.width*dpr);target.height=Math.round(r.height*dpr);target.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
+function size(){resizeCanvas(canvas);if(compareVisible){resizeCanvas(compareFull);resizeCanvas(compareSection)}draw()}
 function updateStatus(){const list=active.map((v,i)=>v?i+1:null).filter(Boolean);document.getElementById('status').textContent='Aktivní osy: '+(list.length?list.join(', '):'žádné')+' • Tažením otáčej modelem.';document.getElementById('readout').textContent='128 vrcholů • '+edges.filter(e=>active[e[2]]).length+' z 448 hran • projekce 7D → 3D'}
 function animate(t){if(!spin)return;if(t-last>32){yaw+=.003;last=t;draw()}raf=requestAnimationFrame(animate)}
 document.getElementById('rotate').onclick=()=>{spin=!spin;document.getElementById('rotate').textContent=spin?'⏸ Pozastavit rotaci':'▶ Spustit rotaci';if(spin){last=0;raf=requestAnimationFrame(animate)}else cancelAnimationFrame(raf)};
-document.getElementById('sectionOnly').onclick=()=>{sectionOnly=!sectionOnly;const b=document.getElementById('sectionOnly');b.setAttribute('aria-pressed',String(sectionOnly));b.textContent=sectionOnly?'▣ Zobrazit celý model':'◉ Zobrazit pouze průřez';document.getElementById('status').textContent=sectionOnly?'Zobrazen pouze průřez 7. dimenzí • 64 vrcholů • 192 hran':'Zobrazen celý model a průřez • Tažením otáčej modelem.';draw()};
+document.getElementById('compareToggle').onclick=()=>{compareVisible=!compareVisible;const wrap=document.getElementById('compareWrap'),btn=document.getElementById('compareToggle');wrap.hidden=!compareVisible;btn.setAttribute('aria-expanded',String(compareVisible));btn.textContent=compareVisible?'✕ Skrýt porovnání':'⇄ Porovnat projekce';if(compareVisible){resizeCanvas(compareFull);resizeCanvas(compareSection)}draw()};\ndocument.getElementById('sectionOnly').onclick=()=>{sectionOnly=!sectionOnly;const b=document.getElementById('sectionOnly');b.setAttribute('aria-pressed',String(sectionOnly));b.textContent=sectionOnly?'▣ Zobrazit celý model':'◉ Zobrazit pouze průřez';document.getElementById('status').textContent=sectionOnly?'Zobrazen pouze průřez 7. dimenzí • 64 vrcholů • 192 hran':'Zobrazen celý model a průřez • Tažením otáčej modelem.';draw()};
 document.getElementById('reset').onclick=()=>{sectionOnly=false;const sb=document.getElementById('sectionOnly');sb.setAttribute('aria-pressed','false');sb.textContent='◉ Zobrazit pouze průřez';yaw=-.55;pitch=.38;angles.fill(0);active.fill(true);names.forEach((_,i)=>{document.getElementById('d'+i).checked=true;document.getElementById('a'+i).value=0;document.getElementById('v'+i).textContent='Rotace: 0°'});updateStatus();draw()};
 document.getElementById('showAll').onclick=()=>{active.fill(true);names.forEach((_,i)=>document.getElementById('d'+i).checked=true);updateStatus();draw()};
 document.getElementById('hideAll').onclick=()=>{active.fill(false);names.forEach((_,i)=>document.getElementById('d'+i).checked=false);updateStatus();draw()};
@@ -90,7 +90,7 @@ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.
 canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.008;pitch=Math.max(-1.35,Math.min(1.35,pitch+(e.clientY-drag.y)*.008));drag={x:e.clientX,y:e.clientY};draw()});
 canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
 document.getElementById('sliceRange').addEventListener('input',e=>{sliceT=Number(e.target.value)/100;document.getElementById('sliceValue').textContent=sliceT.toFixed(2).replace('.',',');document.getElementById('sliceInfo').textContent='Průřez: 64 vrcholů • 192 hran • souřadnice 7 = '+sliceT.toFixed(2);draw()});
-new ResizeObserver(size).observe(canvas);size();raf=requestAnimationFrame(animate);
+new ResizeObserver(size).observe(canvas);new ResizeObserver(size).observe(compareFull);new ResizeObserver(size).observe(compareSection);size();raf=requestAnimationFrame(animate);
 })();
 </script>
 </body></html>
