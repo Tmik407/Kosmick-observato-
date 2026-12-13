@@ -129,7 +129,15 @@ def newest_spot_product():
             root_results.append(f"{prefix}: {type(exc).__name__}: {exc}")
             continue
         if depth == 0:
-            root_results.append(f"{prefix}: {len(files)} files, {len(folders)} folders")
+            root_results.append(
+                f"{prefix}: {len(files)} files, {len(folders)} folders; "
+                f"children={folders[:30]}"
+            )
+            print(
+                f"SPOT discovery root {prefix}: "
+                f"{len(files)} files; child prefixes={folders[:30]}",
+                flush=True
+            )
         for key in files:
             name = key.rsplit("/", 1)[-1].lower()
             if name.endswith(".nc") and "chbnd" in name and ("g19" in name or "goes-19" in name):
