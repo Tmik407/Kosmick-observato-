@@ -138,13 +138,21 @@ def fetch_dataset(dataset):
                     payload = get_data(base, dataset, iso(start_dt), iso(stop_dt))
                     rows = decode_rows(payload)
                     if rows:
+                        latest_time = datetime.fromisoformat(rows[-1]["_time"].replace("Z", "+00:00"))
+                        age_minutes = max(0, int((datetime.now(UTC) - latest_time).total_seconds() // 60))
                         return {
                             "dataset": dataset, "base": base, "rows": rows,
                             "last": rows[-1], "count": len(rows),
                             "availability": availability_status,
                             "intervalStart": iso(range_start), "intervalStop": iso(range_stop),
                             "requestedHours": hours,
-                            "metadataStart": start_meta, "metadataStop": stop_meta
+                            "metadataStart": start_meta, "metadataStop": stop_meta,
+                            "freshness": {
+                                "status": "aktuální" if age_minutes <= 60 else "zpožděná",
+                                "stale": age_minutes > 60,
+                                "thresholdMinutes": 60,
+                                "latestTimestamp": rows[-1]["_time"]
+                            }
                         }
                     last_error = "HAPI odpověděl bez platných datových řádků"
                 except Exception as exc:
@@ -172,7 +180,8 @@ def main():
             pack = fetch_dataset(dataset)
             result["datasets"][key] = {k: v for k, v in pack.items() if k != "rows"}
             result["datasets"][key]["latest"] = pack["last"]
-            print(f"{dataset}: {pack['count']} valid rows; latest {pack['last'].get('_time')}; {pack['base']}")
+            state = pack["freshness"]["status"]
+            print(f"{dataset}: {pack['count']} valid rows; latest {pack['last'].get('_time')}; {state}; {pack['base']}")
         except Exception as exc:
             result["errors"][key] = str(exc)
             print(f"{dataset}: ERROR {exc}", file=sys.stderr)
