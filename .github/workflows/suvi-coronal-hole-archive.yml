@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install data reader
-        run: python -m pip install --disable-pip-version-check numpy netCDF4
+        run: python -m pip install --disable-pip-version-check numpy netCDF4 boto3
       - name: Fetch latest NOAA boundary product
         run: python scripts/update_coronal_holes.py
       - name: Commit archive when changed
