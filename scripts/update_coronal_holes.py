@@ -17,7 +17,7 @@ from netCDF4 import Dataset
 LEGACY_BASE = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/suvi-l2-chbnd/"
 S3_ENDPOINT = "https://archive.data.noaa.gov"
 S3_BUCKET = "satellite-spaceweather"
-S3_ROOT = "GOES-R/"
+S3_ROOTS = ("SWFO/GOES-19/", "GOES-R/")
 OUT = Path("coronal-hole-history.json")
 
 
@@ -87,7 +87,13 @@ def s3_client():
         "s3",
         endpoint_url=S3_ENDPOINT,
         region_name="us-east-1",
-        config=Config(signature_version=UNSIGNED, s3={"addressing_style": "path"})
+        config=Config(
+            signature_version=UNSIGNED,
+            s3={"addressing_style": "path"},
+            connect_timeout=10,
+            read_timeout=20,
+            retries={"max_attempts": 2, "mode": "standard"}
+        )
     )
 
 
@@ -103,10 +109,11 @@ def list_level(client, prefix):
 def newest_spot_product():
     """Discover the GOES-19/SUVI/CHBND folder in NOAA's documented SPOT S3 archive."""
     client = s3_client()
-    queue = [(S3_ROOT, 0)]
+    queue = [(root, 0) for root in S3_ROOTS]
     visited = set()
     matches = []
     examined = 0
+    root_results = []
 
     while queue:
         prefix, depth = queue.pop(0)
@@ -116,7 +123,13 @@ def newest_spot_product():
         examined += 1
         if examined > 2500:
             raise RuntimeError("SPOT S3 discovery safety limit reached before locating SUVI CHBND")
-        files, folders = list_level(client, prefix)
+        try:
+            files, folders = list_level(client, prefix)
+        except Exception as exc:
+            root_results.append(f"{prefix}: {type(exc).__name__}: {exc}")
+            continue
+        if depth == 0:
+            root_results.append(f"{prefix}: {len(files)} files, {len(folders)} folders")
         for key in files:
             name = key.rsplit("/", 1)[-1].lower()
             if name.endswith(".nc") and "chbnd" in name and ("g19" in name or "goes-19" in name):
@@ -146,7 +159,8 @@ def newest_spot_product():
     if not matches:
         raise RuntimeError(
             "SPOT S3 archive reachable, but no GOES-19 SUVI CHBND NetCDF was found "
-            f"under s3://{S3_BUCKET}/{S3_ROOT} (checked {examined} folders)"
+            f"under candidate roots {', '.join(S3_ROOTS)} "
+            f"(checked {examined} folders; {', '.join(root_results)})"
         )
 
     def product_time(key):
@@ -261,6 +275,14 @@ def main():
         old = {"rows": []}
 
     rows = old.get("rows", [])
+    previous_latest = old.get("latest", {}) if isinstance(old, dict) else {}
+    previous_time = previous_latest.get("observed_utc")
+    current_time = current.get("observed_utc")
+    if previous_time and current_time and current_time < previous_time:
+        raise RuntimeError(
+            f"Refusing archive rollback: fetched {filename} observed at "
+            f"{current_time}, older than archived {previous_time}"
+        )
     if not any(row.get("product") == filename for row in rows):
         rows.append(current)
     rows = rows[-180:]
