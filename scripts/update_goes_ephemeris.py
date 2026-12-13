@@ -12,29 +12,46 @@ ROOT = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/go
 OUT = Path("data/space-weather/goes-ephemeris.json")
 NOW = datetime.now(timezone.utc)
 
-def get(url: str) -> bytes:
+def get(url: str, timeout: int = 120) -> bytes:
     req = Request(url, headers={"User-Agent": "Kosmicka-observator-X5/1.0"})
-    with urlopen(req, timeout=45) as response:
+    with urlopen(req, timeout=timeout) as response:
         return response.read()
 
 def latest_file(sat: int) -> tuple[str, str]:
-    base = f"{ROOT}/goes{sat}/l2/data/ephe-l2-orb1m"
-    months = []
-    for offset in range(0, 3):
-        year, month = NOW.year, NOW.month - offset
-        while month <= 0:
-            year -= 1
-            month += 12
-        months.append(f"{base}/{year:04d}/{month:02d}/")
-    candidates = []
-    pattern = re.compile(r"(dn_ephe-l2-orb1m_g" + str(sat) + r"_d(\d{8})_v[\w.-]+\.nc)", re.I)
-    for folder in months:
-        html = get(folder).decode("utf-8", "replace")
-        for filename, day in pattern.findall(html):
-            candidates.append((day, folder + filename))
+    """Find the newest available daily, yearly, or merged NOAA ephemeris file.
+
+    NOAA publishes yearly (yYYYY) and merged (s..._e...) products as well
+    as occasional daily (dYYYYMMDD) files. Do not assume the old YYYY/MM
+    daily directory structure still exists.
+    """
+    base = f"{ROOT}/goes{sat}/l2/data/ephe-l2-orb1m/"
+    folders = [base, f"{base}{NOW.year:04d}/", f"{base}{NOW.year - 1:04d}/"]
+    pattern = re.compile(
+        r"(dn_ephe-l2-orb1m_g" + str(sat) +
+        r"_(?:d(\d{8})|y(\d{4})|s(\d{8})_e(\d{8}))_v[\w.-]+\.nc)",
+        re.I,
+    )
+    candidates = {}
+    for folder in folders:
+        try:
+            html = get(folder, timeout=45).decode("utf-8", "replace")
+        except Exception as exc:
+            print(f"Directory listing unavailable ({folder}): {exc}")
+            continue
+        for match in pattern.finditer(html):
+            filename = match.group(1)
+            daily, yearly, merged_start, merged_end = match.groups()[1:]
+            if daily:
+                day, priority = daily, 3
+            elif merged_end:
+                day, priority = merged_end, 2
+            else:
+                day, priority = yearly + "1231", 1
+            url = folder + filename
+            candidates[url] = (day, priority, url)
     if not candidates:
-        raise RuntimeError(f"No daily ephemeris file found for GOES-{sat}")
-    day, url = max(candidates, key=lambda item: item[0])
+        raise RuntimeError(f"No supported ephemeris NetCDF file found for GOES-{sat}")
+    day, _priority, url = max(candidates.values(), key=lambda item: (item[0], item[1]))
     return day, url
 
 def value(var, index):
