@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fetch the newest NOAA GOES-19 SUVI L2 coronal-hole boundary product."""
-import json, os, re, urllib.request
+import json, os, re, time, urllib.request
+from urllib.parse import urljoin, urlparse
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -19,9 +20,37 @@ class Links(HTMLParser):
             if href: self.hrefs.append(href)
 
 def listing(url):
-    req=urllib.request.Request(url, headers={"User-Agent":"Kosmicka-Observator-X5/1.0"})
-    with urllib.request.urlopen(req, timeout=40) as r: html=r.read().decode("utf-8","replace")
-    p=Links(); p.feed(html); return p.hrefs
+    # NCEI is migrating the legacy directory browser to SPOT. During migration,
+    # an unsorted directory request can return an empty/redirected page. Try the
+    # Apache autoindex sorted view as well, and reject portal shell pages.
+    candidates=[url, url+("?C=N;O=D" if "?" not in url else "&C=N;O=D")]
+    last_error=None
+    for candidate in candidates:
+        for attempt in range(3):
+            try:
+                req=urllib.request.Request(candidate, headers={
+                    "User-Agent":"Mozilla/5.0 (compatible; Kosmicka-Observator-X5/1.0)",
+                    "Accept":"text/html,application/xhtml+xml"
+                })
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    final_url=r.geturl()
+                    html=r.read().decode("utf-8","replace")
+                p=Links(); p.feed(html)
+                hrefs=[urljoin(final_url,h) for h in p.hrefs]
+                # Keep only links that are children of this directory.
+                base=urlparse(final_url)._replace(query="",fragment="").geturl()
+                hrefs=[h for h in hrefs if h.startswith(base) or re.fullmatch(r"(?:20\\d{2}|\\d{2}|\\d{2}|[^/]+\\.nc)/?",h)]
+                if hrefs:
+                    return hrefs
+                if "space-weather-portal" in final_url or "enable JavaScript" in html:
+                    last_error="NOAA legacy directory redirected to the SPOT portal"
+                else:
+                    last_error="NOAA directory returned no file links"
+            except Exception as exc:
+                last_error=str(exc)
+            if attempt<2:
+                time.sleep(2**attempt)
+    raise RuntimeError(f"NOAA SUVI directory unavailable at {url}: {last_error}")
 
 def newest_product():
     root_links=listing(BASE)
