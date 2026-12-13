@@ -63,13 +63,20 @@ def parse_time(value):
     return stamp.astimezone(timezone.utc)
 
 
+def walk(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk(child)
+
+
 def get_observatory_ids():
     catalog = get_json(BASE + "/observatories")
     matches = {}
-    for entry in as_list(catalog):
-        obj = unwrap(entry)
-        if not isinstance(obj, dict):
-            continue
+    for obj in walk(catalog):
         name = str(obj.get("Name", "")).strip()
         ident = str(obj.get("Id", "")).strip()
         compact = name.upper().replace("-", "").replace(" ", "")
