@@ -1,4 +1,4 @@
-name: GOES ephemeris position context
+name: NASA SSCWeb GOES ephemeris position context
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
       - '.github/workflows/goes-ephemeris.yml'
       - 'scripts/update_goes_ephemeris.py'
   schedule:
-    - cron: "35 5 * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,9 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Download and extract NOAA GOES ephemeris
+      - name: Download GOES-18/19 positions from NASA SSCWeb
         run: python scripts/update_goes_ephemeris.py
-      - name: Commit position context when changed
+      - name: Commit NASA position context when changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -32,11 +32,11 @@ jobs:
             echo "GOES ephemeris unchanged."
             exit 0
           fi
-          git commit -m "Update NOAA GOES ephemeris position context"
+          git commit -m "Update NASA SSCWeb GOES position context"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             echo "Push collision; rebasing and retrying ($attempt)"
             git pull --rebase origin main
           done
-          echo "Could not publish GOES ephemeris after three attempts."
+          echo "Could not publish NASA GOES ephemeris after three attempts."
           exit 1
