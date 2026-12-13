@@ -39,7 +39,7 @@ def listing(url):
                 hrefs=[urljoin(final_url,h) for h in p.hrefs]
                 # Keep only links that are children of this directory.
                 base=urlparse(final_url)._replace(query="",fragment="").geturl()
-                hrefs=[h for h in hrefs if h.startswith(base) or re.fullmatch(r"(?:20\\d{2}|\\d{2}|\\d{2}|[^/]+\\.nc)/?",h)]
+                hrefs=[h for h in hrefs if h.startswith(base) and not h.rstrip("/").endswith("/..")]
                 if hrefs:
                     return hrefs
                 if "space-weather-portal" in final_url or "enable JavaScript" in html:
