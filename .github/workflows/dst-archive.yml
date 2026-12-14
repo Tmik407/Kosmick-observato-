@@ -40,6 +40,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp dst-history.json /tmp/dst-history.json
+          # Remove the generated working-tree change before rebasing.
+          git restore -- dst-history.json
           git pull --rebase origin main
           cp /tmp/dst-history.json dst-history.json
           git add dst-history.json
@@ -47,6 +49,8 @@ jobs:
           git commit -m "Aktualizace hodinového archivu Dst"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
+            echo "Push collision; rebasing and retrying ($attempt)"
             git pull --rebase origin main
           done
+          echo "Could not safely publish Dst archive after three attempts."
           exit 1
