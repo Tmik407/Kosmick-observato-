@@ -128,14 +128,14 @@ def newest_spot_product():
         except Exception as exc:
             root_results.append(f"{prefix}: {type(exc).__name__}: {exc}")
             continue
-        if depth == 0:
+        if depth <= 2:
             root_results.append(
                 f"{prefix}: {len(files)} files, {len(folders)} folders; "
-                f"children={folders[:30]}"
+                f"children={folders[:40]}"
             )
             print(
-                f"SPOT discovery root {prefix}: "
-                f"{len(files)} files; child prefixes={folders[:30]}",
+                f"SPOT discovery depth={depth} prefix={prefix}: "
+                f"{len(files)} files; child prefixes={folders[:40]}",
                 flush=True
             )
         for key in files:
