@@ -2,17 +2,17 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "Event-centred GOES / solar-wind / IMF / Kp temporal association",
-  "generated_at_utc": "2026-12-15T05:38:55.773326Z",
+  "generated_at_utc": "2026-12-16T01:31:55.127964Z",
   "coverage": {
-    "archive_days": 58,
-    "archive_samples": 184197,
+    "archive_days": 59,
+    "archive_samples": 193216,
     "first_flare_peak_utc": "2026-11-27T14:13:00Z",
     "last_flare_peak_utc": "2026-12-13T23:51:00Z",
     "flare_events_analysed": 61,
     "source_samples_used": {
-      "noaa-mag": 70696,
-      "noaa-wind": 68321,
-      "noaa-kp": 193,
+      "noaa-mag": 74070,
+      "noaa-wind": 71545,
+      "noaa-kp": 200,
       "gfz-kp": 1
     }
   },
@@ -55,9 +55,9 @@
   "dst": {
     "state": "available",
     "source": "WDC Kyoto / hour_dst",
-    "samples": 1456,
-    "latest_time_utc": "2026-12-15T05:29:30Z",
-    "latest_dst_nt": -26.0,
+    "samples": 1477,
+    "latest_time_utc": "2026-12-16T01:29:30Z",
+    "latest_dst_nt": -9.0,
     "minimum_dst_nt_in_archive": -52.0,
     "analysis_page": "global-space-data-dst.html",
     "note": "Storm reconstruction and aligned correlations are calculated in the dedicated Dst analysis product."
@@ -102,8 +102,8 @@
     "24-48h": {
       "flare_peak_flux_vs_kp_max": {
         "n": 61,
-        "pearson_r": -0.0282,
-        "spearman_rho": -0.0651
+        "pearson_r": 0.0958,
+        "spearman_rho": 0.1121
       },
       "flare_peak_flux_vs_minimum_bz": {
         "n": 61,
@@ -112,8 +112,8 @@
       },
       "flare_peak_flux_vs_solar_wind_speed_max": {
         "n": 61,
-        "pearson_r": -0.1615,
-        "spearman_rho": -0.1355
+        "pearson_r": -0.1542,
+        "spearman_rho": -0.1326
       },
       "events_with_kp": 61
     }
@@ -4386,24 +4386,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 3724,
-            "mean": 412.2544,
+            "n": 3907,
+            "mean": 413.0301,
             "min": 349.53,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 3918,
-            "mean": -1.4639,
+            "n": 4097,
+            "mean": -1.5987,
             "min": -8.94,
             "max": 7.17
           },
           "kp": {
-            "n": 7,
-            "mean": 2.3333,
+            "n": 8,
+            "mean": 2.5825,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.33
           },
-          "kp_max": 2.67,
+          "kp_max": 3.33,
           "imf_bz_min": -8.94,
           "solar_wind_speed_max": 518.11
         }
@@ -4464,24 +4464,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 3235,
-            "mean": 411.4833,
+            "n": 4026,
+            "mean": 417.1871,
             "min": 357.8,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 3319,
-            "mean": -1.4282,
+            "n": 4101,
+            "mean": -1.8456,
             "min": -8.94,
             "max": 7.17
           },
           "kp": {
-            "n": 6,
-            "mean": 2.3338,
+            "n": 8,
+            "mean": 2.75,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.67
           },
-          "kp_max": 2.67,
+          "kp_max": 3.67,
           "imf_bz_min": -8.94,
           "solar_wind_speed_max": 518.11
         }
@@ -4542,24 +4542,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 2791,
-            "mean": 412.0167,
+            "n": 4044,
+            "mean": 419.9115,
             "min": 357.8,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 2852,
-            "mean": -1.4014,
+            "n": 4107,
+            "mean": -2.0437,
             "min": -7.92,
             "max": 7.17
           },
           "kp": {
-            "n": 5,
-            "mean": 2.4006,
+            "n": 8,
+            "mean": 2.7912,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.67
           },
-          "kp_max": 2.67,
+          "kp_max": 3.67,
           "imf_bz_min": -7.92,
           "solar_wind_speed_max": 518.11
         }
@@ -4620,24 +4620,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 2488,
-            "mean": 413.3155,
+            "n": 4026,
+            "mean": 422.1987,
             "min": 357.8,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 2549,
-            "mean": -1.5813,
+            "n": 4110,
+            "mean": -2.1618,
             "min": -7.92,
             "max": 7.17
           },
           "kp": {
-            "n": 5,
-            "mean": 2.4006,
+            "n": 8,
+            "mean": 2.7912,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.67
           },
-          "kp_max": 2.67,
+          "kp_max": 3.67,
           "imf_bz_min": -7.92,
           "solar_wind_speed_max": 518.11
         }
@@ -4698,24 +4698,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 2266,
-            "mean": 414.8464,
+            "n": 4020,
+            "mean": 423.6435,
             "min": 363.81,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 2327,
-            "mean": -1.6658,
+            "n": 4107,
+            "mean": -2.1745,
             "min": -7.92,
             "max": 7.17
           },
           "kp": {
-            "n": 4,
-            "mean": 2.3333,
+            "n": 8,
+            "mean": 2.7488,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.67
           },
-          "kp_max": 2.67,
+          "kp_max": 3.67,
           "imf_bz_min": -7.92,
           "solar_wind_speed_max": 518.11
         }
@@ -4776,24 +4776,24 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 1805,
-            "mean": 416.9536,
+            "n": 4009,
+            "mean": 425.5357,
             "min": 371.87,
             "max": 518.11
           },
           "imf_bz_gsm_nt": {
-            "n": 1860,
-            "mean": -1.5563,
+            "n": 4113,
+            "mean": -1.7989,
             "min": -7.91,
             "max": 7.17
           },
           "kp": {
-            "n": 3,
-            "mean": 2.3343,
+            "n": 8,
+            "mean": 2.7075,
             "min": 2.0,
-            "max": 2.67
+            "max": 3.67
           },
-          "kp_max": 2.67,
+          "kp_max": 3.67,
           "imf_bz_min": -7.91,
           "solar_wind_speed_max": 518.11
         }
@@ -4854,26 +4854,26 @@
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
-            "n": 986,
-            "mean": 428.599,
+            "n": 3957,
+            "mean": 429.1742,
             "min": 382.67,
-            "max": 518.11
+            "max": 542.07
           },
           "imf_bz_gsm_nt": {
-            "n": 986,
-            "mean": -1.1451,
+            "n": 4069,
+            "mean": -1.3754,
             "min": -7.87,
             "max": 7.17
           },
           "kp": {
-            "n": 2,
-            "mean": 2.1665,
+            "n": 8,
+            "mean": 2.7488,
             "min": 2.0,
-            "max": 2.333
+            "max": 3.67
           },
-          "kp_max": 2.333,
+          "kp_max": 3.67,
           "imf_bz_min": -7.87,
-          "solar_wind_speed_max": 518.11
+          "solar_wind_speed_max": 542.07
         }
       }
     }
