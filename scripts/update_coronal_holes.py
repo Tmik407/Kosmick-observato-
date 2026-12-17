@@ -107,79 +107,60 @@ def list_level(client, prefix):
 
 
 def newest_spot_product():
-    """Discover the GOES-19/SUVI/CHBND folder in NOAA's documented SPOT S3 archive."""
+    """Read only the documented GOES-19 SUVI CHBND prefix; avoid crawling other products."""
     client = s3_client()
-    queue = [(root, 0) for root in S3_ROOTS]
-    visited = set()
-    matches = []
-    examined = 0
-    root_results = []
+    root = "GOES-R/GOES-19/SUVI/suvi-l2-chbnd/"
 
-    while queue:
-        prefix, depth = queue.pop(0)
-        if prefix in visited or depth > 9:
-            continue
-        visited.add(prefix)
-        examined += 1
-        if examined > 500:
-            raise RuntimeError("SPOT S3 discovery safety limit reached before locating SUVI CHBND")
-        try:
-            files, folders = list_level(client, prefix)
-        except Exception as exc:
-            root_results.append(f"{prefix}: {type(exc).__name__}: {exc}")
-            continue
-        if depth <= 2:
-            root_results.append(
-                f"{prefix}: {len(files)} files, {len(folders)} folders; "
-                f"children={folders[:40]}"
-            )
-            print(
-                f"SPOT discovery depth={depth} prefix={prefix}: "
-                f"{len(files)} files; child prefixes={folders[:40]}",
-                flush=True
-            )
-        for key in files:
-            name = key.rsplit("/", 1)[-1].lower()
-            if name.endswith(".nc") and "chbnd" in name and ("g19" in name or "goes-19" in name):
-                matches.append(key)
+    def folders(prefix):
+        _, children = list_level(client, prefix)
+        return sorted(children, reverse=True)
 
-        norm = re.sub(r"[^a-z0-9]+", "", prefix.lower())
-        has_g19 = "goes19" in norm or "g19" in norm
-        has_suvi = "suvi" in norm
-        has_chbnd = "chbnd" in norm
+    def numeric_folders(prefix, pattern):
+        values = [item for item in folders(prefix)
+                  if re.fullmatch(pattern, item.rstrip("/").rsplit("/", 1)[-1])]
+        return values
 
-        for folder in sorted(folders, reverse=True):
-            leaf = folder.rstrip("/").rsplit("/", 1)[-1]
-            token = re.sub(r"[^a-z0-9]+", "", leaf.lower())
-            if not has_g19 and not ("goes19" in token or "g19" in token or "suvi" in token):
-                continue
-            if has_g19 and not has_suvi and not ("suvi" in token or "l2" in token):
-                continue
-            if has_g19 and has_suvi and not has_chbnd and not (
-                "chbnd" in token or "l2" in token or token.isdigit()
-            ):
-                continue
-            queue.append((folder, depth + 1))
+    years = numeric_folders(root, r"20\\d{2}")
+    if not years:
+        raise RuntimeError(f"No year folders found under NOAA SUVI CHBND prefix {root}")
+    checked_days = 0
 
-        if matches:
-            break
+    for year_prefix in years:
+        months = numeric_folders(year_prefix, r"\\d{2}")
+        for month_prefix in months:
+            days = numeric_folders(month_prefix, r"\\d{2}")
+            for day_prefix in days:
+                checked_days += 1
+                response = client.list_objects_v2(
+                    Bucket=S3_BUCKET, Prefix=day_prefix, MaxKeys=1000
+                )
+                matches = []
+                for item in response.get("Contents", []):
+                    key = item["Key"]
+                    name = key.rsplit("/", 1)[-1].lower()
+                    if (name.endswith(".nc") and "chbnd" in name
+                            and ("g19" in name or "goes-19" in name)):
+                        matches.append(key)
 
-    if not matches:
-        raise RuntimeError(
-            "SPOT S3 archive reachable, but no GOES-19 SUVI CHBND NetCDF was found "
-            f"under candidate roots {', '.join(S3_ROOTS)} "
-            f"(checked {examined} folders; {', '.join(root_results)})"
-        )
+                if matches:
+                    def product_time(key):
+                        match = re.search(r"_s(\\d{8}T\\d{6})Z", key)
+                        return match.group(1) if match else key
 
-    def product_time(key):
-        match = re.search(r"_s(\d{8}T\d{6})Z", key)
-        return match.group(1) if match else key
+                    key = max(matches, key=product_time)
+                    filename = key.rsplit("/", 1)[-1]
+                    url = f"{S3_ENDPOINT}/{S3_BUCKET}/{key}"
+                    print(
+                        f"NOAA SUVI CHBND located directly: {key}; "
+                        f"checked {checked_days} date folders",
+                        flush=True
+                    )
+                    return url, filename, key, client
 
-    key = sorted(matches, key=product_time)[-1]
-    filename = key.rsplit("/", 1)[-1]
-    url = f"{S3_ENDPOINT}/{S3_BUCKET}/{key}"
-    return url, filename, key, client
-
+    raise RuntimeError(
+        f"No GOES-19 SUVI CHBND NetCDF found under {root}; "
+        f"checked {checked_days} date folders"
+    )
 
 def newest_product():
     try:
