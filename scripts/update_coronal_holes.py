@@ -120,13 +120,13 @@ def newest_spot_product():
                   if re.fullmatch(pattern, item.rstrip("/").rsplit("/", 1)[-1])]
         return values
 
-    years = numeric_folders(root, r"20\\d{2}")
+    years = numeric_folders(root, r"20\d{2}")
     if not years:
         raise RuntimeError(f"No year folders found under NOAA SUVI CHBND prefix {root}")
     checked_days = 0
 
     for year_prefix in years:
-        months = numeric_folders(year_prefix, r"\\d{2}")
+        months = numeric_folders(year_prefix, r"\d{2}")
         for month_prefix in months:
             days = numeric_folders(month_prefix, r"\\d{2}")
             for day_prefix in days:
@@ -144,7 +144,7 @@ def newest_spot_product():
 
                 if matches:
                     def product_time(key):
-                        match = re.search(r"_s(\\d{8}T\\d{6})Z", key)
+                        match = re.search(r"_s(\d{8}T\d{6})Z", key)
                         return match.group(1) if match else key
 
                     key = max(matches, key=product_time)
