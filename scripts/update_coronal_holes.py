@@ -128,7 +128,7 @@ def newest_spot_product():
     for year_prefix in years:
         months = numeric_folders(year_prefix, r"\d{2}")
         for month_prefix in months:
-            days = numeric_folders(month_prefix, r"\\d{2}")
+            days = numeric_folders(month_prefix, r"\d{2}")
             for day_prefix in days:
                 checked_days += 1
                 response = client.list_objects_v2(
