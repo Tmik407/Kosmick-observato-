@@ -1,8 +1,11 @@
 {
   "source": "PyIRTAM / GIRO GAMBIT",
-  "status": "failed",
-  "checked_utc": "2026-12-18T12:48:56Z",
-  "error": "No usable GAMBIT coefficient epoch in 4-day window: [{\"target_utc\": \"2026-12-16T12:00:00Z\", \"error\": \"<urlopen error timed out>\"}, {\"target_utc\": \"2026-12-15T12:00:00Z\", \"error\": \"<urlopen error timed out>\"}, {\"target_utc\": \"2026-12-14T12:00:00Z\", \"error\": \"<urlopen error timed out>\"}, {\"target_utc\": \"2026-12-13T12:00:00Z\", \"error\": \"<urlopen error timed out>\"}]",
-  "previous_output_preserved": true,
-  "note": "Existing irtam-density.json is preserved; failed run did not replace model data."
+  "status": "success",
+  "requested_target_utc": "2026-12-16T12:00:00Z",
+  "actual_model_target_utc": "2026-12-16T12:00:00Z",
+  "generated_utc": "2026-12-18T21:58:14Z",
+  "data_age_hours": 57.97,
+  "coefficient_fallback_days": 0,
+  "fallback_errors": [],
+  "note": "Older epochs are explicitly identified; no interpolation or relabeling."
 }
