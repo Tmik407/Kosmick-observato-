@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "Event-centred GOES / solar-wind / IMF / Kp temporal association",
-  "generated_at_utc": "2026-12-19T18:47:37.892829Z",
+  "generated_at_utc": "2026-12-19T22:03:25.856846Z",
   "coverage": {
     "archive_days": 62,
-    "archive_samples": 230593,
+    "archive_samples": 232043,
     "first_flare_peak_utc": "2026-11-27T14:13:00Z",
     "last_flare_peak_utc": "2026-12-13T23:51:00Z",
     "flare_events_analysed": 61,
     "source_samples_used": {
-      "noaa-mag": 87476,
-      "noaa-wind": 84622,
-      "noaa-kp": 230,
-      "gfz-kp": 0
+      "noaa-mag": 88006,
+      "noaa-wind": 85143,
+      "noaa-kp": 231,
+      "gfz-kp": 1
     }
   },
   "sources": {
@@ -55,9 +55,9 @@
   "dst": {
     "state": "available",
     "source": "WDC Kyoto / hour_dst",
-    "samples": 1579,
-    "latest_time_utc": "2026-12-19T18:29:30Z",
-    "latest_dst_nt": 2.0,
+    "samples": 1583,
+    "latest_time_utc": "2026-12-19T21:29:30Z",
+    "latest_dst_nt": -1.0,
     "minimum_dst_nt_in_archive": -52.0,
     "analysis_page": "global-space-data-dst.html",
     "note": "Storm reconstruction and aligned correlations are calculated in the dedicated Dst analysis product."
