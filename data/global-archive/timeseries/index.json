@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "updated_at_utc": "2026-12-19T22:03:09.480925+00:00",
+  "updated_at_utc": "2026-12-20T00:52:16.735418+00:00",
   "days": [
     {
       "date": "2026-10-19",
@@ -611,18 +611,30 @@
     },
     {
       "date": "2026-12-19",
-      "samples": 10070,
+      "samples": 10973,
       "sources": {
         "gfz-kp": 11,
-        "goes-xray": 2640,
-        "noaa-kp": 7,
-        "noaa-mag": 3730,
-        "noaa-wind": 3656,
-        "kyoto-dst": 26
+        "goes-xray": 2880,
+        "noaa-kp": 8,
+        "noaa-mag": 4060,
+        "noaa-wind": 3985,
+        "kyoto-dst": 29
       },
       "file": "2026-12-19.json"
+    },
+    {
+      "date": "2026-12-20",
+      "samples": 393,
+      "sources": {
+        "gfz-kp": 1,
+        "goes-xray": 100,
+        "noaa-mag": 145,
+        "noaa-wind": 146,
+        "kyoto-dst": 1
+      },
+      "file": "2026-12-20.json"
     }
   ],
-  "total_days": 62,
-  "total_samples": 232043
+  "total_days": 63,
+  "total_samples": 233339
 }
