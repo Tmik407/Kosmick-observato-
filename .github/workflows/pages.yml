@@ -8,7 +8,7 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: '0 8 * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -77,6 +77,17 @@ jobs:
           grep -q 'id="p3dCanvas"' _site/polarni-vir.html
           grep -q 'gfs-polarni-3d.js' _site/polarni-vir.html
           echo "Polární vír: tmavý motiv, 3D plátno a JavaScriptové závislosti ověřeny."
+      - name: Zrcadlit animační seznamy NOAA SUVI
+        run: |
+          set -euo pipefail
+          mkdir -p _site/data/suvi-animations
+          for band in 094 131 171 195 284 304; do
+            url="https://services.swpc.noaa.gov/products/animations/suvi-primary-${band}.json"
+            out="_site/data/suvi-animations/suvi-primary-${band}.json"
+            curl --fail --silent --show-error --location --retry 3 --retry-delay 2 "$url" -o "$out"
+            python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert isinstance(d,(list,dict)) and len(d)>0, "Empty NOAA animation index"' "$out"
+            echo "NOAA SUVI ${band}: mirror ready"
+          done
       - name: Nahrát kompletní web
         uses: actions/upload-pages-artifact@v5
         with:
