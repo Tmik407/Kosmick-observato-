@@ -291,8 +291,16 @@ def main():
             f"Refusing archive rollback: fetched {filename} observed at "
             f"{current_time}, older than archived {previous_time}"
         )
-    if not any(row.get("product") == filename for row in rows):
+    existing_index = next(
+        (index for index, row in enumerate(rows) if row.get("product") == filename),
+        None
+    )
+    if existing_index is None:
         rows.append(current)
+    else:
+        # Refresh the same product so newly extracted polygon vertices are added
+        # without duplicating or discarding its historical record.
+        rows[existing_index] = current
     rows = rows[-180:]
     events = old.get("events", []) if isinstance(old, dict) else []
     payload = {
