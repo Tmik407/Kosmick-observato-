@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
   pages: write
   id-token: write
@@ -81,13 +81,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/data/suvi-animations
+          mkdir -p data/suvi-animations
           for band in 094 131 171 195 284 304; do
             url="https://services.swpc.noaa.gov/products/animations/suvi-primary-${band}.json"
-            out="_site/data/suvi-animations/suvi-primary-${band}.json"
+            out="data/suvi-animations/suvi-primary-${band}.json"
             curl --fail --silent --show-error --location --retry 3 --retry-delay 2 "$url" -o "$out"
             python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert isinstance(d,(list,dict)) and len(d)>0, "Empty NOAA animation index"' "$out"
+            cp "$out" "_site/$out"
             echo "NOAA SUVI ${band}: mirror ready"
           done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/suvi-animations/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update NOAA SUVI animation indexes [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "NOAA SUVI animation indexes unchanged; no repository commit needed."
+          fi
       - name: Nahrát kompletní web
         uses: actions/upload-pages-artifact@v5
         with:
@@ -106,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SITE_URL"
-          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/space-weather/kyoto-indices.json data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
+          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/space-weather/kyoto-indices.json data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json data/suvi-animations/suvi-primary-094.json data/suvi-animations/suvi-primary-131.json data/suvi-animations/suvi-primary-171.json data/suvi-animations/suvi-primary-195.json data/suvi-animations/suvi-primary-284.json data/suvi-animations/suvi-primary-304.json giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
             ok=0
             for attempt in $(seq 1 12); do
               code=$(curl --silent --show-error --location --output "/tmp/x5-check" --write-out "%{http_code}" "$SITE_URL$path" || true)
