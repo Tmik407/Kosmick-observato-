@@ -2,15 +2,15 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "GOES X-ray flare events derived from archived samples",
-  "generated_at_utc": "2026-12-20T23:51:55.632234Z",
+  "generated_at_utc": "2026-12-21T05:24:30.118286Z",
   "source": "NOAA GOES X-ray flux, 0.1–0.8 nm long channel",
   "source_endpoint": "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
   "archive_coverage": {
     "first_sample_utc": "2026-11-27T12:07:00Z",
-    "last_sample_utc": "2026-12-20T23:48:00Z",
-    "archived_days": 63,
-    "total_archive_samples": 243919,
-    "clean_long_channel_samples": 28182
+    "last_sample_utc": "2026-12-21T05:20:00Z",
+    "archived_days": 64,
+    "total_archive_samples": 246583,
+    "clean_long_channel_samples": 28514
   },
   "methodology": {
     "threshold_w_m2": 1e-06,
@@ -31,7 +31,7 @@
   "satellite_selection": {
     "selected_satellite": "18",
     "satellites_seen": {
-      "18": 28182,
+      "18": 28514,
       "19": 1438
     },
     "electron_contamination_rejected": 0
