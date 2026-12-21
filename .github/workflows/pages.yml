@@ -90,15 +90,7 @@ jobs:
             cp "$out" "_site/$out"
             echo "NOAA SUVI ${band}: mirror ready"
           done
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/suvi-animations/
-          if ! git diff --cached --quiet; then
-            git commit -m "Update NOAA SUVI animation indexes [skip ci]"
-            git push origin HEAD:main
-          else
-            echo "NOAA SUVI animation indexes unchanged; no repository commit needed."
-          fi
+          echo "NOAA SUVI indexy jsou zrcadleny pouze do artefaktu Pages; workflow nebude zapisovat zpět do main."
       - name: Vytvořit MP4 koronálních děr z NOAA GOES-19 SUVI Fe 284 Å
         run: |
           set -euo pipefail
