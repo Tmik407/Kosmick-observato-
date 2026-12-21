@@ -172,7 +172,7 @@ function collectSolarFrames(data){
  };
  walk(data);
  const unique=[...new Map(found.map(x=>[x.url,x])).values()];
- return unique.map(x=>({...x,url:new URL(x.url,"https://services.swpc.noaa.gov").href}))
+ return unique.map(x=>({...x,url:new URL(x.url,"https://services.swpc.noaa.gov/images/animations/suvi/primary/"+solarVideoBand+"/").href}))
   .filter(x=>{try{const u=new URL(x.url);return (u.hostname==="services.swpc.noaa.gov"||u.hostname==="cdn.star.nesdis.noaa.gov")&&/\.(png|jpe?g|gif)$/i.test(u.pathname)}catch{return false}})
   .sort((a,b)=>(a.time||a.url).localeCompare(b.time||b.url));
 }
