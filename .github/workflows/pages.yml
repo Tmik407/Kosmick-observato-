@@ -107,8 +107,10 @@ jobs:
           open("/tmp/soho-eit-284.gif", "wb").write(data)
           print("Downloaded genuine SOHO EIT 284 animated GIF:", len(data), "bytes")
           PY
-          ffmpeg -y -hide_banner -loglevel warning -ignore_loop 1 -i /tmp/soho-eit-284.gif -vf "fps=8,scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -an -c:v libx264 -preset veryfast -crf 26 -movflags +faststart -pix_fmt yuv420p -t 45 _site/videos/soho-eit-284-coronal-holes.mp4
+          ffmpeg -y -hide_banner -loglevel warning -stream_loop -1 -i /tmp/soho-eit-284.gif -vf "fps=8,scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -an -c:v libx264 -preset veryfast -crf 26 -movflags +faststart -pix_fmt yuv420p -t 45 _site/videos/soho-eit-284-coronal-holes.mp4
           test -s _site/videos/soho-eit-284-coronal-holes.mp4
+          duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 _site/videos/soho-eit-284-coronal-holes.mp4)
+          python -c "import sys; d=float(sys.argv[1]); assert 44.0 <= d <= 46.0, f\"Unexpected MP4 duration: {d}\"; print(f\"Verified looping SOHO MP4 duration: {d:.2f} seconds\")" "$duration"
           cp _site/videos/soho-eit-284-coronal-holes.mp4 _site/soho-eit-284-coronal-holes.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 _site/soho-eit-284-coronal-holes.mp4
           echo "SOHO EIT 284 MP4 generated from original SOHO animated GIF."
