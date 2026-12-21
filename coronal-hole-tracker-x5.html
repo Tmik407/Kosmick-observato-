@@ -1,6 +1,6 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f8fc"><title>SLEDOVÁNÍ KORONÁLNÍCH DĚR X-5</title>
 <style>
-:root{color-scheme:light;--ink:#172b43;--muted:#60748a;--line:#d7e1eb;--blue:#176b91}*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px/1.55 Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:20px max(14px,calc((100% - 1080px)/2))}main{max-width:1080px;margin:20px auto;padding:0 14px 40px}h1{font-size:clamp(23px,4vw,34px);margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:18px 0 8px}.muted,.small{color:var(--muted);font-size:13px}.nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.btn,button{display:inline-block;background:var(--blue);color:white;border:0;border-radius:8px;padding:9px 13px;text-decoration:none;font-weight:bold;cursor:pointer}.btn:disabled,button:disabled{background:#dce4eb!important;color:#788897!important;border:1px solid #cbd5df!important;cursor:not-allowed;opacity:1;box-shadow:none}.btn.secondary{background:#e8f0f6;color:#20435d;border:1px solid var(--line)}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;margin:14px 0;box-shadow:0 2px 9px #19344a0a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.tile{background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:11px}.metric{font-size:clamp(22px,3vw,29px);font-weight:bold;color:#174e70;overflow-wrap:anywhere}.status{padding:10px 12px;border-radius:9px;background:#edf5fa;border:1px solid #c9dce9;margin-top:10px}.good{background:#edf8f1;border-color:#c8e7d2}.bad{background:#fff3f0;border-color:#efc9c1;color:#8b2f25}canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}.satellite-image{display:block;width:min(100%,760px);height:auto;min-height:260px;object-fit:contain;margin:12px auto;border:1px solid var(--line);border-radius:10px;background:#081525}.satellite-image-link{display:block;text-align:center}.satellite-fallback{padding:18px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.solar-video-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:520px){.solar-video-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}.band-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.band-buttons button[aria-pressed="true"]{background:#123d5b;outline:3px solid #b8d7e8;outline-offset:1px}.satellite-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.satellite-actions a{font-size:14px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f1f6fa;color:#34516b}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(max-width:600px){.card{padding:12px}th,td{padding:7px 5px}}
+:root{color-scheme:light;--ink:#172b43;--muted:#60748a;--line:#d7e1eb;--blue:#176b91}*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px/1.55 Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:20px max(14px,calc((100% - 1080px)/2))}main{max-width:1080px;margin:20px auto;padding:0 14px 40px}h1{font-size:clamp(23px,4vw,34px);margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:18px 0 8px}.muted,.small{color:var(--muted);font-size:13px}.nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.btn,button{display:inline-block;background:var(--blue);color:white;border:0;border-radius:8px;padding:9px 13px;text-decoration:none;font-weight:bold;cursor:pointer}.btn:disabled,button:disabled{background:#dce4eb!important;color:#788897!important;border:1px solid #cbd5df!important;cursor:not-allowed;opacity:1;box-shadow:none}.btn.secondary{background:#e8f0f6;color:#20435d;border:1px solid var(--line)}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;margin:14px 0;box-shadow:0 2px 9px #19344a0a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.tile{background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:11px}.metric{font-size:clamp(22px,3vw,29px);font-weight:bold;color:#174e70;overflow-wrap:anywhere}.status{padding:10px 12px;border-radius:9px;background:#edf5fa;border:1px solid #c9dce9;margin-top:10px}.good{background:#edf8f1;border-color:#c8e7d2}.bad{background:#fff3f0;border-color:#efc9c1;color:#8b2f25}canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}.satellite-image{display:block;width:min(100%,760px);height:auto;min-height:260px;object-fit:contain;margin:12px auto;border:1px solid var(--line);border-radius:10px;background:#081525}.satellite-video{display:block;width:100%;max-height:70vh;min-height:220px;margin:12px auto;background:#071525;border:1px solid var(--line);border-radius:10px;object-fit:contain}.satellite-video:focus{outline:3px solid #8fc5df;outline-offset:2px}.satellite-image-link{display:block;text-align:center}.satellite-fallback{padding:18px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.solar-video-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:520px){.solar-video-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}.band-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.band-buttons button[aria-pressed="true"]{background:#123d5b;outline:3px solid #b8d7e8;outline-offset:1px}.satellite-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.satellite-actions a{font-size:14px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f1f6fa;color:#34516b}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(max-width:600px){.card{padding:12px}th,td{padding:7px 5px}}
 </style></head><body>
 <header><h1>SLEDOVÁNÍ KORONÁLNÍCH DĚR X-5</h1><div class="muted">Samostatný analytický modul · NOAA GOES-19 SUVI L2 CHBND</div><div class="nav"><a class="btn secondary" href="./index.html">Kosmická observatoř</a><button id="refresh">Obnovit data</button></div></header>
 <main>
@@ -26,30 +26,35 @@
  <p class="small">Zdroj: NOAA / NESDIS / STAR. Jde o skutečná satelitní pozorování, nikoli simulaci. Snímek je načítán přímo jako JPG z veřejného obrazového CDN NOAA, nikoli vložením celé webové stránky do rámce. Klepnutím na snímek jej otevřeš samostatně. Animace a nabídka Download jsou dostupné v originálním NOAA prohlížeči.</p>
 </section>
 <section class="card" id="solarVideoX5">
- <h2>VIDEO SLUNCE X-5 · SKUTEČNÉ SNÍMKY DRUŽICE</h2>
- <p>Přehrávání skutečných po sobě jdoucích snímků NOAA GOES SUVI. Nejde o syntetické video: každý snímek je samostatné satelitní pozorování. Kanál 284 Å je určen zejména k identifikaci koronálních děr.</p>
- <div class="band-buttons" role="group" aria-label="Kanál videa Slunce">
-  <button type="button" data-video-band="284" aria-pressed="true">284 Å · koronální díry</button>
-  <button type="button" data-video-band="171" aria-pressed="false">171 Å</button>
-  <button type="button" data-video-band="195" aria-pressed="false">195 Å</button>
-  <button type="button" data-video-band="131" aria-pressed="false">131 Å · erupce</button>
-  <button type="button" data-video-band="094" aria-pressed="false">94 Å · erupce</button>
-  <button type="button" data-video-band="304" aria-pressed="false">304 Å</button>
+ <h2>VIDEO SLUNCE X-5 · ORIGINÁLNÍ MP4 ZÁZNAMY</h2>
+ <p>Nativní přehrávání MP4 přímo v prohlížeči tabletu. Záznamy pocházejí z NOAA GOES-19 SUVI a koronografu CCOR-1. Ovládání přehrávání zajišťuje přehrávač zařízení.</p>
+ <div class="status"><strong>Živé průběžně obnovované video:</strong> CCOR-1 sleduje vnější korónu a výrony koronální hmoty (CME). Video za posledních 24 hodin NOAA průběžně aktualizuje.</div>
+ <div class="band-buttons" role="group" aria-label="Délka živého záznamu CCOR-1">
+  <button type="button" data-ccor-period="24" aria-pressed="true">Posledních 24 hodin</button>
+  <button type="button" data-ccor-period="7">Posledních 7 dní</button>
+  <button type="button" data-ccor-period="27">Posledních 27 dní</button>
  </div>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));align-items:center">
-  <button id="solarVideoPlay" type="button" disabled>Přehrát</button>
-  <button id="solarVideoPrev" type="button" disabled>◀ Zpět</button>
-  <button id="solarVideoNext" type="button" disabled>Další ▶</button>
-  <button id="solarVideoReload" type="button">Obnovit záběry</button>
+ <video id="ccorLiveVideo" class="satellite-video" controls playsinline preload="metadata" poster="https://services.swpc.noaa.gov/images/notifications-timeline.png">
+  <source src="https://services.swpc.noaa.gov/products/ccor1/mp4s/ccor1_last_24hrs.mp4" type="video/mp4">
+  Tvůj prohlížeč nepodporuje přehrávání MP4. Použij přímý odkaz na video níže.
+ </video>
+ <p class="small" id="ccorVideoStatus">Zdroj: NOAA SWPC / CCOR-1 · posledních 24 hodin · průběžně aktualizovaný soubor.</p>
+ <p><a id="ccorDownload" href="https://services.swpc.noaa.gov/products/ccor1/mp4s/ccor1_last_24hrs.mp4" target="_blank" rel="noopener">Otevřít nebo stáhnout MP4 CCOR-1 ↗</a></p>
+ <hr>
+ <h3>Archivní video Slunce · GOES-19 SUVI</h3>
+ <p>Barevné záběry sluneční koróny a aktivních oblastí z přístroje SUVI na družici GOES-19. Jde o skutečný archivní satelitní záznam, nikoli živý přenos.</p>
+ <div class="band-buttons" role="group" aria-label="Archivní videa SUVI">
+  <button type="button" data-suvi-mp4="https://www.star.nesdis.noaa.gov/data/GOESImagery/2025/GOES19-SUVI-R2G4B3.mp4" aria-pressed="true">GOES-19 SUVI · RGB</button>
+  <button type="button" data-suvi-mp4="https://www.star.nesdis.noaa.gov/data/GOESImagery/2025/SUVI_RGB.mp4" aria-pressed="false">SUVI RGB · druhý záznam</button>
  </div>
- <input id="solarVideoRange" type="range" min="0" max="0" value="0" step="1" disabled style="width:100%;margin:12px 0">
- <div id="solarVideoStatus" class="status">Načítám skutečné snímky NOAA…</div>
- <a id="solarVideoDownload" class="satellite-image-link" href="#" target="_blank" rel="noopener">
-  <img id="solarVideoImage" class="satellite-image" alt="Satelitní snímek Slunce GOES SUVI 284 Å" hidden>
- </a>
- <div class="small" id="solarVideoTimestamp"></div>
- <p class="small">Zdroj snímků: NOAA SWPC – veřejný archiv animačních snímků SUVI. Přehrávač skládá dostupné snímky do časové sekvence; interval mezi pozorováními je dán skutečnými časy pořízení, běžně přibližně 4 minuty. Dostupnost a úplnost řady závisí na příjmu a kvalitě dat.</p>
- <p><a id="solarVideoSource" href="https://services.swpc.noaa.gov/images/animations/suvi/primary/284/" target="_blank" rel="noopener">Otevřít originální archiv snímků NOAA ↗</a></p>
+ <video id="suviArchiveVideo" class="satellite-video" controls playsinline preload="metadata">
+  <source src="https://www.star.nesdis.noaa.gov/data/GOESImagery/2025/GOES19-SUVI-R2G4B3.mp4" type="video/mp4">
+  Tvůj prohlížeč nepodporuje přehrávání MP4. Použij přímý odkaz na video níže.
+ </video>
+ <p class="small">Archiv NOAA / NESDIS / STAR. Video se načítá přímo ze serveru NOAA až po stisknutí tlačítka přehrávání.</p>
+ <p><a id="suviDownload" href="https://www.star.nesdis.noaa.gov/data/GOESImagery/2025/GOES19-SUVI-R2G4B3.mp4" target="_blank" rel="noopener">Otevřít nebo stáhnout archivní MP4 SUVI ↗</a></p>
+ <p class="small">Poznámka k metodice: SUVI zobrazuje ultrafialové struktury slunečního disku a koróny. CCOR-1 je koronograf pro vnější korónu a CME. Tato videa proto nenahrazují měření hranic koronálních děr v archivu CHBND.</p>
+ <p><a href="https://ccor.nrl.navy.mil/realtime-movie" target="_blank" rel="noopener">Oficiální stránka živých videí CCOR-1 ↗</a> · <a href="https://www.star.nesdis.noaa.gov/goes/SUVI.php?sat=G19" target="_blank" rel="noopener">Oficiální prohlížeč snímků GOES-19 SUVI ↗</a></p>
 </section>
 <section class="card"><h2>Porovnání posledních dvou měření</h2><div class="grid">
 <div class="tile"><div class="small">Nově zachycené kandidáty</div><div id="newCount" class="metric">—</div></div><div class="tile"><div class="small">Možné pokračování oblastí</div><div id="matchCount" class="metric">—</div></div><div class="tile"><div class="small">V předchozím snímku nenalezené</div><div id="lostCount" class="metric">—</div></div><div class="tile"><div class="small">Změna souhrnné plochy</div><div id="areaDelta" class="metric">—</div></div></div><div id="compareNote" class="status">Čekám na dvě měření.</div>
@@ -156,77 +161,25 @@ $("animRange").addEventListener("input",e=>{stopAnimation();showPolygonFrame(Num
 function chart(id,rs,val,label){let c=$(id),x=c.getContext("2d"),w=c.width,h=c.height,p={l:58,r:16,t:22,b:38};x.clearRect(0,0,w,h);if(!rs.length){x.fillText("Nedostatek dat",p.l,40);return}let v=rs.map(val),lo=Math.min(0,...v),hi=Math.max(...v);if(hi===lo)hi=lo+1;let X=i=>p.l+i*(w-p.l-p.r)/Math.max(1,rs.length-1),Y=a=>p.t+(hi-a)/(hi-lo)*(h-p.t-p.b);x.font="12px Arial";x.strokeStyle="#e1e8ef";for(let k=0;k<5;k++){let a=lo+(hi-lo)*k/4,y=Y(a);x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke();x.fillStyle="#60748a";x.fillText(a.toFixed(a<10?1:0),6,y+4)}x.strokeStyle="#176b91";x.lineWidth=3;x.beginPath();v.forEach((a,i)=>i?x.lineTo(X(i),Y(a)):x.moveTo(X(i),Y(a)));x.stroke();v.forEach((a,i)=>{x.fillStyle="#176b91";x.beginPath();x.arc(X(i),Y(a),3,0,7);x.fill()});x.fillStyle="#60748a";x.fillText(label,w/2-35,14);x.fillText(rs[0].observed_utc.slice(5,10),p.l,h-12);x.fillText(rs.at(-1).observed_utc.slice(5,10),w-p.r-35,h-12)}
 function render(d){let rs=(d.rows||[]).filter(r=>r&&Date.parse(r.observed_utc)).sort((a,b)=>Date.parse(a.observed_utc)-Date.parse(b.observed_utc)),z=d.latest||rs.at(-1);if(!z)throw Error("Archiv neobsahuje platné měření.");let hs=z.holes||[],q=String(z.degraded_status).toLowerCase(),age=(Date.now()-Date.parse(z.observed_utc))/36e5;$("count").textContent=z.num_coronal_holes??hs.length;$("observed").textContent=fmt(z.observed_utc);$("area").textContent=Math.round(area(z)).toLocaleString("cs-CZ");$("quality").textContent=["false","0","no"].includes(q)?"Bez degradace":["true","1","yes"].includes(q)?"DEGRADED":String(z.degraded_status??"Neznámá");$("status").className="status "+(age<=48&&q==="false"?"good":"");$("status").textContent="Zdroj NOAA GOES-19 SUVI L2 CHBND · archiv aktualizován "+fmt(d.updated_utc)+" · stáří měření "+(age<48?age.toFixed(1)+" h":(age/24).toFixed(1)+" dne")+(age>48?" · UPOZORNĚNÍ: starší než 48 hodin.":".");let prev=rs.filter(r=>r.product!==z.product&&Date.parse(r.observed_utc)<Date.parse(z.observed_utc)).at(-1),cmp=prev?pair(prev,z):{m:[],new:hs.map((h,i)=>({i})),lost:[]},delta=prev?area(z)-area(prev):null;$("newCount").textContent=prev?cmp.new.length:"—";$("matchCount").textContent=prev?cmp.m.length:"—";$("lostCount").textContent=prev?cmp.lost.length:"—";$("areaDelta").textContent=delta===null?"—":(delta>0?"+":"")+Math.round(delta).toLocaleString("cs-CZ")+" pix²";$("compareNote").textContent=prev?"Porovnání "+fmt(prev.observed_utc)+" → "+fmt(z.observed_utc)+". Heuristické párování neprokazuje identitu, vznik ani zánik oblasti.":"Pro srovnání je potřeba alespoň dvojice měření.";
 $("holes").innerHTML=hs.map((h,i)=>{let a=lat(h),o=lon(h);return"<tr><td>CH kandidát "+(i+1)+"</td><td>"+(n(h.area_px2)??"—").toLocaleString("cs-CZ")+"</td><td>"+(a===null?"—":a.toFixed(1)+"°")+"</td><td>"+(o===null?"—":o.toFixed(1)+"°")+"</td><td>"+(n(h.south_deg)??"—")+"° až "+(n(h.north_deg)??"—")+"°</td><td>"+(n(h.west_deg)??"—")+"° až "+(n(h.east_deg)??"—")+"°</td></tr>"}).join("")||"<tr><td colspan='6'>Hranice nejsou uvedeny.</td></tr>";setupPolygonAnimation(rs);let recent=rs.slice(-90);chart("countChart",recent,r=>n(r.num_coronal_holes)??(r.holes||[]).length,"Počet děr");chart("areaChart",recent,area,"Souhrnná plocha pix²");$("history").innerHTML=rs.slice(-20).reverse().map(r=>"<tr><td>"+fmt(r.observed_utc)+"</td><td>"+(r.num_coronal_holes??(r.holes||[]).length)+"</td><td>"+Math.round(area(r)).toLocaleString("cs-CZ")+"</td><td>"+(String(r.degraded_status).toLowerCase()==="false"?"Bez degradace":String(r.degraded_status??"—"))+"</td><td>"+String(r.product||"—")+"</td></tr>").join("")}
-async function load(){$("status").className="status";$("status").textContent="Načítám archiv NOAA…";try{let r=await fetch("./coronal-hole-history.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);render(await r.json())}catch(e){$("status").className="status bad";$("status").textContent="Archiv se nepodařilo načíst: "+e.message}}let solarVideoFrames=[],solarVideoIndex=0,solarVideoTimer=null,solarVideoBand="284";
-const solarVideoMeta={284:"koronální díry a zdroje rychlého slunečního větru",171:"koronální struktury a aktivní oblasti",195:"koronální struktury a aktivní oblasti",131:"velmi horké oblasti a erupce",094:"horké plazma a erupce",304:"filamenty a struktury chromosféry"};
-function collectSolarFrames(data){
- const found=[];
- const walk=value=>{
-  if(!value)return;
-  if(Array.isArray(value)){value.forEach(walk);return;}
-  if(typeof value==="string"){if(/\.(png|jpe?g|gif)(\?|$)/i.test(value))found.push({url:value});return;}
-  if(typeof value==="object"){
-   const url=value.url||value.image||value.src||value.filename||value.file||value.path;
-   if(typeof url==="string"&&/\.(png|jpe?g|gif)(\?|$)/i.test(url))found.push({url,time:value.time_tag||value.time||value.datetime||value.timestamp||""});
-   for(const [key,val] of Object.entries(value)){if(!["url","image","src","filename","file","path"].includes(key))walk(val);}
-  }
- };
- walk(data);
- const unique=[...new Map(found.map(x=>[x.url,x])).values()];
- return unique.map(x=>({...x,url:new URL(x.url,"https://services.swpc.noaa.gov/images/animations/suvi/primary/"+solarVideoBand+"/").href}))
-  .filter(x=>{try{const u=new URL(x.url);return (u.hostname==="services.swpc.noaa.gov"||u.hostname==="cdn.star.nesdis.noaa.gov")&&/\.(png|jpe?g|gif)$/i.test(u.pathname)}catch{return false}})
-  .sort((a,b)=>(a.time||a.url).localeCompare(b.time||b.url));
-}
-function stopSolarVideo(){if(solarVideoTimer!==null){clearInterval(solarVideoTimer);solarVideoTimer=null;}$("solarVideoPlay").textContent="Přehrát";}
-function showSolarVideoFrame(index){
- if(!solarVideoFrames.length)return;
- solarVideoIndex=Math.max(0,Math.min(solarVideoFrames.length-1,index));
- const frame=solarVideoFrames[solarVideoIndex];
- $("solarVideoImage").src=frame.url;
- $("solarVideoImage").hidden=false;
- $("solarVideoDownload").href=frame.url;
- $("solarVideoRange").value=solarVideoIndex;
- $("solarVideoTimestamp").textContent=frame.time?("Čas snímku: "+frame.time):("Snímek "+(solarVideoIndex+1)+" z "+solarVideoFrames.length);
- $("solarVideoPrev").disabled=solarVideoIndex===0;
- $("solarVideoNext").disabled=solarVideoIndex===solarVideoFrames.length-1;
-}
-async function loadSolarVideo(band=solarVideoBand){
- stopSolarVideo();solarVideoBand=band;
- $("solarVideoStatus").textContent="Načítám zrcadlený seznam snímků NOAA pro kanál "+band+" Å…";
- document.querySelectorAll("[data-video-band]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.videoBand===band)));
- $("solarVideoSource").href="https://services.swpc.noaa.gov/images/animations/suvi/primary/"+band+"/";
- try{
-  const response=await fetch("data/suvi-animations/suvi-primary-"+band+".json?ts="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("Archiv snímků X-5 HTTP "+response.status);
-  const data=await response.json();
-  solarVideoFrames=collectSolarFrames(data);
-  if(!solarVideoFrames.length)throw new Error("Zrcadlený seznam neobsahuje rozpoznatelné obrazové adresy.");
-  $("solarVideoRange").min=0;$("solarVideoRange").max=solarVideoFrames.length-1;$("solarVideoRange").disabled=solarVideoFrames.length<2;
-  $("solarVideoPlay").disabled=solarVideoFrames.length<2;
-  $("solarVideoPrev").disabled=solarVideoFrames.length<2;$("solarVideoNext").disabled=solarVideoFrames.length<2;
-  $("solarVideoStatus").textContent="Načteno "+solarVideoFrames.length+" skutečných snímků NOAA · kanál "+band+" Å · "+solarVideoMeta[band]+".";
-  showSolarVideoFrame(solarVideoFrames.length-1);
- }catch(error){
-  solarVideoFrames=[];
-  $("solarVideoImage").hidden=true;
-  $("solarVideoPlay").disabled=true;$("solarVideoPrev").disabled=true;$("solarVideoNext").disabled=true;$("solarVideoRange").disabled=true;
-  $("solarVideoStatus").textContent="Animaci se nepodařilo načíst: "+error.message+" Otevři originální NOAA archiv tlačítkem níže.";
- }
-}
-$("solarVideoPlay").addEventListener("click",()=>{
- if(solarVideoTimer!==null){stopSolarVideo();return;}
- if(solarVideoFrames.length<2)return;
- if(solarVideoIndex>=solarVideoFrames.length-1)showSolarVideoFrame(0);
- $("solarVideoPlay").textContent="Pozastavit";
- solarVideoTimer=setInterval(()=>{if(solarVideoIndex>=solarVideoFrames.length-1){stopSolarVideo();return;}showSolarVideoFrame(solarVideoIndex+1);},500);
-});
-$("solarVideoPrev").addEventListener("click",()=>{stopSolarVideo();showSolarVideoFrame(solarVideoIndex-1)});
-$("solarVideoNext").addEventListener("click",()=>{stopSolarVideo();showSolarVideoFrame(solarVideoIndex+1)});
-$("solarVideoRange").addEventListener("input",e=>{stopSolarVideo();showSolarVideoFrame(Number(e.target.value))});
-$("solarVideoReload").addEventListener("click",()=>loadSolarVideo());
-document.querySelectorAll("[data-video-band]").forEach(b=>b.addEventListener("click",()=>loadSolarVideo(b.dataset.videoBand)));
+async function load(){$("status").className="status";$("status").textContent="Načítám archiv NOAA…";try{let r=await fetch("./coronal-hole-history.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);render(await r.json())}catch(e){$("status").className="status bad";$("status").textContent="Archiv se nepodařilo načíst: "+e.message}}document.querySelectorAll("[data-ccor-period]").forEach(button=>button.addEventListener("click",()=>{
+ const days=button.dataset.ccorPeriod;
+ const names={"24":"24 hodin","7":"7 dní","27":"27 dní"};
+ const url="https://services.swpc.noaa.gov/products/ccor1/mp4s/ccor1_last_"+days+"_days.mp4";
+ const video=$("ccorLiveVideo");
+ video.pause();video.querySelector("source").src=url;video.load();
+ $("ccorDownload").href=url;
+ $("ccorVideoStatus").textContent="Zdroj: NOAA SWPC / CCOR-1 · posledních "+names[days]+" · průběžně aktualizovaný soubor.";
+ document.querySelectorAll("[data-ccor-period]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+}));
+document.querySelectorAll("[data-suvi-mp4]").forEach(button=>button.addEventListener("click",()=>{
+ const url=button.dataset.suviMp4,video=$("suviArchiveVideo");
+ video.pause();video.querySelector("source").src=url;video.load();
+ $("suviDownload").href=url;
+ document.querySelectorAll("[data-suvi-mp4]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+}));
 const bandInfo={Fe094:"Fe 094 Å – erupce a velmi horké plazma.",Fe131:"Fe 131 Å – velmi horké oblasti a erupce.",Fe171:"Fe 171 Å – koronální struktury a aktivní oblasti.",Fe195:"Fe 195 Å – koróna a aktivní oblasti.",Fe284:"Fe 284 Å – kanál vhodný pro pozorování koronálních děr a oblastí souvisejících se slunečním větrem.",He304:"He 304 Å – chromosféra, filamenty a protuberance."};
 function setSatelliteBand(band){const url="https://cdn.star.nesdis.noaa.gov/GOES19/SUVI/FD/"+encodeURIComponent(band)+"/latest.jpg";$("satelliteImage").src=url+"?t="+Date.now();$("satelliteImage").alt="Aktuální snímek Slunce GOES-19 SUVI "+band;$("satelliteImageLink").href=url;$("satelliteImageError").hidden=true;$("satelliteOpen").href="https://www.star.nesdis.noaa.gov/goes/SUVI_band.php?band="+encodeURIComponent(band)+"&length=60&sat=G19";$("satelliteBandInfo").textContent=bandInfo[band]||"NOAA SUVI";document.querySelectorAll("[data-band]").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.band===band)))}
 $("satelliteImage").addEventListener("error",()=>{$("satelliteImage").hidden=true;$("satelliteImageError").hidden=false});$("satelliteImage").addEventListener("load",()=>{$("satelliteImage").hidden=false;$("satelliteImageError").hidden=true});
 document.querySelectorAll("[data-band]").forEach(btn=>btn.addEventListener("click",()=>setSatelliteBand(btn.dataset.band)));
-$("refresh").addEventListener("click",load);load();loadSolarVideo("284")})();
+$("refresh").addEventListener("click",load);load()})();
 </script></body></html>
