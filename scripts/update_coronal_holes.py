@@ -215,6 +215,13 @@ def parse_file(url, filename, source):
         areas = np.asarray(arr(ds, "chbnd_area"), dtype=float).reshape(-1).tolist()
         extent = np.asarray(arr(ds, "chbnd_extent_hg"), dtype=float)
         extent = extent.reshape((-1, 4)).tolist() if extent.size else []
+        # NOAA stores each boundary as (time, feature_number, vertex, lon/lat).
+        # Preserve the actual Heliographic Stonyhurst polygon vertices.
+        boundary_raw = np.ma.asarray(ds.variables["chbnd_loc_hg"][:]).filled(np.nan) if "chbnd_loc_hg" in ds.variables else np.asarray([])
+        if boundary_raw.ndim == 4:
+            boundary_raw = boundary_raw[0]
+        elif boundary_raw.ndim != 3:
+            boundary_raw = np.asarray([])
         degraded = scalar(ds, "degraded_status", "unknown")
         raw_time = scalar(ds, "time", None)
         observed = None
@@ -229,6 +236,17 @@ def parse_file(url, filename, source):
         for index in range(count):
             bounds = extent[index] if index < len(extent) else [None] * 4
             area = areas[index] if index < len(areas) else None
+            polygon = []
+            if index < len(boundary_raw):
+                for vertex in np.asarray(boundary_raw[index], dtype=float):
+                    if len(vertex) < 2:
+                        continue
+                    lon, lat = float(vertex[0]), float(vertex[1])
+                    if not np.isfinite(lon) or not np.isfinite(lat):
+                        continue
+                    if lon <= -9998 or lat <= -9998:
+                        continue
+                    polygon.append({"lon_deg": lon, "lat_deg": lat})
 
             def finite(value):
                 return float(value) if value is not None and np.isfinite(float(value)) else None
@@ -239,7 +257,8 @@ def parse_file(url, filename, source):
                 "north_deg": finite(bounds[0]),
                 "south_deg": finite(bounds[1]),
                 "east_deg": finite(bounds[2]),
-                "west_deg": finite(bounds[3])
+                "west_deg": finite(bounds[3]),
+                "boundary_hgs": polygon
             })
 
         return {
