@@ -191,15 +191,15 @@ function showSolarVideoFrame(index){
 }
 async function loadSolarVideo(band=solarVideoBand){
  stopSolarVideo();solarVideoBand=band;
- $("solarVideoStatus").textContent="Načítám seznam snímků NOAA pro kanál "+band+" Å…";
+ $("solarVideoStatus").textContent="Načítám zrcadlený seznam snímků NOAA pro kanál "+band+" Å…";
  document.querySelectorAll("[data-video-band]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.videoBand===band)));
  $("solarVideoSource").href="https://services.swpc.noaa.gov/images/animations/suvi/primary/"+band+"/";
  try{
-  const response=await fetch("https://services.swpc.noaa.gov/products/animations/suvi-primary-"+band+".json?ts="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("NOAA seznam snímků HTTP "+response.status);
+  const response=await fetch("data/suvi-animations/suvi-primary-"+band+".json?ts="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("Archiv snímků X-5 HTTP "+response.status);
   const data=await response.json();
   solarVideoFrames=collectSolarFrames(data);
-  if(!solarVideoFrames.length)throw new Error("NOAA vrátilo seznam bez rozpoznatelných obrazových adres.");
+  if(!solarVideoFrames.length)throw new Error("Zrcadlený seznam neobsahuje rozpoznatelné obrazové adresy.");
   $("solarVideoRange").min=0;$("solarVideoRange").max=solarVideoFrames.length-1;$("solarVideoRange").disabled=solarVideoFrames.length<2;
   $("solarVideoPlay").disabled=solarVideoFrames.length<2;
   $("solarVideoPrev").disabled=solarVideoFrames.length<2;$("solarVideoNext").disabled=solarVideoFrames.length<2;
@@ -209,7 +209,7 @@ async function loadSolarVideo(band=solarVideoBand){
   solarVideoFrames=[];
   $("solarVideoImage").hidden=true;
   $("solarVideoPlay").disabled=true;$("solarVideoPrev").disabled=true;$("solarVideoNext").disabled=true;$("solarVideoRange").disabled=true;
-  $("solarVideoStatus").textContent="Video se nepodařilo načíst: "+error.message+" Otevři originální NOAA archiv tlačítkem níže.";
+  $("solarVideoStatus").textContent="Animaci se nepodařilo načíst: "+error.message+" Otevři originální NOAA archiv tlačítkem níže.";
  }
 }
 $("solarVideoPlay").addEventListener("click",()=>{
