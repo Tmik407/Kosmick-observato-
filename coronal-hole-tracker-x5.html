@@ -164,7 +164,7 @@ $("holes").innerHTML=hs.map((h,i)=>{let a=lat(h),o=lon(h);return"<tr><td>CH kand
 async function load(){$("status").className="status";$("status").textContent="Načítám archiv NOAA…";try{let r=await fetch("./coronal-hole-history.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);render(await r.json())}catch(e){$("status").className="status bad";$("status").textContent="Archiv se nepodařilo načíst: "+e.message}}document.querySelectorAll("[data-ccor-period]").forEach(button=>button.addEventListener("click",()=>{
  const days=button.dataset.ccorPeriod;
  const names={"24":"24 hodin","7":"7 dní","27":"27 dní"};
- const url="https://services.swpc.noaa.gov/products/ccor1/mp4s/ccor1_last_"+days+"_days.mp4";
+ const suffix=days==="24"?"24hrs":days+"_days";const url="https://services.swpc.noaa.gov/products/ccor1/mp4s/ccor1_last_"+suffix+".mp4";
  const video=$("ccorLiveVideo");
  video.pause();video.querySelector("source").src=url;video.load();
  $("ccorDownload").href=url;
