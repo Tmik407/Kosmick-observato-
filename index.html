@@ -30,12 +30,12 @@ img.space{width:100%;height:auto;display:block;border-radius:10px;background:#07
 .imagegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 a{color:#7bdcff}footer{text-align:center;color:#9eb2c9;font-size:12px;padding:20px}
 button{background:#24527a;color:white;border:1px solid #47749c;border-radius:8px;padding:9px 14px;font-weight:bold}
-.pwa-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 14px}.pwa-bar button{cursor:pointer}.pwa-help{font-size:12px;color:#b9cbe0;text-align:center;margin:6px auto 14px;max-width:760px}.pwa-state{font-size:12px;color:#9ce5b5}.pwa-state.offline{color:#ffd08a}
+.pwa-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 14px}.pwa-bar button{cursor:pointer}.tracker-link{display:inline-block;background:#24527a;color:#fff;border:1px solid #47749c;border-radius:8px;padding:9px 14px;font-weight:bold;text-decoration:none}.tracker-link:hover{background:#30658f}.pwa-help{font-size:12px;color:#b9cbe0;text-align:center;margin:6px auto 14px;max-width:760px}.pwa-state{font-size:12px;color:#9ce5b5}.pwa-state.offline{color:#ffd08a}
 </style>
 </head>
 <body><div class="wrap">
 <header><h1>🌍 Kosmická observatoř X-5</h1><div class="sub">Živé monitorování kosmického počasí · data NOAA SWPC</div></header>
-<div class="pwa-bar"><button id="pwaInstall" type="button" hidden>＋ Nainstalovat aplikaci</button><span id="pwaState" class="pwa-state">Připravuji aplikaci…</span></div><p id="pwaHelp" class="pwa-help">Aplikaci lze přidat na plochu telefonu přes nabídku prohlížeče: „Instalovat aplikaci“ nebo „Přidat na plochu“.</p>
+<div class="pwa-bar"><button id="pwaInstall" type="button" hidden>＋ Nainstalovat aplikaci</button><a class="tracker-link" href="./coronal-hole-tracker-x5.html">☀ Sledování koronálních děr</a><span id="pwaState" class="pwa-state">Připravuji aplikaci…</span></div><p id="pwaHelp" class="pwa-help">Aplikaci lze přidat na plochu telefonu přes nabídku prohlížeče: „Instalovat aplikaci“ nebo „Přidat na plochu“.</p>
 
 <div id="stav" class="status">Navazuji spojení s NOAA…</div>
 <section class="panel" id="guidePanel">
