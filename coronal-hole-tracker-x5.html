@@ -10,6 +10,14 @@
 <div class="tile"><div class="small">Nově zachycené kandidáty</div><div id="newCount" class="metric">—</div></div><div class="tile"><div class="small">Možné pokračování oblastí</div><div id="matchCount" class="metric">—</div></div><div class="tile"><div class="small">V předchozím snímku nenalezené</div><div id="lostCount" class="metric">—</div></div><div class="tile"><div class="small">Změna souhrnné plochy</div><div id="areaDelta" class="metric">—</div></div></div><div id="compareNote" class="status">Čekám na dvě měření.</div>
 <h3>Koronální díry v posledním produktu</h3><div class="tablewrap"><table><thead><tr><th>Oblast NOAA</th><th>Plocha (pix²)</th><th>Odhad středu rozsahu šířky</th><th>Odhad středu rozsahu délky</th><th>Rozsah šířky (S–N)</th><th>Rozsah délky (W–E)</th></tr></thead><tbody id="holes"></tbody></table></div>
 <h3>Skutečné hranice oblastí NOAA (heliografické souřadnice)</h3>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:center;margin:10px 0">
+<button id="animPlay" type="button" disabled>Přehrát</button>
+<button id="animPrev" type="button" disabled>◀ Předchozí</button>
+<button id="animNext" type="button" disabled>Další ▶</button>
+<div class="tile"><div class="small">Snímek animace</div><strong id="animIndex">—</strong></div>
+</div>
+<input id="animRange" type="range" min="0" max="0" value="0" step="1" disabled style="width:100%;margin:4px 0 12px">
+<div id="animDate" class="status">Načítám historické polygonové záznamy…</div>
 <canvas id="boundaryMap" width="1000" height="520" aria-label="Mapa polygonových hranic koronálních děr v heliografických souřadnicích"></canvas>
 <div id="boundaryLegend" class="small">Hranice se načtou z NOAA proměnné chbnd_loc_hg.</div>
 <p class="small">Zobrazení je mapa délky a šířky Heliographic Stonyhurst, nikoli fotografie Slunce ani perspektivní projekce na sluneční disk. Vrcholy polygonů jsou vykresleny v pořadí dodaném NOAA; chybějící vrcholy se nedoplňují.</p></section>
@@ -27,7 +35,7 @@
 (()=>{const $=id=>document.getElementById(id),n=v=>Number.isFinite(Number(v))?Number(v):null,fmt=v=>{let t=Date.parse(v||"");return Number.isFinite(t)?new Date(t).toISOString().replace("T"," ").slice(0,16)+" UTC":"—"},area=r=>(r.holes||[]).reduce((s,h)=>s+(n(h.area_px2)||0),0),lat=h=>n(h.north_deg)===null||n(h.south_deg)===null?null:(n(h.north_deg)+n(h.south_deg))/2;
 function lon(h){let e=n(h.east_deg),w=n(h.west_deg);if(e===null||w===null)return null;let d=((e-w+540)%360)-180;return((w+d/2+540)%360)-180}const ld=(a,b)=>Math.abs(((a-b+540)%360)-180);
 function pair(a,b){let A=(a.holes||[]).map((h,i)=>({i,lat:lat(h),lon:lon(h),area:n(h.area_px2)})),B=(b.holes||[]).map((h,i)=>({i,lat:lat(h),lon:lon(h),area:n(h.area_px2)})),c=[];for(let x of A)for(let y of B){if(x.lat===null||x.lon===null||y.lat===null||y.lon===null)continue;let d=Math.hypot(y.lat-x.lat,ld(y.lon,x.lon)*Math.cos((x.lat+y.lat)*Math.PI/360)),ratio=x.area>0&&y.area>0?Math.max(x.area,y.area)/Math.min(x.area,y.area):Infinity;if(d<=35&&ratio<=6)c.push({i:x.i,j:y.i,score:d+8*Math.abs(Math.log(ratio))})}c.sort((x,y)=>x.score-y.score);let ua=new Set(),ub=new Set(),m=[];for(let q of c)if(!ua.has(q.i)&&!ub.has(q.j)){ua.add(q.i);ub.add(q.j);m.push(q)}return{m,new:B.filter(x=>!ub.has(x.i)),lost:A.filter(x=>!ua.has(x.i))}}
-function drawBoundaryMap(holes){
+function drawBoundaryMap(holes,observed){
  const c=$("boundaryMap"),ctx=c.getContext("2d"),w=c.width,h=c.height;
  const p={l:62,r:28,t:28,b:52},xmin=-90,xmax=90,ymin=-90,ymax=90;
  const X=lon=>p.l+(lon-xmin)/(xmax-xmin)*(w-p.l-p.r);
@@ -37,7 +45,7 @@ function drawBoundaryMap(holes){
  for(let lon=-90;lon<=90;lon+=30){ctx.beginPath();ctx.moveTo(X(lon),p.t);ctx.lineTo(X(lon),h-p.b);ctx.stroke();ctx.fillText(lon+"°",X(lon)-10,h-p.b+22)}
  for(let lat=-90;lat<=90;lat+=30){ctx.beginPath();ctx.moveTo(p.l,Y(lat));ctx.lineTo(w-p.r,Y(lat));ctx.stroke();ctx.fillText(lat+"°",8,Y(lat)+4)}
  ctx.strokeStyle="#9bb0c2";ctx.strokeRect(p.l,p.t,w-p.l-p.r,h-p.t-p.b);
- ctx.fillStyle="#334e66";ctx.font="bold 14px Arial";ctx.fillText("Heliografická délka (°)",w/2-75,h-10);
+ ctx.fillStyle="#334e66";ctx.font="bold 14px Arial";ctx.fillText("Heliografická délka (°)",w/2-75,h-10);if(observed){ctx.font="bold 15px Arial";ctx.fillText(fmt(observed),p.l+8,p.t+18);}
  ctx.save();ctx.translate(16,h/2+45);ctx.rotate(-Math.PI/2);ctx.fillText("Heliografická šířka (°)",0,0);ctx.restore();
  const colors=["#d64b4b","#1685bd","#16885b","#8b59b5","#c27b16","#bd4c8a"];
  let rendered=0,legend=[];
@@ -52,8 +60,56 @@ function drawBoundaryMap(holes){
  });
  $("boundaryLegend").textContent=rendered?("Polygony převzaté z NOAA chbnd_loc_hg: "+legend.join(" · ")):"Tento záznam neobsahuje platné polygonové vrcholy chbnd_loc_hg. Počkejte na úspěšné obnovení archivu.";
 }
+let polygonFrames=[],animationTimer=null,animationIndex=0;
+function showPolygonFrame(index){
+ if(!polygonFrames.length)return;
+ animationIndex=Math.max(0,Math.min(polygonFrames.length-1,index));
+ const frame=polygonFrames[animationIndex];
+ drawBoundaryMap(frame.holes,frame.observed_utc);
+ $("animIndex").textContent=(animationIndex+1)+" / "+polygonFrames.length;
+ $("animDate").textContent="Pozorování NOAA: "+fmt(frame.observed_utc)+" · "+(frame.holes||[]).length+" oblastí s polygonovými daty.";
+ $("animRange").value=animationIndex;
+ $("animPrev").disabled=animationIndex===0;
+ $("animNext").disabled=animationIndex===polygonFrames.length-1;
+}
+function stopAnimation(){
+ if(animationTimer!==null){clearInterval(animationTimer);animationTimer=null;}
+ $("animPlay").textContent="Přehrát";
+}
+function setupPolygonAnimation(rows){
+ stopAnimation();
+ polygonFrames=rows.filter(r=>(r.holes||[]).some(h=>(h.boundary_hgs||[]).length>=3));
+ const range=$("animRange"),play=$("animPlay");
+ range.min=0;range.max=Math.max(0,polygonFrames.length-1);range.value=0;
+ const enough=polygonFrames.length>=2;
+ range.disabled=!enough;play.disabled=!enough;
+ $("animPrev").disabled=!enough;$("animNext").disabled=!enough;
+ if(!polygonFrames.length){
+  $("animDate").textContent="Archiv zatím neobsahuje polygonové hranice pro animaci.";
+  $("animIndex").textContent="0 / 0";drawBoundaryMap([]);return;
+ }
+ showPolygonFrame(polygonFrames.length-1);
+ if(!enough){
+  $("animDate").textContent="K dispozici je zatím pouze jedno měření s polygonovými hranicemi ("+fmt(polygonFrames[0].observed_utc)+"). Animace se aktivuje po získání dalšího skutečného polygonového měření.";
+  return;
+ }
+ $("animDate").textContent="Připraveno "+polygonFrames.length+" skutečných polygonových měření. Lze přehrávat chronologický vývoj.";
+}
+$("animPlay").addEventListener("click",()=>{
+ if(animationTimer!==null){stopAnimation();return;}
+ if(polygonFrames.length<2)return;
+ if(animationIndex>=polygonFrames.length-1)showPolygonFrame(0);
+ $("animPlay").textContent="Pozastavit";
+ animationTimer=setInterval(()=>{
+  if(animationIndex>=polygonFrames.length-1){stopAnimation();return;}
+  showPolygonFrame(animationIndex+1);
+ },1100);
+});
+$("animPrev").addEventListener("click",()=>{stopAnimation();showPolygonFrame(animationIndex-1)});
+$("animNext").addEventListener("click",()=>{stopAnimation();showPolygonFrame(animationIndex+1)});
+$("animRange").addEventListener("input",e=>{stopAnimation();showPolygonFrame(Number(e.target.value))});
 function chart(id,rs,val,label){let c=$(id),x=c.getContext("2d"),w=c.width,h=c.height,p={l:58,r:16,t:22,b:38};x.clearRect(0,0,w,h);if(!rs.length){x.fillText("Nedostatek dat",p.l,40);return}let v=rs.map(val),lo=Math.min(0,...v),hi=Math.max(...v);if(hi===lo)hi=lo+1;let X=i=>p.l+i*(w-p.l-p.r)/Math.max(1,rs.length-1),Y=a=>p.t+(hi-a)/(hi-lo)*(h-p.t-p.b);x.font="12px Arial";x.strokeStyle="#e1e8ef";for(let k=0;k<5;k++){let a=lo+(hi-lo)*k/4,y=Y(a);x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke();x.fillStyle="#60748a";x.fillText(a.toFixed(a<10?1:0),6,y+4)}x.strokeStyle="#176b91";x.lineWidth=3;x.beginPath();v.forEach((a,i)=>i?x.lineTo(X(i),Y(a)):x.moveTo(X(i),Y(a)));x.stroke();v.forEach((a,i)=>{x.fillStyle="#176b91";x.beginPath();x.arc(X(i),Y(a),3,0,7);x.fill()});x.fillStyle="#60748a";x.fillText(label,w/2-35,14);x.fillText(rs[0].observed_utc.slice(5,10),p.l,h-12);x.fillText(rs.at(-1).observed_utc.slice(5,10),w-p.r-35,h-12)}
 function render(d){let rs=(d.rows||[]).filter(r=>r&&Date.parse(r.observed_utc)).sort((a,b)=>Date.parse(a.observed_utc)-Date.parse(b.observed_utc)),z=d.latest||rs.at(-1);if(!z)throw Error("Archiv neobsahuje platné měření.");let hs=z.holes||[],q=String(z.degraded_status).toLowerCase(),age=(Date.now()-Date.parse(z.observed_utc))/36e5;$("count").textContent=z.num_coronal_holes??hs.length;$("observed").textContent=fmt(z.observed_utc);$("area").textContent=Math.round(area(z)).toLocaleString("cs-CZ");$("quality").textContent=["false","0","no"].includes(q)?"Bez degradace":["true","1","yes"].includes(q)?"DEGRADED":String(z.degraded_status??"Neznámá");$("status").className="status "+(age<=48&&q==="false"?"good":"");$("status").textContent="Zdroj NOAA GOES-19 SUVI L2 CHBND · archiv aktualizován "+fmt(d.updated_utc)+" · stáří měření "+(age<48?age.toFixed(1)+" h":(age/24).toFixed(1)+" dne")+(age>48?" · UPOZORNĚNÍ: starší než 48 hodin.":".");let prev=rs.filter(r=>r.product!==z.product&&Date.parse(r.observed_utc)<Date.parse(z.observed_utc)).at(-1),cmp=prev?pair(prev,z):{m:[],new:hs.map((h,i)=>({i})),lost:[]},delta=prev?area(z)-area(prev):null;$("newCount").textContent=prev?cmp.new.length:"—";$("matchCount").textContent=prev?cmp.m.length:"—";$("lostCount").textContent=prev?cmp.lost.length:"—";$("areaDelta").textContent=delta===null?"—":(delta>0?"+":"")+Math.round(delta).toLocaleString("cs-CZ")+" pix²";$("compareNote").textContent=prev?"Porovnání "+fmt(prev.observed_utc)+" → "+fmt(z.observed_utc)+". Heuristické párování neprokazuje identitu, vznik ani zánik oblasti.":"Pro srovnání je potřeba alespoň dvojice měření.";
-$("holes").innerHTML=hs.map((h,i)=>{let a=lat(h),o=lon(h);return"<tr><td>CH kandidát "+(i+1)+"</td><td>"+(n(h.area_px2)??"—").toLocaleString("cs-CZ")+"</td><td>"+(a===null?"—":a.toFixed(1)+"°")+"</td><td>"+(o===null?"—":o.toFixed(1)+"°")+"</td><td>"+(n(h.south_deg)??"—")+"° až "+(n(h.north_deg)??"—")+"°</td><td>"+(n(h.west_deg)??"—")+"° až "+(n(h.east_deg)??"—")+"°</td></tr>"}).join("")||"<tr><td colspan='6'>Hranice nejsou uvedeny.</td></tr>";drawBoundaryMap(hs);let recent=rs.slice(-90);chart("countChart",recent,r=>n(r.num_coronal_holes)??(r.holes||[]).length,"Počet děr");chart("areaChart",recent,area,"Souhrnná plocha pix²");$("history").innerHTML=rs.slice(-20).reverse().map(r=>"<tr><td>"+fmt(r.observed_utc)+"</td><td>"+(r.num_coronal_holes??(r.holes||[]).length)+"</td><td>"+Math.round(area(r)).toLocaleString("cs-CZ")+"</td><td>"+(String(r.degraded_status).toLowerCase()==="false"?"Bez degradace":String(r.degraded_status??"—"))+"</td><td>"+String(r.product||"—")+"</td></tr>").join("")}
+$("holes").innerHTML=hs.map((h,i)=>{let a=lat(h),o=lon(h);return"<tr><td>CH kandidát "+(i+1)+"</td><td>"+(n(h.area_px2)??"—").toLocaleString("cs-CZ")+"</td><td>"+(a===null?"—":a.toFixed(1)+"°")+"</td><td>"+(o===null?"—":o.toFixed(1)+"°")+"</td><td>"+(n(h.south_deg)??"—")+"° až "+(n(h.north_deg)??"—")+"°</td><td>"+(n(h.west_deg)??"—")+"° až "+(n(h.east_deg)??"—")+"°</td></tr>"}).join("")||"<tr><td colspan='6'>Hranice nejsou uvedeny.</td></tr>";setupPolygonAnimation(rs);let recent=rs.slice(-90);chart("countChart",recent,r=>n(r.num_coronal_holes)??(r.holes||[]).length,"Počet děr");chart("areaChart",recent,area,"Souhrnná plocha pix²");$("history").innerHTML=rs.slice(-20).reverse().map(r=>"<tr><td>"+fmt(r.observed_utc)+"</td><td>"+(r.num_coronal_holes??(r.holes||[]).length)+"</td><td>"+Math.round(area(r)).toLocaleString("cs-CZ")+"</td><td>"+(String(r.degraded_status).toLowerCase()==="false"?"Bez degradace":String(r.degraded_status??"—"))+"</td><td>"+String(r.product||"—")+"</td></tr>").join("")}
 async function load(){$("status").className="status";$("status").textContent="Načítám archiv NOAA…";try{let r=await fetch("./coronal-hole-history.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);render(await r.json())}catch(e){$("status").className="status bad";$("status").textContent="Archiv se nepodařilo načíst: "+e.message}}$("refresh").addEventListener("click",load);load()})();
 </script></body></html>
