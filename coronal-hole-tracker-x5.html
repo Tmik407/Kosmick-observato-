@@ -73,6 +73,35 @@
   });
  })();
  </script>
+ <section class="card" id="sohoSnapshotArchive">
+  <h3>ARCHIV SNÍMKŮ A POROVNÁNÍ · SOHO EIT 284 Å</h3>
+  <p>Skutečné snímky z archivu NASA/ESA SOHO se ukládají každých 6 hodin. Záznamy umožní vizuálně porovnávat změny koronálních děr. Nejde o automatické měření jejich hranic ani o potvrzenou predikci.</p>
+  <div class="status" id="sohoArchiveStatus">Načítám archiv snímků…</div>
+  <div id="sohoArchiveCompare" class="grid" style="margin-top:12px"></div>
+  <h4>Poslední uložené snímky</h4>
+  <div id="sohoArchiveGrid" class="grid"></div>
+ </section>
+ <script>
+ (function(){
+  const status=document.getElementById('sohoArchiveStatus'),compare=document.getElementById('sohoArchiveCompare'),grid=document.getElementById('sohoArchiveGrid');
+  if(!status||!compare||!grid)return;
+  const base='/Kosmick-observato-/data/soho-eit-284/';
+  function card(item,label){
+   const box=document.createElement('div');box.className='tile';
+   const title=document.createElement('strong');title.textContent=label+' · '+new Date(item.time).toLocaleString('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'})+' UTC';
+   const link=document.createElement('a');link.href=base+item.file;link.target='_blank';link.rel='noopener';
+   const img=document.createElement('img');img.src=base+item.file;img.alt='SOHO EIT 284 Å, snímek '+item.time;img.loading='lazy';img.style.cssText='display:block;width:100%;height:auto;margin-top:8px;border-radius:7px;background:#071525';
+   link.appendChild(img);box.append(title,link);return box;
+  }
+  fetch(base+'archive-index.json?ts='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>{
+   const items=Array.isArray(data.items)?data.items.slice().sort((a,b)=>b.time.localeCompare(a.time)):[];
+   if(!items.length){status.textContent='Archiv zatím nemá uložený snímek. První automatický záznam bude přidán při nejbližším běhu archivační úlohy.';return;}
+   status.textContent='Archiv obsahuje '+items.length+' snímků · interval ukládání 6 hodin · poslední aktualizace '+new Date(data.updatedAt).toLocaleString('cs-CZ',{timeZone:'UTC'})+' UTC. Časy jsou v UTC.';
+   compare.append(card(items[0],'Nejnovější snímek'));if(items[1])compare.append(card(items[1],'Předchozí snímek'));
+   items.slice(0,12).forEach((item,index)=>grid.append(card(item,'Archiv '+(index+1)));
+  }).catch(err=>{status.textContent='Archiv snímků zatím není dostupný ('+err.message+'). Automatické ukládání se pokusí záznam vytvořit při dalším plánovaném běhu.';});
+ })();
+ </script>
  <hr>
  <h3>Archivní video Slunce · GOES-19 SUVI</h3>
  <p>Barevné záběry sluneční koróny a aktivních oblastí z přístroje SUVI na družici GOES-19. Jde o skutečný archivní satelitní záznam, nikoli živý přenos.</p>
