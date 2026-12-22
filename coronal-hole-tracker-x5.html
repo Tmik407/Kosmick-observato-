@@ -44,11 +44,35 @@
  <h3>VIDEO KORONÁLNÍCH DĚR · SOHO EIT 284 Å</h3>
  <p>Aktuální animace ze sondy SOHO, přístroj EIT, kanál 284 Å. Jde o nezávislý zdroj snímků NASA/ESA SOHO, nikoli NOAA. EIT 284 Å zobrazuje horkou korónu a pomáhá rozpoznávat koronální díry.</p>
  <video id="coronalHoleMp4" class="satellite-video" controls playsinline preload="metadata">
-  <source src="./videos/soho-eit-284-coronal-holes.mp4" type="video/mp4">
-  Tvůj prohlížeč nepodporuje přehrávání MP4. Použij přímý odkaz na animaci SOHO níže.
+  <source src="/Kosmick-observato-/videos/soho-eit-284-coronal-holes.mp4" type="video/mp4">
+  Tvůj prohlížeč nepodporuje přehrávání MP4.
  </video>
- <p class="small">Zdroj: NASA/ESA SOHO · EIT 284 Å · animace pokrývá posledních přibližně 48 hodin a obnovuje se při aktualizaci dat SOHO.</p>
- <p><a href="./videos/soho-eit-284-coronal-holes.mp4" target="_blank" rel="noopener">Otevřít nebo stáhnout MP4 SOHO EIT 284 ↗</a> · <a href="https://soho.nascom.nasa.gov/data/LATEST/current_eit_284small.gif" target="_blank" rel="noopener">Originální animace SOHO GIF ↗</a> · <a href="https://soho.nascom.nasa.gov/data/realtime/gif/" target="_blank" rel="noopener">Archiv animací SOHO ↗</a></p>
+ <div id="sohoGifFallback" class="satellite-fallback" hidden>
+  <p><strong>MP4 se v tomto prohlížeči nepodařilo přehrát.</strong> Zobrazuji originální animaci SOHO GIF.</p>
+  <img src="https://soho.nascom.nasa.gov/data/LATEST/current_eit_284small.gif" alt="Originální animace Slunce SOHO EIT 284 Å" style="display:block;width:100%;height:auto;object-fit:contain;background:#071525;border-radius:8px" loading="lazy">
+ </div>
+ <p class="small" id="sohoVideoStatus">Zdroj: NASA/ESA SOHO · EIT 284 Å · video MP4, 45 sekund.</p>
+ <p><a href="/Kosmick-observato-/videos/soho-eit-284-coronal-holes.mp4" target="_blank" rel="noopener">Otevřít MP4 SOHO EIT 284 ↗</a> · <a href="https://soho.nascom.nasa.gov/data/LATEST/current_eit_284small.gif" target="_blank" rel="noopener">Otevřít originální animaci SOHO GIF ↗</a> · <a href="https://soho.nascom.nasa.gov/data/realtime/gif/" target="_blank" rel="noopener">Archiv animací SOHO ↗</a></p>
+ <script>
+ (function(){
+  const video=document.getElementById('coronalHoleMp4');
+  const fallback=document.getElementById('sohoGifFallback');
+  const status=document.getElementById('sohoVideoStatus');
+  if(!video||!fallback)return;
+  function showGif(){
+   video.hidden=true;
+   fallback.hidden=false;
+   status.textContent='MP4 není dostupné pro přehrávání; níže je originální animace NASA/ESA SOHO EIT 284 Å.';
+  }
+  video.addEventListener('error',showGif);
+  video.addEventListener('stalled',function(){
+   if(video.readyState===0)showGif();
+  });
+  video.addEventListener('loadedmetadata',function(){
+   status.textContent='Zdroj: NASA/ESA SOHO · EIT 284 Å · délka videa '+Math.round(video.duration)+' sekund.';
+  });
+ })();
+ </script>
  <hr>
  <h3>Archivní video Slunce · GOES-19 SUVI</h3>
  <p>Barevné záběry sluneční koróny a aktivních oblastí z přístroje SUVI na družici GOES-19. Jde o skutečný archivní satelitní záznam, nikoli živý přenos.</p>
