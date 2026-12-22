@@ -1,6 +1,11 @@
 name: SOHO EIT 284 archive snapshots
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/soho-eit-284-archive.yml'
+      - 'coronal-hole-tracker-x5.html'
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -82,4 +87,5 @@ jobs:
             exit 0
           fi
           git commit -m "Archive SOHO EIT 284 snapshot"
+          git pull --rebase origin main
           git push origin HEAD:main
