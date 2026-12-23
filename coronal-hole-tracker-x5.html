@@ -98,7 +98,7 @@
    if(!items.length){status.textContent='Archiv zatím nemá uložený snímek. První automatický záznam bude přidán při nejbližším běhu archivační úlohy.';return;}
    status.textContent='Archiv obsahuje '+items.length+' snímků · interval ukládání 6 hodin · poslední aktualizace '+new Date(data.updatedAt).toLocaleString('cs-CZ',{timeZone:'UTC'})+' UTC. Časy jsou v UTC.';
    compare.append(card(items[0],'Nejnovější snímek'));if(items[1])compare.append(card(items[1],'Předchozí snímek'));
-   items.slice(0,12).forEach((item,index)=>grid.append(card(item,'Archiv '+(index+1)));
+   items.slice(0,12).forEach((item,index)=>grid.append(card(item,'Archiv '+(index+1))));
   }).catch(err=>{status.textContent='Archiv snímků zatím není dostupný ('+err.message+'). Automatické ukládání se pokusí záznam vytvořit při dalším plánovaném běhu.';});
  })();
  </script>
