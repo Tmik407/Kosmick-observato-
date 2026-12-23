@@ -106,6 +106,14 @@ function drawX5History(kpData,magRows){
  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,L=78,R=w-24,T=38,B=h-46,plotW=R-L,plotH=B-T;
  ctx.clearRect(0,0,w,h);ctx.fillStyle='#f5f9fc';ctx.fillRect(0,0,w,h);ctx.font='13px Arial';
  const bands=[{name:'Kp',data:kp,min:0,max:9,color:'#087eaf',top:T,bottom:T+plotH/3},{name:'IMF Bz (nT)',data:bz,min:-20,max:20,color:'#c17a12',top:T+plotH/3,bottom:T+2*plotH/3},{name:'Dst (nT)',data:dst,min:-200,max:100,color:'#25865a',top:T+2*plotH/3,bottom:B}];
+ const bx=t=>L+(t-start)/(48*3600000)*plotW;
+ const bzBand=bands[1];
+ // Stínování souvislých úseků jižního IMF Bz (Bz < 0).
+ ctx.save();ctx.fillStyle='rgba(193,122,18,.13)';
+ let southStart=null,southEnd=null;
+ bz.forEach(p=>{if(p.v<0){if(southStart===null)southStart=p.t;southEnd=p.t;}else if(southStart!==null){ctx.fillRect(bx(southStart),bzBand.top,Math.max(2,bx(southEnd)-bx(southStart)),bzBand.bottom-bzBand.top);southStart=southEnd=null;}});
+ if(southStart!==null)ctx.fillRect(bx(southStart),bzBand.top,Math.max(2,bx(southEnd)-bx(southStart)),bzBand.bottom-bzBand.top);
+ ctx.restore();
  bands.forEach(b=>{
   ctx.fillStyle='#29445c';ctx.fillText(b.name,L,b.top+14);ctx.strokeStyle='#c8d5df';ctx.beginPath();ctx.moveTo(L,b.bottom);ctx.lineTo(R,b.bottom);ctx.stroke();
   [0,.5,1].forEach(q=>{const y=b.bottom-q*(b.bottom-b.top);ctx.strokeStyle='#d9e2e9';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();});
@@ -114,9 +122,16 @@ function drawX5History(kpData,magRows){
   if(b.data.length){ctx.beginPath();b.data.forEach((p,i)=>{const x=L+(p.t-start)/(48*3600000)*plotW,y=yval(Math.max(b.min,Math.min(b.max,p.v)));if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=b.color;ctx.lineWidth=2.4;ctx.stroke();}
   else{ctx.fillStyle='#8a5360';ctx.fillText('Data nejsou dostupná',L+150,(b.top+b.bottom)/2);}
  });
+ // Zvýrazni časové úseky se současně zvýšeným Kp a záporným Dst.
+ // Kp >= 5 a Dst <= -30 nT; párování dovoluje rozdíl časových značek do 3 hodin.
+ const paired=[];
+ kp.filter(p=>p.v>=5).forEach(k=>{const nearest=dst.reduce((best,d)=>!best||Math.abs(d.t-k.t)<Math.abs(best.t-k.t)?d:best,null);if(nearest&&nearest.v<=-30&&Math.abs(nearest.t-k.t)<=3*3600000)paired.push({t:Math.max(k.t,nearest.t),kp:k.v,dst:nearest.v});});
+ paired.forEach(p=>{const x=bx(p.t);ctx.save();ctx.strokeStyle='#c0392b';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#a52a2a';ctx.font='bold 11px Arial';ctx.fillText('Kp '+fmt(p.kp,1)+' / Dst '+fmt(p.dst,0),Math.min(R-125,Math.max(L,x+4)),T+12);ctx.restore();});
  for(let i=0;i<=4;i++){const t=start+i*12*3600000,x=L+i*plotW/4;ctx.strokeStyle='#b9c9d8';ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.fillStyle='#526b82';ctx.fillText(new Date(t).toISOString().slice(11,16),x-17,h-17);}
  ctx.fillStyle='#087eaf';ctx.fillRect(L,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Kp',L+17,T-16);ctx.fillStyle='#c17a12';ctx.fillRect(L+65,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Bz',L+82,T-16);ctx.fillStyle='#25865a';ctx.fillRect(L+130,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Dst',L+147,T-16);
- status.textContent='Platné body za 48 h: Kp '+kp.length+' · IMF Bz '+bz.length+' · Dst '+dst.length+'. Časová osa UTC; zdroje mají rozdílnou kadenci a časové značky.';
+ ctx.fillStyle='rgba(193,122,18,.18)';ctx.fillRect(L,h-9,12,6);ctx.fillStyle='#526b82';ctx.font='11px Arial';ctx.fillText('Jižní Bz < 0',L+17,h-3);
+ ctx.strokeStyle='#c0392b';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(L+118,h-6);ctx.lineTo(L+140,h-6);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#526b82';ctx.fillText('Kp ≥ 5 + Dst ≤ −30 nT (časový rozdíl ≤ 3 h)',L+146,h-3);
+ status.textContent='Platné body za 48 h: Kp '+kp.length+' · IMF Bz '+bz.length+' · Dst '+dst.length+'. Jižní Bz < 0 je stínováno; červené značky označují Kp ≥ 5 a Dst ≤ −30 nT v rozmezí do 3 h. Čas UTC; zdroje mají rozdílnou kadenci.';
 }
 function updateX5Candidate(magRows,plRows,goesRows,goFresh){
  const el=$('x5CandidateStatus');if(!el)return;
