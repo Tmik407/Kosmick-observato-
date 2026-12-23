@@ -46,14 +46,22 @@ def normalize(payload,source):
 
 def delta_events(rows):
  result=[]
- for i,current in enumerate(rows):
-  prior=[p for p in rows[:i] if dt.timedelta(minutes=12)<=current["time"]-p["time"]<=dt.timedelta(minutes=25)]
-  if not prior:continue
-  previous=prior[-1];delta=current["hp"]-previous["hp"]
-  if abs(delta)>=5:
-   result.append({"time_utc":current["time"],"delta_hp_nt":round(delta,3),
-    "hp_before_nt":round(previous["hp"],3),"hp_after_nt":round(current["hp"],3),
-    "interval_minutes":round((current["time"]-previous["time"]).total_seconds()/60,1)})
+ window=[]
+ min_gap=dt.timedelta(minutes=12)
+ max_gap=dt.timedelta(minutes=25)
+ for current in rows:
+  cutoff=current["time"]-max_gap
+  while window and window[0]["time"]<cutoff:
+   window.pop(0)
+  eligible=[p for p in window if current["time"]-p["time"]>=min_gap]
+  if eligible:
+   previous=eligible[-1]
+   change=current["hp"]-previous["hp"]
+   if abs(change)>=5:
+    result.append({"time_utc":current["time"],"delta_hp_nt":round(change,3),
+     "hp_before_nt":round(previous["hp"],3),"hp_after_nt":round(current["hp"],3),
+     "interval_minutes":round((current["time"]-previous["time"]).total_seconds()/60,1)})
+  window.append(current)
  return result
 
 def write_json(path,data):
@@ -63,17 +71,24 @@ def write_json(path,data):
  temp.replace(path)
 
 def archive_samples(source,rows):
- additions=0
+ grouped={}
  for item in rows:
   stamp=item["time"];day=stamp.date().isoformat()
-  path=ARCHIVE/f"{day}.json";ARCHIVE.mkdir(parents=True,exist_ok=True)
-  records=json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
   sample={"source":source,"time_utc":stamp.isoformat().replace("+00:00","Z"),
    "values":{"Hp":item["hp"],"satellite":"GOES-19" if source=="goes-19-hp" else "GOES-18","instrument":"GOES magnetometer","provider":"NOAA SWPC"}}
-  key=(sample["source"],sample["time_utc"],sample["values"])
-  if not any((r.get("source"),r.get("time_utc"),r.get("values"))==key for r in records):
-   records.append(sample);records.sort(key=lambda r:(r.get("time_utc",""),r.get("source","")))
-   write_json(path,records);additions+=1
+  grouped.setdefault(day,[]).append(sample)
+ additions=0
+ ARCHIVE.mkdir(parents=True,exist_ok=True)
+ for day,samples in grouped.items():
+  path=ARCHIVE/f"{day}.json"
+  records=json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+  existing={(r.get("source"),r.get("time_utc"),r.get("values",{}).get("Hp")) for r in records}
+  for sample in samples:
+   key=(sample["source"],sample["time_utc"],sample["values"]["Hp"])
+   if key not in existing:
+    records.append(sample);existing.add(key);additions+=1
+  records.sort(key=lambda r:(r.get("time_utc",""),r.get("source","")))
+  write_json(path,records)
  return additions
 
 def rebuild_index():
