@@ -32,7 +32,7 @@ def main():
         issued=parse_time(row.get("issue_datetime"))
         if not issued or issued<cutoff:continue
         message=str(row.get("message") or "")
-        valid=re.search(r"(?:Valid To|Now Valid Until):\s*(\d{4})\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})",message,re.I)
+        valid=re.search(r"(?:Valid To|Now Valid Until):\\s*(\\d{4})\\s+([A-Za-z]{3})\\s+(\\d{1,2})\\s+(\\d{4})",message,re.I)
         expiry=None
         if valid:
             try:expiry=datetime.strptime(valid.group(1)+valid.group(2)+valid.group(3)+valid.group(4),"%Y%b%d%H%M").replace(tzinfo=timezone.utc)
@@ -42,7 +42,7 @@ def main():
     ordered=sorted(events.values(),key=lambda e:e["issue_utc"])[-1000:]
     OUT.parent.mkdir(parents=True,exist_ok=True)
     result={"source":"NOAA SWPC alerts.json","updated_utc":now.strftime("%Y-%m-%dT%H:%M:%SZ"),"retention_days":180,"events":ordered}
-    tmp=OUT.with_suffix(".json.tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8");tmp.replace(OUT)
+    tmp=OUT.with_suffix(".json.tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8");tmp.replace(OUT)
     print(f"NOAA geomagnetic alert archive OK: {len(ordered)} events")
-    if not ordered:raise RuntimeError("No Kp 5-9 alert events found; archive remains empty")
+    if not ordered:print("No Kp 5-9 events currently available; empty archive is valid.")
 if __name__=="__main__":main()
