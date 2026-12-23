@@ -97,6 +97,7 @@ function updateKpGScale(kp,stale){
 }
 function renderKp(data,alerts){const rows=records(data).map(r=>({...r,kp:num(r.Kp??r.kp??r.Kp_index??r.kp_index)})).filter(r=>r.kp!==null&&sampleTime(r)!==null).sort((a,b)=>sampleTime(a)-sampleTime(b));const latestKp=rows.length?rows[rows.length-1]:null;const value=$('kpValue'),status=$('kpStatus'),warning=$('kpWarning'),time=$('kpTime'),fresh=$('kpFreshness'),card=$('geomagCard');card.classList.remove('stale-kp');if(!latestKp){updateKpGScale(null,true);value.textContent='Kp —';status.textContent='Planetární Kp není dostupný.';fresh.textContent='Stáří posledního Kp: nelze určit.';card.classList.add('stale-kp');time.textContent='Zdroj: NOAA SWPC · poslední platný záznam chybí';}else{const k=latestKp.kp,t=sampleTime(latestKp),age=(Date.now()-t)/60000,validTime=age>=-5,stale=!validTime||age>240;value.textContent='Kp '+fmt(k,1);updateKpGScale(k,stale);let state=k>=9?'G5 · extrémní bouře':k>=8?'G4 · silná bouře':k>=7?'G3 · silná bouře':k>=6?'G2 · střední bouře':k>=5?'G1 · slabá bouře':k>=4?'Zvýšená geomagnetická aktivita':'Klidná až mírná geomagnetická aktivita';status.textContent=(stale?'⚠ NEJDE O AKTUÁLNÍ STAV – POSLEDNÍ DOSTUPNÉ MĚŘENÍ JE ZASTARALÉ. ':'NAMĚŘENÝ STAV: ')+state+'. Kp ≥ 5 odpovídá stupni geomagnetické bouře G1 nebo vyššímu.';fresh.textContent='Stáří posledního Kp: '+(!validTime?'čas v budoucnosti':Math.max(0,Math.round(age))+' min')+'. Interní hranice X-5 pro označení zastaralého Kp je 240 min; nejde o limit NOAA.';if(stale&&validTime){warning.className='forecast-note expected';warning.textContent='ČEKÁ SE NA NOVÝ ÚDAJ Kp NOAA. Planetární Kp se vyhodnocuje v tříhodinových intervalech; poslední dostupný záznam zatím nebyl nahrazen novějším. Stránka se pokusí načíst data znovu při další automatické aktualizaci. Do té doby berte Kp jako zastaralý údaj, nikoli jako aktuální stav.';}if(stale)card.classList.add('stale-kp');time.textContent='Čas posledního planetárního Kp: '+(latestKp.time_tag||latestKp.time)+' UTC.';}const active=activeGeomagneticWarning(alerts);if(active){const msg=String(active.row.message||''),line=(msg.match(/(?:WARNING|WATCH|ALERT):[^\n]+/i)||[])[0]||'Upozornění NOAA';const expected=/K-index of \d+ expected|expected.{0,30}K-index|K-index.{0,30}expected/i.test(msg);warning.className='forecast-note'+(expected?' expected':'');const confirmed=/^K\d{2}A$/.test(String(active.row.product_id||''));warning.textContent=(expected?'PŘEDPOVĚDNÍ UPOZORNĚNÍ NOAA – očekávaný K-index: ':confirmed?'POTVRZENÉ UPOZORNĚNÍ NOAA – dosažený K-index: ':'AKTIVNÍ SLEDOVÁNÍ NOAA – očekávaný K-index: ')+line+'. Platnost do '+new Date(active.expiry).toISOString().slice(0,16).replace('T',' ')+' UTC. '+(expected?'Jde o očekávanou hodnotu, nikoli o právě naměřený planetární Kp.':confirmed?'Jde o potvrzené upozornění NOAA; naměřený planetární Kp je zobrazen samostatně.':'Toto upozornění je oddělené od naměřeného Kp.');}else{warning.className='forecast-note none';warning.textContent='V načteném seznamu není nalezeno právě platné geomagnetické upozornění NOAA.';}if(latestKp){const t=sampleTime(latestKp),age=(Date.now()-t)/60000;if(age>240){warning.textContent+=' ČEKÁ SE NA NOVÝ ÚDAJ Kp NOAA: planetární Kp se vyhodnocuje v tříhodinových intervalech. Poslední dostupné měření je starší než interní hranice X-5 (240 min), proto jej nepovažujte za aktuální stav. Stránka se pokusí načíst nový údaj při další automatické aktualizaci.';warning.className='forecast-note expected';}}}
 let x5DstRows=[];
+let x5Goes18Rows=[],x5Goes19Rows=[];
 function drawX5History(kpData,magRows){
  const canvas=$('x5HistoryChart'),status=$('x5HistoryStatus');if(!canvas||!status)return;
  const now=Date.now(),start=now-48*3600000;
@@ -122,6 +123,18 @@ function drawX5History(kpData,magRows){
   if(b.data.length){ctx.beginPath();b.data.forEach((p,i)=>{const x=L+(p.t-start)/(48*3600000)*plotW,y=yval(Math.max(b.min,Math.min(b.max,p.v)));if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=b.color;ctx.lineWidth=2.4;ctx.stroke();}
   else{ctx.fillStyle='#8a5360';ctx.fillText('Data nejsou dostupná',L+150,(b.top+b.bottom)/2);}
  });
+ // Zobraz výrazné změny Hp z obou družic na stejné časové ose.
+ const hpEvents=rows=>{
+  const a=rows.map(r=>({t:sampleTime(r),v:num(r.Hp)})).filter(p=>p.t!==null&&p.t>=start&&p.t<=now+300000&&p.v!==null).sort((x,y)=>x.t-y.t);
+  return a.map((p,i)=>{const prev=a.slice(0,i).filter(q=>q.t<=p.t-12*60000).slice(-1)[0];return prev&&p.t-prev.t<=25*60000&&Math.abs(p.v-prev.v)>=5?{t:p.t,delta:p.v-prev.v}:null;}).filter(Boolean);
+ };
+ const ev18=hpEvents(x5Goes18Rows),ev19=hpEvents(x5Goes19Rows),pairedHp=[];
+ ev18.forEach(a=>{const b=ev19.reduce((best,p)=>!best||Math.abs(p.t-a.t)<Math.abs(best.t-a.t)?p:best,null);if(b&&Math.abs(b.t-a.t)<=5*60000)pairedHp.push({t:Math.max(a.t,b.t),a,b});});
+ // Barevné značky v horním okraji grafu: modrá GOES-18, žlutá GOES-19, fialová souběh do 5 min.
+ const used18=new Set(pairedHp.map(p=>p.a)),used19=new Set(pairedHp.map(p=>p.b));
+ ev18.filter(p=>!used18.has(p)).forEach(p=>{const x=bx(p.t);ctx.strokeStyle='#168bd2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+10);ctx.stroke();});
+ ev19.filter(p=>!used19.has(p)).forEach(p=>{const x=bx(p.t);ctx.strokeStyle='#e2ad24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,T+12);ctx.lineTo(x,T+22);ctx.stroke();});
+ pairedHp.forEach(p=>{const x=bx(p.t);ctx.strokeStyle='#8b4bb5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+25);ctx.stroke();});
  // Zvýrazni časové úseky se současně zvýšeným Kp a záporným Dst.
  // Kp >= 5 a Dst <= -30 nT; párování dovoluje rozdíl časových značek do 3 hodin.
  const paired=[];
@@ -131,7 +144,8 @@ function drawX5History(kpData,magRows){
  ctx.fillStyle='#087eaf';ctx.fillRect(L,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Kp',L+17,T-16);ctx.fillStyle='#c17a12';ctx.fillRect(L+65,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Bz',L+82,T-16);ctx.fillStyle='#25865a';ctx.fillRect(L+130,T-24,12,8);ctx.fillStyle='#29445c';ctx.fillText('Dst',L+147,T-16);
  ctx.fillStyle='rgba(193,122,18,.18)';ctx.fillRect(L,h-9,12,6);ctx.fillStyle='#526b82';ctx.font='11px Arial';ctx.fillText('Jižní Bz < 0',L+17,h-3);
  ctx.strokeStyle='#c0392b';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(L+118,h-6);ctx.lineTo(L+140,h-6);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#526b82';ctx.fillText('Kp ≥ 5 + Dst ≤ −30 nT (časový rozdíl ≤ 3 h)',L+146,h-3);
- status.textContent='Platné body za 48 h: Kp '+kp.length+' · IMF Bz '+bz.length+' · Dst '+dst.length+'. Jižní Bz < 0 je stínováno; červené značky označují Kp ≥ 5 a Dst ≤ −30 nT v rozmezí do 3 h. Čas UTC; zdroje mají rozdílnou kadenci.';
+ ctx.fillStyle='#168bd2';ctx.fillRect(L+470,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('GOES-18 ΔHp',L+484,h-3);ctx.fillStyle='#e2ad24';ctx.fillRect(L+570,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('GOES-19 ΔHp',L+584,h-3);ctx.fillStyle='#8b4bb5';ctx.fillRect(L+680,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('souběh ≤ 5 min',L+694,h-3);
+ status.textContent='Platné body za 48 h: Kp '+kp.length+' · IMF Bz '+bz.length+' · Dst '+dst.length+' · změny Hp: GOES-18 '+ev18.length+', GOES-19 '+ev19.length+', souběžné '+pairedHp.length+'. Značky Hp: modrá GOES-18, žlutá GOES-19, fialová souběh do 5 min. Jižní Bz < 0 je stínováno; červené značky označují Kp ≥ 5 a Dst ≤ −30 nT do 3 h. Čas UTC.';
 }
 function updateX5Candidate(magRows,plRows,goesRows,goFresh){
  const el=$('x5CandidateStatus');if(!el)return;
@@ -272,6 +286,7 @@ $('updated').textContent='GOES-19: '+(time||'čas neuveden')+' · GOES-18: '+(t1
 const ageText=(name,row,f,limit)=>{const age=f.age===null?'věk neznámý':fmt(f.age,1)+' min';const stamp=sampleTime(row);const utc=stamp===null?'čas UTC neuveden':new Date(stamp).toISOString().replace('T',' ').replace('.000Z',' UTC');return name+': '+f.label+' ('+age+'; limit '+limit+' min; '+utc+')';};
 $('freshness').textContent='Kontrola aktuálnosti zdrojových měření — '+[ageText('GOES-19',gr,goFresh,30),ageText('GOES-18',gr18,go18Fresh,30),ageText('IMF',mr,magFresh,15),ageText('sluneční vítr',pr,windFresh,15)].join(' · ')+'.';
 const rows=gh.map(x=>({time:x.time_tag||'',hp:num(x.Hp)}));draw(rows);
+x5Goes18Rows=gh18;x5Goes19Rows=gh;
 const screeningReady=goFresh.ok&&magFresh.ok&&windFresh.ok;
 const south=magFresh.ok&&bz!==null&&bz<=-5,fast=windFresh.ok&&speed!==null&&speed>=500,goes=goFresh.ok?rows.filter(x=>x.hp!==null).slice(-30):[];
 
