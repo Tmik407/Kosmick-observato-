@@ -207,6 +207,7 @@ const south=magFresh.ok&&bz!==null&&bz<=-5,fast=windFresh.ok&&speed!==null&&spee
 
 let variation=false;if(goes.length>=10){const v=goes.map(x=>x.hp),mean=v.reduce((s,x)=>s+x,0)/v.length,sd=Math.sqrt(v.reduce((s,x)=>s+(x-mean)**2,0)/v.length);variation=sd>=5;}
 renderSubstorm(screeningReady,south,fast,variation,d18,d19,goFresh,go18Fresh);
+updateX5CrossCheck();
 if(!screeningReady){a.className='status stale';const stale=[];if(!goFresh.ok)stale.push('GOES-19');if(!magFresh.ok)stale.push('IMF');if(!windFresh.ok)stale.push('sluneční vítr');a.textContent='Některá vstupní data jsou zastaralá nebo nemají platný čas ('+stale.join(', ')+'). Jejich hodnoty zůstávají zobrazené pouze informativně a jsou vyřazeny ze screeningu substormu. Vyčkejte na nové měření; aktuální stav nelze z těchto dat spolehlivě vyhodnotit.';}
 else if(south&&fast&&variation){a.className='status warn';a.textContent='Zvýšená pozornost: současně je zaznamenáno jižní IMF Bz, rychlejší sluneční vítr a zvýšená variabilita Hp. Jde o kombinaci podmínek příznivých pro geomagnetickou aktivitu, nikoli o potvrzení substormu.';}
 else if(south&&(fast||variation)){a.className='status warn';a.textContent='Podmínky ke sledování: jižní IMF Bz je doprovázeno jedním dalším indikátorem. Sledujte další vývoj; substorm není potvrzen.';}
