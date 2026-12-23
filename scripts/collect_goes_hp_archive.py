@@ -2,6 +2,7 @@
 """Archive GOES-18/19 Hp magnetometer samples and conservative paired-change candidates."""
 from __future__ import annotations
 import datetime as dt
+import bisect
 import json
 import urllib.request
 from pathlib import Path
@@ -114,6 +115,74 @@ def rebuild_index():
  write_json(ARCHIVE/"index.json",index)
  return index
 
+def load_context_series(index, days=8):
+ series={"noaa-mag":[],"noaa-kp":[],"gfz-kp":[],"kyoto-dst":[]}
+ for day in index.get("days",[])[-days:]:
+  names=day.get("files") or ([day["file"]] if day.get("file") else [])
+  for name in names:
+   path=ARCHIVE/name
+   if not path.exists():continue
+   try:records=json.loads(path.read_text(encoding="utf-8"))
+   except (OSError,ValueError):continue
+   for row in records:
+    source=row.get("source")
+    if source not in series:continue
+    stamp=parse_time({"time_tag":row.get("time_utc")})
+    values=row.get("values") or {}
+    if stamp and isinstance(values,dict):series[source].append((stamp,values))
+ for source in series:
+  series[source].sort(key=lambda item:item[0])
+ return series
+
+def nearest_context(rows, target, tolerance_minutes):
+ if not rows:return None
+ times=[item[0] for item in rows]
+ pos=bisect.bisect_left(times,target)
+ choices=rows[max(0,pos-1):min(len(rows),pos+1)]
+ if not choices:return None
+ stamp,values=min(choices,key=lambda item:abs((item[0]-target).total_seconds()))
+ seconds=abs((stamp-target).total_seconds())
+ if seconds>tolerance_minutes*60:return None
+ return {"time_utc":stamp.isoformat().replace("+00:00","Z"),
+  "offset_minutes":round((stamp-target).total_seconds()/60,1),"values":values}
+
+def add_geomagnetic_context(candidates,index):
+ series=load_context_series(index)
+ counts={"with_imf":0,"with_kp":0,"with_dst":0,"all_three":0}
+ for event in candidates:
+  target=parse_time({"time_tag":event["event_time_utc"]})
+  mag_rows=[item for item in series["noaa-mag"] if item[1].get("active") is True]
+  mag=nearest_context(mag_rows,target,30)
+  kp=nearest_context(series["noaa-kp"],target,180) or nearest_context(series["gfz-kp"],target,180)
+  dst=nearest_context(series["kyoto-dst"],target,90)
+  values=(mag or {}).get("values",{})
+  bz=number(values.get("bz_gsm"))
+  kp_value=number((kp or {}).get("values",{}).get("Kp"))
+  dst_value=number((dst or {}).get("values",{}).get("dst_nt"))
+  if mag:counts["with_imf"]+=1
+  if kp:counts["with_kp"]+=1
+  if dst:counts["with_dst"]+=1
+  if mag and kp and dst:counts["all_three"]+=1
+  checks=[]
+  if bz is not None:checks.append(bz<=-5)
+  if kp_value is not None:checks.append(kp_value>=4)
+  if dst_value is not None:checks.append(dst_value<=-30)
+  if len(checks)<2:
+   state="insufficient_context"
+   label="nedostatek kontextových dat"
+  elif sum(checks)>=2:
+   state="context_supports_activity"
+   label="kontext podporuje geomagnetickou aktivitu"
+  else:
+   state="context_not_supportive"
+   label="kontext aktivitu výrazně nepodporuje"
+  event["geomagnetic_context"]={"state":state,"label_cs":label,
+   "imf":mag,"kp":kp,"dst":dst,
+   "indicators":{"bz_gsm_nt":bz,"kp":kp_value,"dst_nt":dst_value},
+   "thresholds":{"southward_bz_gsm_nt_lte":-5,"kp_gte":4,"dst_nt_lte":-30},
+   "note":"Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."}
+ return counts
+
 def main():
  now=dt.datetime.now(dt.timezone.utc)
  normalized={source:normalize(fetch(url),source) for source,url in ENDPOINTS.items()}
@@ -132,6 +201,7 @@ def main():
     "screening":{"threshold_abs_delta_hp_nt":5,"interval_minutes_min":12,"interval_minutes_max":25,"pair_window_seconds":300}})
  candidates.sort(key=lambda e:e["event_time_utc"])
  index=rebuild_index()
+ context_counts=add_geomagnetic_context(candidates,index)
  status_path=ROOT/"latest-status.json"
  if status_path.exists():
   status=json.loads(status_path.read_text(encoding="utf-8"))
@@ -149,8 +219,10 @@ def main():
   "summary":{"goes_18_samples":len(normalized["goes-18"]),"goes_19_samples":len(normalized["goes-19"]),
    "goes_18_change_events":len(events["goes-18"]),"goes_19_change_events":len(events["goes-19"]),
    "paired_candidates":len(candidates),"new_timeseries_samples_archived":added,
-   "timeseries_total_samples":index["total_samples"],"timeseries_total_days":index["total_days"]},
-  "events":candidates}
+   "timeseries_total_samples":index["total_samples"],"timeseries_total_days":index["total_days"],
+   "context_with_imf":context_counts["with_imf"],"context_with_kp":context_counts["with_kp"],
+   "context_with_dst":context_counts["with_dst"],"context_all_three":context_counts["all_three"]},
+  "geomagnetic_context_method":{"sources":["NOAA SWPC IMF GSM","NOAA Kp (GFZ fallback)","WDC Kyoto Dst"],"tolerances_minutes":{"imf":30,"kp":180,"dst":90},"classification":"Context only; no event is confirmed as a substorm."},"events":candidates}
  write_json(OUT,result)
  print("GOES Hp archive OK:",result["summary"])
 
