@@ -1,0 +1,50 @@
+name: Archiv geomagnetických výstrah NOAA X-5
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/update_geomagnetic_alert_history.py"
+      - ".github/workflows/geomagnetic-alert-history.yml"
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: x5-geomagnetic-alert-history
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sběr výstrah NOAA G1–G5
+        run: python scripts/update_geomagnetic_alert_history.py
+      - name: Ověřit archiv
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("data/space-weather/geomagnetic-alert-history.json").read_text(encoding="utf-8"))
+          events=d.get("events")
+          assert isinstance(events,list) and events, "No archived geomagnetic alerts"
+          assert all(e.get("product_id","").startswith("K0") and e.get("kind") in ("confirmed","watch") for e in events)
+          assert any(e.get("kind")=="confirmed" for e in events), "No confirmed alert in archive"
+          print(f"Geomagnetic alert archive OK: {len(events)} events")
+          PY
+      - name: Publikovat archiv
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/space-weather/geomagnetic-alert-history.json
+          if git diff --cached --quiet; then echo "Archiv beze změny"; exit 0; fi
+          git commit -m "Aktualizace archivu geomagnetických výstrah NOAA"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin main; then exit 0; fi
+            echo "Konflikt při publikaci, opakuji pokus $attempt"
+          done
+          exit 1
