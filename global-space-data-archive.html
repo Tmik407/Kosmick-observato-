@@ -206,7 +206,8 @@ loadQualityPanel();
   $('goes19Count').firstChild.textContent=summary.goes_19_samples??'—';
   $('goesPairCount').firstChild.textContent=summary.paired_candidates??'—';
   $('goesArchiveUpdated').textContent='Aktualizováno UTC: '+(data.updated_at_utc||'—')+' · Archivované nové vzorky při posledním běhu: '+(summary.new_timeseries_samples_archived??'—')+'.';
-  renderGoesTimeline(events);\n  const recent=events.slice(-12).reverse();
+  renderGoesTimeline(events);
+  const recent=events.slice(-12).reverse();
   function renderGoesTimeline(events){
  const target=$('goesTimelineChart'),rows=(events||[]).slice(-24);
  if(!target)return;
