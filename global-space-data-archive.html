@@ -50,7 +50,7 @@ footer{color:#71849a;padding:28px 10px}
 </head>
 <body><main class="wrap">
 <header>\n<p style="text-align:center;margin:12px"><a href="global-space-data-browser.html" style="color:#75d9ff">Otevřít prohlížeč časových řad →</a> · <a href="global-space-data-analytics.html" style="color:#75d9ff">Analytické centrum →</a></p><div class="tag">SAMOSTATNÝ PROJEKT · X-5 / GLOBAL MONITORING</div><h1>🌐 X-5 GLOBAL SPACE DATA ARCHIVE</h1><div class="sub">Globální přehled kosmických a geofyzikálních dat.<br>Nezávislý katalog zdrojů · automatický sběr · analytika kvality a čerstvosti měření</div></header>
-<nav class="topnav" aria-label="Navigace archivu"><a href="#monitor">Přehled</a><a href="#analytics">Analytika</a><a href="#map">Globální mapa</a><a href="#quality">Kvalita dat</a><a href="#catalog">Datové zdroje</a><a href="#method">Metodika</a></nav>
+<nav class="topnav" aria-label="Navigace archivu"><a href="#monitor">Přehled</a><a href="#analytics">Analytika</a><a href="#goesSubstorm">GOES Hp · kandidáti</a><a href="#map">Globální mapa</a><a href="#quality">Kvalita dat</a><a href="#catalog">Datové zdroje</a><a href="#method">Metodika</a></nav>
 <section class="panel" id="monitor"><div class="row"><h2>Monitor archivu</h2><button id="refresh">↻ Zkontrolovat zdroje</button></div><div id="overall" class="status">Připraveno ke kontrole. Výsledek závisí na dostupnosti zdrojů a podpoře přístupu z prohlížeče.</div>
 <div class="grid">
 <div><div class="small">Prověřené zdroje</div><div class="metric" id="total">—</div></div>
@@ -58,6 +58,7 @@ footer{color:#71849a;padding:28px 10px}
 <div><div class="small">Nedostupné / blokované</div><div class="metric" id="unavailable">—</div></div>
 <div><div class="small">Průměrná doba odpovědi</div><div class="metric" id="latency">—</div></div>
 </div><div class="small" id="checked">Kontrola ještě neproběhla. Časové údaje se zobrazují v UTC.</div></section>
+<section class="panel" id="goesSubstorm"><h2>🛰️ GOES-18 × GOES-19 · archiv změn Hp X-5</h2><p class="small">Archivní screening výrazných změn Hp na obou družicích NOAA GOES. Párování používá časovou toleranci 5 minut a změnu alespoň 5 nT za přibližně 12–25 minut. Kandidát není potvrzená subbouře.</p><div class="grid"><div class="metric" id="goes18Count">—<div class="small">GOES-18 měření · 7 dní</div></div><div class="metric" id="goes19Count">—<div class="small">GOES-19 měření · 7 dní</div></div><div class="metric" id="goesPairCount">—<div class="small">Souběžní kandidáti</div></div></div><p id="goesArchiveUpdated" class="status">Načítám archiv GOES Hp…</p><div id="goesCandidateList" class="small">Čeká se na archivní záznamy.</div><p class="small">Zdroj: NOAA SWPC GOES magnetometry, 7denní endpointy. Záznamy surových měření jsou současně uloženy v denních časových řadách GLOBAL SPACE DATA ARCHIVE.</p></section>
 <section class="panel" id="analytics"><h2>Analytické centrum</h2>
 <p class="small">Grafy popisují výsledek kontrol provedených tímto archivem, nikoli intenzitu sluneční aktivity. „Nedostupné“ může znamenat výpadek serveru, síťovou chybu nebo zákaz požadavku z jiné domény (CORS); samo o sobě to nedokazuje poruchu původního datového zdroje.</p>
 <h3>1. Dostupnost zdrojů</h3><canvas id="availabilityChart" width="1000" height="240"></canvas>
@@ -188,4 +189,20 @@ loadQualityPanel();
   Externí data, knihovny a materiály třetích stran podléhají vlastním licenčním podmínkám.
   <a href="./COPYRIGHT.md" style="color:#176b91">Autorská práva a pravidla používání</a>.
 </footer>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ try{
+  const response=await fetch('./data/global-archive/goes-substorm-events.json?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json(),summary=data.summary||{},events=data.events||[];
+  $('goes18Count').firstChild.textContent=summary.goes_18_samples??'—';
+  $('goes19Count').firstChild.textContent=summary.goes_19_samples??'—';
+  $('goesPairCount').firstChild.textContent=summary.paired_candidates??'—';
+  $('goesArchiveUpdated').textContent='Aktualizováno UTC: '+(data.updated_at_utc||'—')+' · Archivované nové vzorky při posledním běhu: '+(summary.new_timeseries_samples_archived??'—')+'.';
+  const recent=events.slice(-12).reverse();
+  $('goesCandidateList').innerHTML=recent.length?'<strong>Posledních '+recent.length+' souběžných kandidátů:</strong><ol>'+recent.map(e=>'<li>'+String(e.event_time_utc||'').replace('T',' ').replace('Z',' UTC')+' · GOES-18 '+Number(e.goes_18?.delta_hp_nt||0).toFixed(2)+' nT · GOES-19 '+Number(e.goes_19?.delta_hp_nt||0).toFixed(2)+' nT · rozdíl '+(e.time_difference_seconds??'—')+' s · <b>nepotvrzený kandidát</b></li>').join('')+'</ol>':'V posledním sedmidenním okně nebyl nalezen žádný souběžný kandidát podle nastavených prahů.';
+ }catch(error){$('goesArchiveUpdated').textContent='Archiv GOES Hp není nyní dostupný: '+error.message;$('goesCandidateList').textContent='Při nedostupnosti zdroje se nevytváří náhradní ani domyšlené záznamy.';}
+})();
+</script>
 </body></html>
