@@ -117,6 +117,13 @@ def main():
     "screening":{"threshold_abs_delta_hp_nt":5,"interval_minutes_min":12,"interval_minutes_max":25,"pair_window_seconds":300}})
  candidates.sort(key=lambda e:e["event_time_utc"])
  index=rebuild_index()
+ status_path=ROOT/"latest-status.json"
+ if status_path.exists():
+  status=json.loads(status_path.read_text(encoding="utf-8"))
+  archive_status=status.setdefault("timeseries_archive",{})
+  archive_status.update({"total_days":index["total_days"],"total_samples":index["total_samples"],
+   "index_updated_at_utc":index["updated_at_utc"]})
+  write_json(status_path,status)
  result={"schema_version":"1.0","project":"X-5 GLOBAL SPACE DATA ARCHIVE",
   "category":"GOES SUBSTORM EVENTS X-5","updated_at_utc":now.isoformat(),
   "sources":[{"id":"goes-18-hp","provider":"NOAA SWPC","endpoint":ENDPOINTS["goes-18"],"nominal_resolution":"1 minute"},
