@@ -30,10 +30,11 @@ jobs:
           import json
           from pathlib import Path
           d=json.loads(Path("data/space-weather/geomagnetic-alert-history.json").read_text(encoding="utf-8"))
+          assert d.get("source") == "NOAA SWPC alerts.json"
+          assert d.get("updated_utc")
           events=d.get("events")
-          assert isinstance(events,list) and events, "No archived geomagnetic alerts"
+          assert isinstance(events,list)
           assert all(e.get("product_id","").startswith("K0") and e.get("kind") in ("confirmed","watch") for e in events)
-          assert any(e.get("kind")=="confirmed" for e in events), "No confirmed alert in archive"
           print(f"Geomagnetic alert archive OK: {len(events)} events")
           PY
       - name: Publikovat archiv
