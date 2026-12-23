@@ -21,6 +21,7 @@ on:
       - "scripts/backfill_global_space_archive.py"
       - "tests/test_archive_backfill.py"
       - "scripts/build_dst_storm_reconstruction.py"
+      - "scripts/collect_goes_hp_archive.py"
       - "global-space-data-flares.html"
       - "global-space-data-correlation.html"
       - "global-space-data-dst.html"
@@ -48,6 +49,9 @@ jobs:
 
       - name: Stáhnout hodinový index Dst z WDC Kyoto HAPI
         run: python scripts/collect_kyoto_dst.py
+
+      - name: Archivovat GOES-18/19 Hp a vyhodnotit párové kandidáty X-5
+        run: python scripts/collect_goes_hp_archive.py
 
       - name: Audit kvality historického archivu
         run: python scripts/archive_quality_audit.py
@@ -135,7 +139,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/ data/global-archive/correlations/ data/global-archive/geomagnetic/ data/global-archive/quality/
+          git add data/global-archive/latest-status.json data/global-archive/history.json data/global-archive/timeseries/ data/global-archive/flares/ data/global-archive/correlations/ data/global-archive/geomagnetic/ data/global-archive/quality/ data/global-archive/goes-substorm-events.json
           if git diff --cached --quiet; then
             echo "Historie beze změny"
             exit 0
