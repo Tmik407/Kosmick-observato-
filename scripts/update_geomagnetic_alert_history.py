@@ -42,7 +42,7 @@ def main():
     ordered=sorted(events.values(),key=lambda e:e["issue_utc"])[-1000:]
     OUT.parent.mkdir(parents=True,exist_ok=True)
     result={"source":"NOAA SWPC alerts.json","updated_utc":now.strftime("%Y-%m-%dT%H:%M:%SZ"),"retention_days":180,"events":ordered}
-    tmp=OUT.with_suffix(".json.tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8");tmp.replace(OUT)
+    tmp=OUT.with_suffix(".json.tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8");tmp.replace(OUT)
     print(f"NOAA geomagnetic alert archive OK: {len(ordered)} events")
     if not ordered:print("No Kp 5-9 events currently available; empty archive is valid.")
 if __name__=="__main__":main()
