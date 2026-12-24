@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "category": "GOES SUBSTORM EVENTS X-5",
-  "updated_at_utc": "2026-12-23T22:51:06.964474+00:00",
+  "updated_at_utc": "2026-12-24T03:12:17.746094+00:00",
   "sources": [
     {
       "id": "goes-18-hp",
@@ -29,17 +29,17 @@
     "confirmation": "No candidate is labelled a confirmed substorm. Independent ground magnetometers and geomagnetic context are required."
   },
   "summary": {
-    "goes_18_samples": 10073,
+    "goes_18_samples": 10072,
     "goes_19_samples": 10074,
-    "goes_18_change_events": 599,
-    "goes_19_change_events": 435,
-    "paired_candidates": 156,
-    "new_timeseries_samples_archived": 279,
-    "timeseries_total_samples": 296250,
-    "timeseries_total_days": 66,
-    "context_with_imf": 156,
+    "goes_18_change_events": 685,
+    "goes_19_change_events": 499,
+    "paired_candidates": 228,
+    "new_timeseries_samples_archived": 521,
+    "timeseries_total_samples": 298628,
+    "timeseries_total_days": 67,
+    "context_with_imf": 228,
     "context_with_kp": 156,
-    "context_with_dst": 156,
+    "context_with_dst": 228,
     "context_all_three": 156
   },
   "geomagnetic_context_method": {
@@ -13291,6 +13291,5550 @@
           "bz_gsm_nt": 5.06,
           "kp": 1.667,
           "dst_nt": 15.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:33:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -5.132,
+        "hp_before_nt": 112.597,
+        "hp_after_nt": 107.465,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -25.287,
+        "hp_before_nt": 68.615,
+        "hp_after_nt": 43.328,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:33:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.12,
+            "bx_gse": -11.31,
+            "by_gse": 5.24,
+            "bz_gse": -4.08,
+            "theta_gse": -18.11,
+            "phi_gse": 155.14,
+            "bx_gsm": -11.31,
+            "by_gsm": 5.88,
+            "bz_gsm": -3.09,
+            "theta_gsm": -13.61,
+            "phi_gsm": 152.53,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -3.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.09,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:34:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.515,
+        "hp_before_nt": 112.157,
+        "hp_after_nt": 105.642,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -25.501,
+        "hp_before_nt": 66.812,
+        "hp_after_nt": 41.311,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:34:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.0,
+            "bx_gse": -11.31,
+            "by_gse": 5.21,
+            "bz_gse": -3.76,
+            "theta_gse": -16.81,
+            "phi_gse": 155.32,
+            "bx_gsm": -11.31,
+            "by_gsm": 5.78,
+            "bz_gsm": -2.78,
+            "theta_gsm": -12.36,
+            "phi_gsm": 153.03,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -4.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.78,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:35:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -5.917,
+        "hp_before_nt": 111.634,
+        "hp_after_nt": 105.717,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -26.108,
+        "hp_before_nt": 65.946,
+        "hp_after_nt": 39.837,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:35:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.08,
+            "bx_gse": -11.5,
+            "by_gse": 5.47,
+            "bz_gse": -2.6,
+            "theta_gse": -11.44,
+            "phi_gse": 154.74,
+            "bx_gsm": -11.5,
+            "by_gsm": 5.79,
+            "bz_gsm": -1.58,
+            "theta_gsm": -6.93,
+            "phi_gsm": 153.38,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -5.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -1.58,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:36:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -7.763,
+        "hp_before_nt": 112.784,
+        "hp_after_nt": 105.021,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -25.368,
+        "hp_before_nt": 64.253,
+        "hp_after_nt": 38.885,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:36:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.03,
+            "bx_gse": -11.23,
+            "by_gse": 5.27,
+            "bz_gse": -4.04,
+            "theta_gse": -18.1,
+            "phi_gse": 154.65,
+            "bx_gsm": -11.23,
+            "by_gsm": 5.91,
+            "bz_gsm": -3.06,
+            "theta_gsm": -13.59,
+            "phi_gsm": 152.15,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -6.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.06,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:37:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.708,
+        "hp_before_nt": 112.083,
+        "hp_after_nt": 105.375,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -23.905,
+        "hp_before_nt": 61.76,
+        "hp_after_nt": 37.855,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:37:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.16,
+            "bx_gse": -10.71,
+            "by_gse": 3.92,
+            "bz_gse": -6.67,
+            "theta_gse": -30.36,
+            "phi_gse": 159.9,
+            "bx_gsm": -10.71,
+            "by_gsm": 5.03,
+            "bz_gsm": -5.87,
+            "theta_gsm": -26.42,
+            "phi_gsm": 154.87,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -7.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.87,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:38:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -7.061,
+        "hp_before_nt": 111.013,
+        "hp_after_nt": 103.952,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -23.962,
+        "hp_before_nt": 61.453,
+        "hp_after_nt": 37.491,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:38:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.63,
+            "bx_gse": -10.63,
+            "by_gse": 3.31,
+            "bz_gse": -7.89,
+            "theta_gse": -35.36,
+            "phi_gse": 162.67,
+            "bx_gsm": -10.63,
+            "by_gsm": 4.64,
+            "bz_gsm": -7.19,
+            "theta_gsm": -31.83,
+            "phi_gsm": 156.38,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -8.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -7.19,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:39:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.051,
+        "hp_before_nt": 110.963,
+        "hp_after_nt": 102.912,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -22.675,
+        "hp_before_nt": 59.736,
+        "hp_after_nt": 37.061,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:39:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.94,
+            "bx_gse": -10.5,
+            "by_gse": 3.18,
+            "bz_gse": -8.6,
+            "theta_gse": -38.1,
+            "phi_gse": 163.09,
+            "bx_gsm": -10.5,
+            "by_gsm": 4.64,
+            "bz_gsm": -7.91,
+            "theta_gsm": -34.56,
+            "phi_gsm": 156.12,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -9.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -7.91,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:40:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -7.612,
+        "hp_before_nt": 110.693,
+        "hp_after_nt": 103.08,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -21.13,
+        "hp_before_nt": 57.406,
+        "hp_after_nt": 36.276,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:40:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.04,
+            "bx_gse": -10.4,
+            "by_gse": 3.26,
+            "bz_gse": -8.83,
+            "theta_gse": -39.02,
+            "phi_gse": 162.6,
+            "bx_gsm": -10.4,
+            "by_gsm": 4.76,
+            "bz_gsm": -8.12,
+            "theta_gsm": -35.39,
+            "phi_gsm": 155.43,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -10.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.12,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:41:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.613,
+        "hp_before_nt": 110.255,
+        "hp_after_nt": 101.642,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -19.975,
+        "hp_before_nt": 55.253,
+        "hp_after_nt": 35.278,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:41:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.05,
+            "bx_gse": -10.22,
+            "by_gse": 2.92,
+            "bz_gse": -9.2,
+            "theta_gse": -40.91,
+            "phi_gse": 164.11,
+            "bx_gsm": -10.22,
+            "by_gsm": 4.47,
+            "bz_gsm": -8.55,
+            "theta_gsm": -37.51,
+            "phi_gsm": 156.51,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -11.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.55,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:42:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.701,
+        "hp_before_nt": 109.666,
+        "hp_after_nt": 100.966,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -19.8,
+        "hp_before_nt": 53.813,
+        "hp_after_nt": 34.013,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:42:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.05,
+            "bx_gse": -10.34,
+            "by_gse": 3.22,
+            "bz_gse": -8.98,
+            "theta_gse": -39.63,
+            "phi_gse": 162.71,
+            "bx_gsm": -10.34,
+            "by_gsm": 4.73,
+            "bz_gsm": -8.27,
+            "theta_gsm": -36.02,
+            "phi_gsm": 155.42,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -12.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.27,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:43:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.673,
+        "hp_before_nt": 109.793,
+        "hp_after_nt": 101.12,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -15.314,
+        "hp_before_nt": 49.47,
+        "hp_after_nt": 34.156,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:43:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.07,
+            "bx_gse": -9.89,
+            "by_gse": 3.49,
+            "bz_gse": -9.39,
+            "theta_gse": -41.87,
+            "phi_gse": 160.64,
+            "bx_gsm": -9.89,
+            "by_gsm": 5.06,
+            "bz_gsm": -8.64,
+            "theta_gsm": -37.88,
+            "phi_gsm": 152.94,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -13.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.64,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:44:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -7.467,
+        "hp_before_nt": 108.075,
+        "hp_after_nt": 100.608,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -12.361,
+        "hp_before_nt": 46.413,
+        "hp_after_nt": 34.052,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:44:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.11,
+            "bx_gse": -10.42,
+            "by_gse": 4.75,
+            "bz_gse": -8.07,
+            "theta_gse": -34.99,
+            "phi_gse": 156.09,
+            "bx_gsm": -10.42,
+            "by_gsm": 6.03,
+            "bz_gsm": -7.11,
+            "theta_gsm": -30.37,
+            "phi_gsm": 150.58,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -14.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -7.11,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T00:45:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.943,
+        "hp_before_nt": 107.465,
+        "hp_after_nt": 100.522,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -8.607,
+        "hp_before_nt": 43.328,
+        "hp_after_nt": 34.72,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T00:45:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.19,
+            "bx_gse": -10.35,
+            "by_gse": 4.01,
+            "bz_gse": -8.8,
+            "theta_gse": -38.37,
+            "phi_gse": 158.84,
+            "bx_gsm": -10.35,
+            "by_gsm": 5.48,
+            "bz_gsm": -7.97,
+            "theta_gsm": -34.17,
+            "phi_gsm": 152.11,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T00:29:30Z",
+          "offset_minutes": -15.5,
+          "values": {
+            "dst_nt": 7.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -7.97,
+          "kp": null,
+          "dst_nt": 7.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:06:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 240,
+      "goes_18": {
+        "delta_hp_nt": -5.777,
+        "hp_before_nt": 102.02,
+        "hp_after_nt": 96.243,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.787,
+        "hp_before_nt": 37.378,
+        "hp_after_nt": 43.165,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:06:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.53,
+            "bx_gse": -11.48,
+            "by_gse": 6.95,
+            "bz_gse": -5.66,
+            "theta_gse": -22.92,
+            "phi_gse": 148.67,
+            "bx_gsm": -11.48,
+            "by_gsm": 7.78,
+            "bz_gsm": -4.46,
+            "theta_gsm": -17.87,
+            "phi_gsm": 145.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 23.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.46,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:06:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 120,
+      "goes_18": {
+        "delta_hp_nt": -7.991,
+        "hp_before_nt": 100.699,
+        "hp_after_nt": 92.708,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.787,
+        "hp_before_nt": 37.378,
+        "hp_after_nt": 43.165,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:06:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.53,
+            "bx_gse": -11.48,
+            "by_gse": 6.95,
+            "bz_gse": -5.66,
+            "theta_gse": -22.92,
+            "phi_gse": 148.67,
+            "bx_gsm": -11.48,
+            "by_gsm": 7.78,
+            "bz_gsm": -4.46,
+            "theta_gsm": -17.87,
+            "phi_gsm": 145.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 23.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.46,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:06:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -9.972,
+        "hp_before_nt": 100.533,
+        "hp_after_nt": 90.561,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.787,
+        "hp_before_nt": 37.378,
+        "hp_after_nt": 43.165,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:06:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.53,
+            "bx_gse": -11.48,
+            "by_gse": 6.95,
+            "bz_gse": -5.66,
+            "theta_gse": -22.92,
+            "phi_gse": 148.67,
+            "bx_gsm": -11.48,
+            "by_gsm": 7.78,
+            "bz_gsm": -4.46,
+            "theta_gsm": -17.87,
+            "phi_gsm": 145.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 23.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.46,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:06:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.838,
+        "hp_before_nt": 99.579,
+        "hp_after_nt": 90.741,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.787,
+        "hp_before_nt": 37.378,
+        "hp_after_nt": 43.165,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:06:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.53,
+            "bx_gse": -11.48,
+            "by_gse": 6.95,
+            "bz_gse": -5.66,
+            "theta_gse": -22.92,
+            "phi_gse": 148.67,
+            "bx_gsm": -11.48,
+            "by_gsm": 7.78,
+            "bz_gsm": -4.46,
+            "theta_gsm": -17.87,
+            "phi_gsm": 145.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 23.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.46,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:07:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -11.208,
+        "hp_before_nt": 98.997,
+        "hp_after_nt": 87.789,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.787,
+        "hp_before_nt": 37.378,
+        "hp_after_nt": 43.165,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:07:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.53,
+            "bx_gse": -10.34,
+            "by_gse": 8.56,
+            "bz_gse": -5.35,
+            "theta_gse": -21.63,
+            "phi_gse": 140.41,
+            "bx_gsm": -10.34,
+            "by_gsm": 9.34,
+            "bz_gsm": -3.86,
+            "theta_gsm": -15.45,
+            "phi_gsm": 137.94,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 22.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.86,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:08:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -11.275,
+        "hp_before_nt": 98.61,
+        "hp_after_nt": 87.335,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.073,
+        "hp_before_nt": 38.086,
+        "hp_after_nt": 43.159,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:08:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.5,
+            "bx_gse": -10.89,
+            "by_gse": 7.83,
+            "bz_gse": -5.45,
+            "theta_gse": -22.08,
+            "phi_gse": 144.32,
+            "bx_gsm": -10.89,
+            "by_gsm": 8.62,
+            "bz_gsm": -4.08,
+            "theta_gsm": -16.35,
+            "phi_gsm": 141.66,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 21.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.08,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:09:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -15.657,
+        "hp_before_nt": 98.918,
+        "hp_after_nt": 83.261,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:09:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.52,
+            "bx_gse": -11.3,
+            "by_gse": 7.87,
+            "bz_gse": -4.58,
+            "theta_gse": -18.4,
+            "phi_gse": 145.13,
+            "bx_gsm": -11.3,
+            "by_gsm": 8.52,
+            "bz_gsm": -3.22,
+            "theta_gsm": -12.82,
+            "phi_gsm": 142.98,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 20.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.22,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:10:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -17.041,
+        "hp_before_nt": 98.851,
+        "hp_after_nt": 81.811,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:10:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.58,
+            "bx_gse": -11.41,
+            "by_gse": 8.17,
+            "bz_gse": -3.88,
+            "theta_gse": -15.47,
+            "phi_gse": 144.29,
+            "bx_gsm": -11.41,
+            "by_gsm": 8.69,
+            "bz_gsm": -2.5,
+            "theta_gsm": -9.9,
+            "phi_gsm": 142.66,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 19.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.5,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:11:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 120,
+      "goes_18": {
+        "delta_hp_nt": -15.001,
+        "hp_before_nt": 98.593,
+        "hp_after_nt": 83.592,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:11:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.7,
+            "bx_gse": -11.78,
+            "by_gse": 8.41,
+            "bz_gse": -2.44,
+            "theta_gse": -9.57,
+            "phi_gse": 144.41,
+            "bx_gsm": -11.78,
+            "by_gsm": 8.71,
+            "bz_gsm": -1.03,
+            "theta_gsm": -4.0,
+            "phi_gsm": 143.48,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 18.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -1.03,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:12:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 180,
+      "goes_18": {
+        "delta_hp_nt": -12.735,
+        "hp_before_nt": 97.772,
+        "hp_after_nt": 85.037,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:12:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.78,
+            "bx_gse": -11.65,
+            "by_gse": 8.94,
+            "bz_gse": -1.58,
+            "theta_gse": -6.14,
+            "phi_gse": 142.48,
+            "bx_gsm": -11.65,
+            "by_gsm": 9.08,
+            "bz_gsm": -0.1,
+            "theta_gsm": -0.39,
+            "phi_gsm": 142.05,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 17.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -0.1,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:13:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 240,
+      "goes_18": {
+        "delta_hp_nt": -12.956,
+        "hp_before_nt": 97.064,
+        "hp_after_nt": 84.108,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:13:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.85,
+            "bx_gse": -11.91,
+            "by_gse": 7.96,
+            "bz_gse": -3.79,
+            "theta_gse": -14.79,
+            "phi_gse": 146.23,
+            "bx_gsm": -11.91,
+            "by_gsm": 8.49,
+            "bz_gsm": -2.44,
+            "theta_gsm": -9.47,
+            "phi_gsm": 144.53,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 16.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.44,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:14:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 300,
+      "goes_18": {
+        "delta_hp_nt": -11.248,
+        "hp_before_nt": 96.243,
+        "hp_after_nt": 84.995,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.828,
+        "hp_before_nt": 38.007,
+        "hp_after_nt": 43.835,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:14:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.75,
+            "bx_gse": -11.86,
+            "by_gse": 7.86,
+            "bz_gse": -3.86,
+            "theta_gse": -15.19,
+            "phi_gse": 146.48,
+            "bx_gsm": -11.86,
+            "by_gsm": 8.38,
+            "bz_gsm": -2.53,
+            "theta_gsm": -9.88,
+            "phi_gsm": 144.76,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 15.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.53,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:23:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -8.591,
+        "hp_before_nt": 83.592,
+        "hp_after_nt": 75.001,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 8.368,
+        "hp_before_nt": 42.717,
+        "hp_after_nt": 51.085,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:23:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.71,
+            "bx_gse": -11.72,
+            "by_gse": 7.05,
+            "bz_gse": -5.22,
+            "theta_gse": -20.81,
+            "phi_gse": 149.02,
+            "bx_gsm": -11.72,
+            "by_gsm": 7.81,
+            "bz_gsm": -4.03,
+            "theta_gsm": -15.91,
+            "phi_gsm": 146.34,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 6.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.03,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:24:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -11.027,
+        "hp_before_nt": 85.037,
+        "hp_after_nt": 74.009,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 8.895,
+        "hp_before_nt": 42.961,
+        "hp_after_nt": 51.856,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:24:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.32,
+            "bx_gse": -11.73,
+            "by_gse": 7.08,
+            "bz_gse": -4.18,
+            "theta_gse": -17.01,
+            "phi_gse": 148.85,
+            "bx_gsm": -11.73,
+            "by_gsm": 7.65,
+            "bz_gsm": -3.02,
+            "theta_gsm": -12.19,
+            "phi_gsm": 146.85,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 5.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.02,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:25:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -9.687,
+        "hp_before_nt": 84.108,
+        "hp_after_nt": 74.42,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 10.151,
+        "hp_before_nt": 43.029,
+        "hp_after_nt": 53.18,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:25:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.29,
+            "bx_gse": -11.65,
+            "by_gse": 7.24,
+            "bz_gse": -3.95,
+            "theta_gse": -16.06,
+            "phi_gse": 148.13,
+            "bx_gsm": -11.65,
+            "by_gsm": 7.78,
+            "bz_gsm": -2.75,
+            "theta_gsm": -11.12,
+            "phi_gsm": 146.28,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 4.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.75,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:26:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -11.173,
+        "hp_before_nt": 84.995,
+        "hp_after_nt": 73.822,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 11.804,
+        "hp_before_nt": 43.499,
+        "hp_after_nt": 55.303,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:26:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.33,
+            "bx_gse": -11.37,
+            "by_gse": 7.04,
+            "bz_gse": -5.08,
+            "theta_gse": -20.77,
+            "phi_gse": 148.23,
+            "bx_gsm": -11.37,
+            "by_gsm": 7.75,
+            "bz_gsm": -3.91,
+            "theta_gsm": -15.83,
+            "phi_gsm": 145.71,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 3.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.91,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:27:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -11.514,
+        "hp_before_nt": 85.159,
+        "hp_after_nt": 73.645,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 14.271,
+        "hp_before_nt": 42.129,
+        "hp_after_nt": 56.4,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:27:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.33,
+            "bx_gse": -11.29,
+            "by_gse": 7.05,
+            "bz_gse": -5.3,
+            "theta_gse": -21.69,
+            "phi_gse": 148.02,
+            "bx_gsm": -11.29,
+            "by_gsm": 7.79,
+            "bz_gsm": -4.12,
+            "theta_gsm": -16.72,
+            "phi_gsm": 145.39,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 2.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.12,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:28:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.231,
+        "hp_before_nt": 87.574,
+        "hp_after_nt": 74.343,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 13.316,
+        "hp_before_nt": 43.389,
+        "hp_after_nt": 56.705,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:28:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.22,
+            "bx_gse": -11.54,
+            "by_gse": 6.69,
+            "bz_gse": -4.86,
+            "theta_gse": -19.99,
+            "phi_gse": 149.9,
+            "bx_gsm": -11.54,
+            "by_gsm": 7.37,
+            "bz_gsm": -3.74,
+            "theta_gsm": -15.26,
+            "phi_gsm": 147.41,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 1.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.74,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:29:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.628,
+        "hp_before_nt": 88.59,
+        "hp_after_nt": 74.962,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 12.39,
+        "hp_before_nt": 43.637,
+        "hp_after_nt": 56.027,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:29:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.23,
+            "bx_gse": -11.59,
+            "by_gse": 6.54,
+            "bz_gse": -4.99,
+            "theta_gse": -20.54,
+            "phi_gse": 150.55,
+            "bx_gsm": -11.59,
+            "by_gsm": 7.24,
+            "bz_gsm": -3.91,
+            "theta_gsm": -15.93,
+            "phi_gsm": 147.99,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": 0.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.91,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:30:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.68,
+        "hp_before_nt": 88.415,
+        "hp_after_nt": 74.734,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 12.548,
+        "hp_before_nt": 43.284,
+        "hp_after_nt": 55.832,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:30:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.75,
+            "bx_gse": -11.13,
+            "by_gse": 6.15,
+            "bz_gse": -5.18,
+            "theta_gse": -22.1,
+            "phi_gse": 151.09,
+            "bx_gsm": -11.13,
+            "by_gsm": 6.87,
+            "bz_gsm": -4.16,
+            "theta_gsm": -17.58,
+            "phi_gsm": 148.3,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -0.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.16,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -17.191,
+        "hp_before_nt": 87.633,
+        "hp_after_nt": 70.442,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 10.79,
+        "hp_before_nt": 45.987,
+        "hp_after_nt": 56.777,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.54,
+            "bx_gse": -10.75,
+            "by_gse": 5.8,
+            "bz_gse": -5.58,
+            "theta_gse": -24.58,
+            "phi_gse": 151.79,
+            "bx_gsm": -10.75,
+            "by_gsm": 6.6,
+            "bz_gsm": -4.61,
+            "theta_gsm": -20.13,
+            "phi_gsm": 148.48,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.61,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:32:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.136,
+        "hp_before_nt": 85.122,
+        "hp_after_nt": 71.986,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 9.484,
+        "hp_before_nt": 47.399,
+        "hp_after_nt": 56.883,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:32:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.21,
+            "bx_gse": -9.43,
+            "by_gse": 3.95,
+            "bz_gse": -8.35,
+            "theta_gse": -39.2,
+            "phi_gse": 157.54,
+            "bx_gsm": -9.43,
+            "by_gsm": 5.18,
+            "bz_gsm": -7.63,
+            "theta_gsm": -35.31,
+            "phi_gsm": 151.5,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -2.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -7.63,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:33:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -12.236,
+        "hp_before_nt": 83.422,
+        "hp_after_nt": 71.186,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 8.248,
+        "hp_before_nt": 47.127,
+        "hp_after_nt": 55.375,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:33:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 12.89,
+            "bx_gse": -8.86,
+            "by_gse": 3.5,
+            "bz_gse": -8.68,
+            "theta_gse": -42.25,
+            "phi_gse": 158.42,
+            "bx_gsm": -8.86,
+            "by_gsm": 4.8,
+            "bz_gsm": -8.03,
+            "theta_gsm": -38.48,
+            "phi_gsm": 151.5,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -3.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.03,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:34:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.186,
+        "hp_before_nt": 79.5,
+        "hp_after_nt": 73.314,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.21,
+        "hp_before_nt": 49.445,
+        "hp_after_nt": 55.655,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:34:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.16,
+            "bx_gse": -8.69,
+            "by_gse": 3.23,
+            "bz_gse": -9.33,
+            "theta_gse": -45.17,
+            "phi_gse": 159.69,
+            "bx_gsm": -8.69,
+            "by_gsm": 4.63,
+            "bz_gsm": -8.73,
+            "theta_gsm": -41.53,
+            "phi_gsm": 152.08,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -4.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.73,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:57:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -5.557,
+        "hp_before_nt": 79.431,
+        "hp_after_nt": 73.875,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -5.851,
+        "hp_before_nt": 57.472,
+        "hp_after_nt": 51.621,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:57:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.24,
+            "bx_gse": -8.7,
+            "by_gse": 3.0,
+            "bz_gse": -9.52,
+            "theta_gse": -45.96,
+            "phi_gse": 160.97,
+            "bx_gsm": -8.7,
+            "by_gsm": 4.33,
+            "bz_gsm": -9.0,
+            "theta_gsm": -42.8,
+            "phi_gsm": 153.56,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -27.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -9.0,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T01:58:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.75,
+        "hp_before_nt": 80.127,
+        "hp_after_nt": 73.377,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.281,
+        "hp_before_nt": 57.694,
+        "hp_after_nt": 50.412,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T01:58:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.24,
+            "bx_gse": -8.94,
+            "by_gse": 3.07,
+            "bz_gse": -9.26,
+            "theta_gse": -44.35,
+            "phi_gse": 161.1,
+            "bx_gsm": -8.94,
+            "by_gsm": 4.35,
+            "bz_gsm": -8.72,
+            "theta_gsm": -41.18,
+            "phi_gsm": 154.08,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T01:29:30Z",
+          "offset_minutes": -28.5,
+          "values": {
+            "dst_nt": -5.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -8.72,
+          "kp": null,
+          "dst_nt": -5.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 300,
+      "goes_18": {
+        "delta_hp_nt": -7.983,
+        "hp_before_nt": 78.926,
+        "hp_after_nt": 70.943,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 240,
+      "goes_18": {
+        "delta_hp_nt": -9.627,
+        "hp_before_nt": 77.885,
+        "hp_after_nt": 68.258,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 180,
+      "goes_18": {
+        "delta_hp_nt": -10.078,
+        "hp_before_nt": 77.495,
+        "hp_after_nt": 67.417,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 120,
+      "goes_18": {
+        "delta_hp_nt": -14.135,
+        "hp_before_nt": 77.694,
+        "hp_after_nt": 63.559,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -18.856,
+        "hp_before_nt": 78.712,
+        "hp_after_nt": 59.856,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:31:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -17.049,
+        "hp_before_nt": 77.052,
+        "hp_after_nt": 60.003,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.529,
+        "hp_before_nt": 36.971,
+        "hp_after_nt": 30.442,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:31:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.85,
+            "bx_gse": -8.77,
+            "by_gse": 8.8,
+            "bz_gse": -5.97,
+            "theta_gse": -25.54,
+            "phi_gse": 134.97,
+            "bx_gsm": -8.77,
+            "by_gsm": 9.46,
+            "bz_gsm": -4.82,
+            "theta_gsm": -20.39,
+            "phi_gsm": 132.88,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -1.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.82,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:32:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -21.824,
+        "hp_before_nt": 77.826,
+        "hp_after_nt": 56.002,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.331,
+        "hp_before_nt": 38.401,
+        "hp_after_nt": 31.07,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:32:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.83,
+            "bx_gse": -9.57,
+            "by_gse": 8.59,
+            "bz_gse": -5.03,
+            "theta_gse": -21.36,
+            "phi_gse": 138.07,
+            "bx_gsm": -9.57,
+            "by_gsm": 9.14,
+            "bz_gsm": -3.95,
+            "theta_gsm": -16.6,
+            "phi_gsm": 136.29,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -2.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.95,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:33:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -25.045,
+        "hp_before_nt": 78.654,
+        "hp_after_nt": 53.609,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.339,
+        "hp_before_nt": 38.826,
+        "hp_after_nt": 31.486,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:33:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.75,
+            "bx_gse": -9.73,
+            "by_gse": 8.38,
+            "bz_gse": -4.89,
+            "theta_gse": -20.87,
+            "phi_gse": 139.24,
+            "bx_gsm": -9.73,
+            "by_gsm": 8.91,
+            "bz_gsm": -3.84,
+            "theta_gsm": -16.24,
+            "phi_gsm": 137.5,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -3.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.84,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:34:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -27.891,
+        "hp_before_nt": 79.331,
+        "hp_after_nt": 51.44,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -8.351,
+        "hp_before_nt": 39.071,
+        "hp_after_nt": 30.72,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:34:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.91,
+            "bx_gse": -10.08,
+            "by_gse": 8.25,
+            "bz_gse": -4.9,
+            "theta_gse": -20.62,
+            "phi_gse": 140.69,
+            "bx_gsm": -10.08,
+            "by_gsm": 8.78,
+            "bz_gsm": -3.87,
+            "theta_gsm": -16.14,
+            "phi_gsm": 138.94,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -4.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.87,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:35:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -23.328,
+        "hp_before_nt": 76.266,
+        "hp_after_nt": 52.939,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -9.039,
+        "hp_before_nt": 38.29,
+        "hp_after_nt": 29.25,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:35:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.76,
+            "bx_gse": -10.38,
+            "by_gse": 7.56,
+            "bz_gse": -4.9,
+            "theta_gse": -20.81,
+            "phi_gse": 143.99,
+            "bx_gsm": -10.38,
+            "by_gsm": 8.09,
+            "bz_gsm": -3.93,
+            "theta_gsm": -16.55,
+            "phi_gsm": 142.14,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -5.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.93,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:36:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -16.692,
+        "hp_before_nt": 71.448,
+        "hp_after_nt": 54.756,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -8.772,
+        "hp_before_nt": 36.082,
+        "hp_after_nt": 27.311,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:36:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.74,
+            "bx_gse": -10.27,
+            "by_gse": 7.91,
+            "bz_gse": -4.55,
+            "theta_gse": -19.35,
+            "phi_gse": 142.39,
+            "bx_gsm": -10.27,
+            "by_gsm": 8.4,
+            "bz_gsm": -3.58,
+            "theta_gsm": -15.09,
+            "phi_gsm": 140.73,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -6.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.58,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:37:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -20.645,
+        "hp_before_nt": 68.507,
+        "hp_after_nt": 47.862,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.668,
+        "hp_before_nt": 33.416,
+        "hp_after_nt": 25.748,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:37:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.79,
+            "bx_gse": -10.32,
+            "by_gse": 7.44,
+            "bz_gse": -5.17,
+            "theta_gse": -22.06,
+            "phi_gse": 144.31,
+            "bx_gsm": -10.32,
+            "by_gsm": 8.0,
+            "bz_gsm": -4.25,
+            "theta_gsm": -17.97,
+            "phi_gsm": 142.3,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -7.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.25,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:38:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -17.901,
+        "hp_before_nt": 70.943,
+        "hp_after_nt": 53.043,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.786,
+        "hp_before_nt": 33.062,
+        "hp_after_nt": 25.276,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:38:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.69,
+            "bx_gse": -9.99,
+            "by_gse": 8.38,
+            "bz_gse": -4.2,
+            "theta_gse": -17.86,
+            "phi_gse": 140.03,
+            "bx_gsm": -9.99,
+            "by_gsm": 8.81,
+            "bz_gsm": -3.18,
+            "theta_gsm": -13.42,
+            "phi_gsm": 138.59,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -8.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.18,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:39:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -17.115,
+        "hp_before_nt": 68.258,
+        "hp_after_nt": 51.143,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -8.923,
+        "hp_before_nt": 33.442,
+        "hp_after_nt": 24.519,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:39:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.9,
+            "bx_gse": -10.01,
+            "by_gse": 8.6,
+            "bz_gse": -4.38,
+            "theta_gse": -18.38,
+            "phi_gse": 139.39,
+            "bx_gsm": -10.01,
+            "by_gsm": 9.06,
+            "bz_gsm": -3.34,
+            "theta_gsm": -13.92,
+            "phi_gsm": 137.92,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -9.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.34,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:40:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.833,
+        "hp_before_nt": 67.417,
+        "hp_after_nt": 53.584,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -9.402,
+        "hp_before_nt": 34.285,
+        "hp_after_nt": 24.883,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:40:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.97,
+            "bx_gse": -10.23,
+            "by_gse": 8.34,
+            "bz_gse": -4.56,
+            "theta_gse": -19.06,
+            "phi_gse": 140.81,
+            "bx_gsm": -10.23,
+            "by_gsm": 8.81,
+            "bz_gsm": -3.55,
+            "theta_gsm": -14.72,
+            "phi_gsm": 139.26,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -10.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -3.55,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:41:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -14.443,
+        "hp_before_nt": 63.559,
+        "hp_after_nt": 49.116,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -8.381,
+        "hp_before_nt": 34.282,
+        "hp_after_nt": 25.901,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:41:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.77,
+            "bx_gse": -10.13,
+            "by_gse": 8.47,
+            "bz_gse": -3.91,
+            "theta_gse": -16.52,
+            "phi_gse": 140.12,
+            "bx_gsm": -10.13,
+            "by_gsm": 8.87,
+            "bz_gsm": -2.9,
+            "theta_gsm": -12.17,
+            "phi_gsm": 138.81,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -11.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.9,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:45:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": 8.483,
+        "hp_before_nt": 53.609,
+        "hp_after_nt": 62.092,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -6.234,
+        "hp_before_nt": 31.486,
+        "hp_after_nt": 25.253,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:45:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.89,
+            "bx_gse": -10.37,
+            "by_gse": 8.35,
+            "bz_gse": -3.93,
+            "theta_gse": -16.46,
+            "phi_gse": 141.15,
+            "bx_gsm": -10.37,
+            "by_gsm": 8.74,
+            "bz_gsm": -2.96,
+            "theta_gsm": -12.31,
+            "phi_gsm": 139.85,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -15.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -2.96,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:46:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": 8.524,
+        "hp_before_nt": 51.44,
+        "hp_after_nt": 59.964,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -7.328,
+        "hp_before_nt": 30.72,
+        "hp_after_nt": 23.391,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:46:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.78,
+            "bx_gse": -10.19,
+            "by_gse": 8.76,
+            "bz_gse": -2.79,
+            "theta_gse": -11.76,
+            "phi_gse": 139.36,
+            "bx_gsm": -10.19,
+            "by_gsm": 9.02,
+            "bz_gsm": -1.79,
+            "theta_gsm": -7.5,
+            "phi_gsm": 138.51,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -16.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -1.79,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:52:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 180,
+      "goes_18": {
+        "delta_hp_nt": -7.059,
+        "hp_before_nt": 53.584,
+        "hp_after_nt": 46.525,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -5.532,
+        "hp_before_nt": 25.748,
+        "hp_after_nt": 20.217,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:52:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.0,
+            "bx_gse": -10.2,
+            "by_gse": 9.55,
+            "bz_gse": -0.76,
+            "theta_gse": -3.1,
+            "phi_gse": 136.86,
+            "bx_gsm": -10.2,
+            "by_gsm": 9.58,
+            "bz_gsm": 0.29,
+            "theta_gsm": 1.18,
+            "phi_gsm": 136.77,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -22.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": 0.29,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T02:54:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 300,
+      "goes_18": {
+        "delta_hp_nt": -14.961,
+        "hp_before_nt": 58.003,
+        "hp_after_nt": 43.042,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": -5.532,
+        "hp_before_nt": 25.748,
+        "hp_after_nt": 20.217,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T02:54:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 14.07,
+            "bx_gse": -10.94,
+            "by_gse": 8.44,
+            "bz_gse": -2.56,
+            "theta_gse": -10.51,
+            "phi_gse": 142.38,
+            "bx_gsm": -10.94,
+            "by_gsm": 8.67,
+            "bz_gsm": -1.64,
+            "theta_gsm": -6.72,
+            "phi_gsm": 141.64,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -24.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -1.64,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 300,
+      "goes_18": {
+        "delta_hp_nt": -22.357,
+        "hp_before_nt": 62.092,
+        "hp_after_nt": 39.735,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 240,
+      "goes_18": {
+        "delta_hp_nt": -19.895,
+        "hp_before_nt": 59.964,
+        "hp_after_nt": 40.068,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 180,
+      "goes_18": {
+        "delta_hp_nt": -17.844,
+        "hp_before_nt": 54.932,
+        "hp_after_nt": 37.088,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 120,
+      "goes_18": {
+        "delta_hp_nt": -20.341,
+        "hp_before_nt": 52.73,
+        "hp_after_nt": 32.388,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -15.564,
+        "hp_before_nt": 47.958,
+        "hp_after_nt": 32.394,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:02:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -18.456,
+        "hp_before_nt": 51.571,
+        "hp_after_nt": 33.115,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.612,
+        "hp_before_nt": 20.304,
+        "hp_after_nt": 26.916,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:02:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -8.37,
+            "by_gse": 8.15,
+            "bz_gse": -6.43,
+            "theta_gse": -28.7,
+            "phi_gse": 135.62,
+            "bx_gsm": -8.37,
+            "by_gsm": 8.78,
+            "bz_gsm": -5.56,
+            "theta_gsm": -24.54,
+            "phi_gsm": 133.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -32.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.56,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:03:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -14.659,
+        "hp_before_nt": 46.98,
+        "hp_after_nt": 32.321,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.516,
+        "hp_before_nt": 21.24,
+        "hp_after_nt": 27.756,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T03:03:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.44,
+            "bx_gse": -9.21,
+            "by_gse": 8.35,
+            "bz_gse": -5.07,
+            "theta_gse": -22.2,
+            "phi_gse": 137.84,
+            "bx_gsm": -9.21,
+            "by_gsm": 8.82,
+            "bz_gsm": -4.2,
+            "theta_gsm": -18.24,
+            "phi_gsm": 136.29,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -33.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.2,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:04:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -15.78,
+        "hp_before_nt": 46.525,
+        "hp_after_nt": 30.745,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 6.382,
+        "hp_before_nt": 21.988,
+        "hp_after_nt": 28.371,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:04:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.42,
+            "bx_gse": -9.04,
+            "by_gse": 7.98,
+            "bz_gse": -5.87,
+            "theta_gse": -25.96,
+            "phi_gse": 138.55,
+            "bx_gsm": -9.04,
+            "by_gsm": 8.53,
+            "bz_gsm": -5.04,
+            "theta_gsm": -22.08,
+            "phi_gsm": 136.64,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -34.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.04,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:05:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -13.39,
+        "hp_before_nt": 45.982,
+        "hp_after_nt": 32.592,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.036,
+        "hp_before_nt": 22.659,
+        "hp_after_nt": 27.696,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:05:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.35,
+            "bx_gse": -8.94,
+            "by_gse": 7.67,
+            "bz_gse": -6.28,
+            "theta_gse": -28.06,
+            "phi_gse": 139.42,
+            "bx_gsm": -8.94,
+            "by_gsm": 8.26,
+            "bz_gsm": -5.48,
+            "theta_gsm": -24.24,
+            "phi_gsm": 137.34,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -35.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.48,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:06:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -10.432,
+        "hp_before_nt": 43.042,
+        "hp_after_nt": 32.61,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.036,
+        "hp_before_nt": 22.659,
+        "hp_after_nt": 27.696,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_supports_activity",
+        "label_cs": "kontext podporuje geomagnetickou aktivitu",
+        "imf": {
+          "time_utc": "2026-12-24T03:06:00Z",
+          "offset_minutes": 0.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.39,
+            "bx_gse": -8.99,
+            "by_gse": 7.29,
+            "bz_gse": -6.75,
+            "theta_gse": -30.27,
+            "phi_gse": 140.92,
+            "bx_gsm": -8.99,
+            "by_gsm": 7.93,
+            "bz_gsm": -5.99,
+            "theta_gsm": -26.58,
+            "phi_gsm": 138.6,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -36.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -5.99,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:08:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -8.961,
+        "hp_before_nt": 41.384,
+        "hp_after_nt": 32.422,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.315,
+        "hp_before_nt": 22.669,
+        "hp_after_nt": 27.984,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T03:07:00Z",
+          "offset_minutes": -1.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -9.28,
+            "by_gse": 8.0,
+            "bz_gse": -5.41,
+            "theta_gse": -23.83,
+            "phi_gse": 139.25,
+            "bx_gsm": -9.28,
+            "by_gsm": 8.49,
+            "bz_gsm": -4.6,
+            "theta_gsm": -20.08,
+            "phi_gsm": 137.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -38.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.6,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:08:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 0,
+      "goes_18": {
+        "delta_hp_nt": -6.082,
+        "hp_before_nt": 39.051,
+        "hp_after_nt": 32.969,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.315,
+        "hp_before_nt": 22.669,
+        "hp_after_nt": 27.984,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T03:07:00Z",
+          "offset_minutes": -1.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -9.28,
+            "by_gse": 8.0,
+            "bz_gse": -5.41,
+            "theta_gse": -23.83,
+            "phi_gse": 139.25,
+            "bx_gsm": -9.28,
+            "by_gsm": 8.49,
+            "bz_gsm": -4.6,
+            "theta_gsm": -20.08,
+            "phi_gsm": 137.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -38.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.6,
+          "kp": null,
+          "dst_nt": -36.0
+        },
+        "thresholds": {
+          "southward_bz_gsm_nt_lte": -5,
+          "kp_gte": 4,
+          "dst_nt_lte": -30
+        },
+        "note": "Kontextové porovnání v tolerančních oknech; není potvrzením subbouře."
+      }
+    },
+    {
+      "event_time_utc": "2026-12-24T03:09:00Z",
+      "classification": "paired_hp_change_candidate",
+      "confirmed_substorm": false,
+      "time_difference_seconds": 60,
+      "goes_18": {
+        "delta_hp_nt": -6.227,
+        "hp_before_nt": 39.735,
+        "hp_after_nt": 33.507,
+        "interval_minutes": 12.0
+      },
+      "goes_19": {
+        "delta_hp_nt": 5.315,
+        "hp_before_nt": 22.669,
+        "hp_after_nt": 27.984,
+        "interval_minutes": 12.0
+      },
+      "screening": {
+        "threshold_abs_delta_hp_nt": 5,
+        "interval_minutes_min": 12,
+        "interval_minutes_max": 25,
+        "pair_window_seconds": 300
+      },
+      "geomagnetic_context": {
+        "state": "context_not_supportive",
+        "label_cs": "kontext aktivitu výrazně nepodporuje",
+        "imf": {
+          "time_utc": "2026-12-24T03:07:00Z",
+          "offset_minutes": -2.0,
+          "values": {
+            "active": true,
+            "source": "SOLAR1",
+            "range": null,
+            "scale": null,
+            "sensitivity": null,
+            "manual_mode": false,
+            "sample_size": 60,
+            "bt": 13.4,
+            "bx_gse": -9.28,
+            "by_gse": 8.0,
+            "bz_gse": -5.41,
+            "theta_gse": -23.83,
+            "phi_gse": 139.25,
+            "bx_gsm": -9.28,
+            "by_gsm": 8.49,
+            "bz_gsm": -4.6,
+            "theta_gsm": -20.08,
+            "phi_gsm": 137.55,
+            "max_telemetry_flag": 0,
+            "max_data_flag": 0,
+            "overall_quality": 0
+          }
+        },
+        "kp": null,
+        "dst": {
+          "time_utc": "2026-12-24T02:29:30Z",
+          "offset_minutes": -39.5,
+          "values": {
+            "dst_nt": -36.0,
+            "dataset": "hour_dst",
+            "version_code": 0,
+            "processing_level": "real_time"
+          }
+        },
+        "indicators": {
+          "bz_gsm_nt": -4.6,
+          "kp": null,
+          "dst_nt": -36.0
         },
         "thresholds": {
           "southward_bz_gsm_nt_lte": -5,
