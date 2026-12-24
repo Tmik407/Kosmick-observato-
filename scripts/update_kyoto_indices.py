@@ -123,7 +123,20 @@ def fetch_dataset(dataset):
                 candidates = [x for x in candidates if x[0] < x[1]]
                 if not candidates:
                     raise RuntimeError("availability neobsahuje interval v minulosti")
-                range_start, range_stop = max(candidates, key=lambda x: x[1])
+                available_start, available_stop = max(candidates, key=lambda x: x[1])
+                # Kyoto's availability endpoint can lag behind its dataset metadata.
+                # Do not silently stop at an old availability boundary when info advertises
+                # a newer coverage endpoint; probe the newer range and report its real age.
+                metadata_stop = min(meta_stop, now + timedelta(minutes=1))
+                if available_stop < metadata_stop - timedelta(hours=6):
+                    range_stop = metadata_stop
+                    range_start = max(meta_start, range_stop - timedelta(days=7))
+                    availability_status = (
+                        "availability endpoint zaostává; ověřuji novější rozsah podle HAPI info "
+                        f"(availability do {iso(available_stop)}, metadata do {iso(metadata_stop)})"
+                    )
+                else:
+                    range_start, range_stop = available_start, available_stop
             else:
                 range_start, range_stop = meta_start, min(meta_stop + timedelta(minutes=1), now + timedelta(minutes=1))
             if range_start >= range_stop:
