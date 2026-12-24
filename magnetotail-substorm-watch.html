@@ -314,7 +314,7 @@ async function loadIntermagnet(){
    const item=data.stations&&data.stations[code],value=$('im-'+code.toLowerCase()),meta=$('im-'+code.toLowerCase()+'-meta');
    if(!item||!item.latest){missing++;value.textContent='Bez dat';meta.textContent=(data.errors&&data.errors[code])||'Zatím nebyl uložen platný záznam';return;}
    const row=item.latest;const h=val(row,'H'),z=val(row,'Z'),d=val(row,'D');
-   value.textContent='H '+fmt(h)+' · Z '+fmt(z)+' nT';
+   value.textContent='H '+fmt(h)+' · Z '+fmt(z)+' · F '+fmt(val(row,'F'))+' nT';
    meta.textContent='D '+fmt(d)+' · '+stamp(item.latestTime)+' · stáří '+item.ageMinutes+' min';
    if(item.stale){stale++;meta.style.color='#842f26';}else{active++;meta.style.color='#145c39';}
   });
