@@ -148,6 +148,19 @@ def fetch_dataset(dataset):
                     if rows:
                         latest_time = datetime.fromisoformat(rows[-1]["_time"].replace("Z", "+00:00"))
                         age_minutes = max(0, int((datetime.now(UTC) - latest_time).total_seconds() // 60))
+                        # Kyoto publication cadence differs by index. Digital AE quicklook
+                        # values may be published with a delay of approximately three weeks;
+                        # ASY/SYM is released monthly. Do not flag normal publication latency
+                        # as a broken feed or describe these indices as live measurements.
+                        if dataset in ("min_ae", "min_ae_realtime"):
+                            threshold_minutes = 21 * 24 * 60
+                            expected_cadence = "AE digitální hodnoty: publikační zpoždění přibližně do 3 týdnů"
+                        elif dataset == "min_asysym":
+                            threshold_minutes = 45 * 24 * 60
+                            expected_cadence = "ASY/SYM: měsíční zveřejňování"
+                        else:
+                            threshold_minutes = 60
+                            expected_cadence = "standardní aktualizace"
                         return {
                             "dataset": dataset, "base": base, "rows": rows,
                             "last": rows[-1], "count": len(rows),
@@ -155,10 +168,11 @@ def fetch_dataset(dataset):
                             "intervalStart": iso(range_start), "intervalStop": iso(range_stop),
                             "requestedHours": hours,
                             "metadataStart": start_meta, "metadataStop": stop_meta,
+                            "expectedCadence": expected_cadence,
                             "freshness": {
-                                "status": "aktuální" if age_minutes <= 60 else "zpožděná",
-                                "stale": age_minutes > 60,
-                                "thresholdMinutes": 60,
+                                "status": "v rámci publikačního harmonogramu" if age_minutes <= threshold_minutes else "zpožděná",
+                                "stale": age_minutes > threshold_minutes,
+                                "thresholdMinutes": threshold_minutes,
                                 "latestTimestamp": rows[-1]["_time"]
                             }
                         }
