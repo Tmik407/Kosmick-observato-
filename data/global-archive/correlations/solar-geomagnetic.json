@@ -2,17 +2,17 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "Event-centred GOES / solar-wind / IMF / Kp temporal association",
-  "generated_at_utc": "2026-12-24T17:26:52.937742Z",
+  "generated_at_utc": "2026-12-24T22:10:58.359489Z",
   "coverage": {
     "archive_days": 67,
-    "archive_samples": 306303,
+    "archive_samples": 308896,
     "first_flare_peak_utc": "2026-11-27T14:13:00Z",
     "last_flare_peak_utc": "2026-12-24T11:08:00Z",
     "flare_events_analysed": 62,
     "source_samples_used": {
-      "noaa-mag": 107393,
-      "noaa-wind": 103270,
-      "noaa-kp": 269,
+      "noaa-mag": 108205,
+      "noaa-wind": 103903,
+      "noaa-kp": 271,
       "gfz-kp": 1
     }
   },
@@ -55,9 +55,9 @@
   "dst": {
     "state": "available",
     "source": "WDC Kyoto / hour_dst",
-    "samples": 1719,
-    "latest_time_utc": "2026-12-24T16:29:30Z",
-    "latest_dst_nt": -33.0,
+    "samples": 1726,
+    "latest_time_utc": "2026-12-24T21:29:30Z",
+    "latest_dst_nt": -31.0,
     "minimum_dst_nt_in_archive": -55.0,
     "analysis_page": "global-space-data-dst.html",
     "note": "Storm reconstruction and aligned correlations are calculated in the dedicated Dst analysis product."
@@ -66,7 +66,7 @@
     "0-6h": {
       "flare_peak_flux_vs_kp_max": {
         "n": 62,
-        "pearson_r": 0.0978,
+        "pearson_r": 0.0914,
         "spearman_rho": 0.0872
       },
       "flare_peak_flux_vs_minimum_bz": {
@@ -83,9 +83,9 @@
     },
     "6-24h": {
       "flare_peak_flux_vs_kp_max": {
-        "n": 61,
-        "pearson_r": -0.0695,
-        "spearman_rho": -0.0979
+        "n": 62,
+        "pearson_r": -0.0762,
+        "spearman_rho": -0.0944
       },
       "flare_peak_flux_vs_minimum_bz": {
         "n": 62,
@@ -94,10 +94,10 @@
       },
       "flare_peak_flux_vs_solar_wind_speed_max": {
         "n": 62,
-        "pearson_r": -0.0937,
-        "spearman_rho": -0.0819
+        "pearson_r": -0.0951,
+        "spearman_rho": -0.0807
       },
-      "events_with_kp": 61
+      "events_with_kp": 62
     },
     "24-48h": {
       "flare_peak_flux_vs_kp_max": {
@@ -4899,36 +4899,36 @@
           },
           "kp": {
             "n": 2,
-            "mean": 4.1685,
-            "min": 3.667,
-            "max": 4.67
+            "mean": 5.0,
+            "min": 4.67,
+            "max": 5.33
           },
-          "kp_max": 4.67,
+          "kp_max": 5.33,
           "imf_bz_min": -9.77,
           "solar_wind_speed_max": 731.93
         },
         "6-24h": {
           "solar_wind_speed_km_s": {
-            "n": 32,
-            "mean": 588.9162,
-            "min": 552.22,
-            "max": 630.9
+            "n": 665,
+            "mean": 615.5137,
+            "min": 488.61,
+            "max": 688.14
           },
           "imf_bz_gsm_nt": {
-            "n": 46,
-            "mean": -4.0891,
+            "n": 858,
+            "mean": 0.4007,
             "min": -9.18,
-            "max": 1.74
+            "max": 7.87
           },
           "kp": {
-            "n": 0,
-            "mean": null,
-            "min": null,
-            "max": null
+            "n": 2,
+            "mean": 4.335,
+            "min": 3.0,
+            "max": 5.67
           },
-          "kp_max": null,
+          "kp_max": 5.67,
           "imf_bz_min": -9.18,
-          "solar_wind_speed_max": 630.9
+          "solar_wind_speed_max": 688.14
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
