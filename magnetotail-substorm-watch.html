@@ -148,15 +148,16 @@ function drawX5History(kpData,magRows){
  ctx.fillStyle='#168bd2';ctx.fillRect(L+470,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('GOES-18 ΔHp',L+484,h-3);ctx.fillStyle='#e2ad24';ctx.fillRect(L+570,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('GOES-19 ΔHp',L+584,h-3);ctx.fillStyle='#8b4bb5';ctx.fillRect(L+680,h-9,10,6);ctx.fillStyle='#526b82';ctx.fillText('souběh ≤ 5 min',L+694,h-3);
  status.textContent='Platné body za 48 h: Kp '+kp.length+' · IMF Bz '+bz.length+' · Dst '+dst.length+' · změny Hp: GOES-18 '+ev18.length+', GOES-19 '+ev19.length+', souběžné '+pairedHp.length+'. Značky Hp: modrá GOES-18, žlutá GOES-19, fialová souběh do 5 min. Jižní Bz < 0 je stínováno; červené značky označují Kp ≥ 5 a Dst ≤ −30 nT do 3 h. Čas UTC.';
 }
-function updateX5Candidate(magRows,plRows,goesRows,goFresh){
+function updateX5Candidate(magRows,plRows,goesRows,goFresh,magFresh,windFresh){
  const el=$('x5CandidateStatus');if(!el)return;
  const mr=activeLatest(magRows,r=>num(r.bz_gsm)!==null),pr=activeLatest(plRows,r=>num(r.proton_speed)!==null),hpRows=goesRows.filter(r=>num(r.Hp)!==null&&sampleTime(r)!==null).sort((a,b)=>sampleTime(a)-sampleTime(b));
- if(!mr||!pr||!goFresh.ok||!hpRows.length){el.className='status stale';el.textContent='Nedostatek aktuálních a časově použitelných dat pro screening kandidáta na subbouři. Žádný závěr se nevytváří.';return;}
- const bz=num(mr.bz_gsm),speed=num(pr.proton_speed),last=hpRows[hpRows.length-1],prior=hpRows.filter(r=>sampleTime(r)<=sampleTime(last)-12*60000).slice(-1)[0];
- if(!prior||sampleTime(last)-sampleTime(prior)>25*60000){el.className='status stale';el.textContent='Chybí odpovídající časový pár GOES pro výpočet změny Hp za přibližně 15 minut.';return;}
+ if(!mr||!pr||!goFresh.ok||!magFresh.ok||!windFresh.ok||!hpRows.length){el.className='status stale';el.textContent='Nedostatek aktuálních a časově použitelných dat GOES, IMF nebo slunečního větru pro screening kandidáta na subbouři. Žádný závěr se nevytváří.';return;}
+ const bz=num(mr.bz_gsm),speed=num(pr.proton_speed),last=hpRows[hpRows.length-1],lastFresh=freshness(last,30),prior=hpRows.filter(r=>sampleTime(r)<=sampleTime(last)-12*60000).slice(-1)[0];
+ if(!lastFresh.ok){el.className='status stale';el.textContent='Poslední vzorek GOES Hp není aktuální ('+lastFresh.label+'). Kandidát se nevyhodnocuje.';return;}
+ if(!prior||sampleTime(last)-sampleTime(prior)<12*60000||sampleTime(last)-sampleTime(prior)>25*60000){el.className='status stale';el.textContent='Chybí platný časový pár GOES (12 až 25 minut) pro výpočet změny Hp. Kandidát se nevyhodnocuje.';return;}
  const delta=num(last.Hp)-num(prior.Hp),south=bz<=-5,fast=speed>=500,jump=Math.abs(delta)>=5;
- if(south&&fast&&jump){el.className='status warn';el.textContent='KANDIDÁT KE SLEDOVÁNÍ: Bz '+fmt(bz,1)+' nT (jižní), rychlost '+fmt(speed,0)+' km/s a změna GOES-19 Hp '+signedDelta({delta})+' za '+Math.round((sampleTime(last)-sampleTime(prior))/60000)+' min. Nejde o potvrzení subbouře; ověřte vývoj Kp, Dst a další nezávislá měření.';}
- else{el.className='status';el.textContent='Kandidát na subbouři nebyl podle aktuální kombinace prahů označen. Bz '+fmt(bz,1)+' nT · rychlost '+fmt(speed,0)+' km/s · změna Hp '+signedDelta({delta})+'. Screeningové prahy X-5: Bz ≤ −5 nT, rychlost ≥ 500 km/s, |ΔHp| ≥ 5 nT / přibližně 15 min.';}
+ if(south&&fast&&jump){el.className='status warn';el.textContent='KANDIDÁT KE SLEDOVÁNÍ: Bz '+fmt(bz,1)+' nT (jižní), rychlost '+fmt(speed,0)+' km/s a změna GOES-19 Hp '+signedDelta({delta})+' za '+Math.round((sampleTime(last)-sampleTime(prior))/60000)+' min. Všechny tři vstupy splňují časové limity. Nejde o potvrzení subbouře; ověřte vývoj Kp, Dst a další nezávislá měření.';}
+ else{el.className='status';el.textContent='Kandidát na subbouři nebyl podle aktuální kombinace prahů označen. Bz '+fmt(bz,1)+' nT · rychlost '+fmt(speed,0)+' km/s · změna Hp '+signedDelta({delta})+'. Screeningové prahy X-5: Bz ≤ −5 nT, rychlost ≥ 500 km/s, |ΔHp| ≥ 5 nT / 12–25 min.';}
 }
 function crossNumber(id){const el=$(id);if(!el)return null;const m=String(el.textContent||'').replace(',','.').match(/[+-]?\d+(?:\.\d+)?/);return m?Number(m[0]):null;}
 function updateX5CrossCheck(){
@@ -292,7 +293,7 @@ const screeningReady=goFresh.ok&&magFresh.ok&&windFresh.ok;
 const south=magFresh.ok&&bz!==null&&bz<=-5,fast=windFresh.ok&&speed!==null&&speed>=500,goes=goFresh.ok?rows.filter(x=>x.hp!==null).slice(-30):[];
 
 let variation=false;if(goes.length>=10){const v=goes.map(x=>x.hp),mean=v.reduce((s,x)=>s+x,0)/v.length,sd=Math.sqrt(v.reduce((s,x)=>s+(x-mean)**2,0)/v.length);variation=sd>=5;}
-renderSubstorm(screeningReady,south,fast,variation,d18,d19,goFresh,go18Fresh);drawX5History(kpData,magRows);updateX5Candidate(magRows,plRows,gh,goFresh);
+renderSubstorm(screeningReady,south,fast,variation,d18,d19,goFresh,go18Fresh);drawX5History(kpData,magRows);updateX5Candidate(magRows,plRows,gh,goFresh,magFresh,windFresh);
 updateX5CrossCheck();
 if(!screeningReady){a.className='status stale';const stale=[];if(!goFresh.ok)stale.push('GOES-19');if(!magFresh.ok)stale.push('IMF');if(!windFresh.ok)stale.push('sluneční vítr');a.textContent='Některá vstupní data jsou zastaralá nebo nemají platný čas ('+stale.join(', ')+'). Jejich hodnoty zůstávají zobrazené pouze informativně a jsou vyřazeny ze screeningu substormu. Vyčkejte na nové měření; aktuální stav nelze z těchto dat spolehlivě vyhodnotit.';}
 else if(south&&fast&&variation){a.className='status warn';a.textContent='Zvýšená pozornost: současně je zaznamenáno jižní IMF Bz, rychlejší sluneční vítr a zvýšená variabilita Hp. Jde o kombinaci podmínek příznivých pro geomagnetickou aktivitu, nikoli o potvrzení substormu.';}
