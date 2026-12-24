@@ -103,11 +103,11 @@ def collect_station(station: dict) -> dict:
     rows = []
     used_hours = None
     last_error = None
-    for hours in (24, 72, 168):
+    for hours in (24, 72, 168, 720):
         start = stop - timedelta(hours=hours)
         try:
             payload = get_json("data", {
-                "dataset": dataset, "start": iso(start), "stop": iso(stop),
+                "dataset": dataset, "parameters": "Field_Vector", "start": iso(start), "stop": iso(stop),
                 "format": "json",
             })
             rows = parse_rows(payload)
