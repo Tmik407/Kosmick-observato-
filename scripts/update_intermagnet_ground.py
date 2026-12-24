@@ -114,7 +114,13 @@ def collect_station(station: dict) -> dict:
             if rows:
                 used_hours = hours
                 break
-            last_error = "HAPI v požadovaném intervalu nevrátil platné řádky"
+            sample = (payload.get("data") or [])[:2]
+            parameter_names = [p.get("name") for p in (payload.get("parameters") or [])]
+            last_error = (
+                "HAPI bez použitelných řádků; "
+                f"parameters={parameter_names}; sample={sample}; "
+                f"responseKeys={list(payload.keys())}"
+            )
         except Exception as exc:
             last_error = str(exc)
             if "1201" not in last_error and "no data" not in last_error.lower():
