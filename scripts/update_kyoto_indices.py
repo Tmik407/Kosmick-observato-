@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-BASES = ["https://wdc.kugi.kyoto-u.ac.jp/hapi", "https://wdcvmweb.kugi.kyoto-u.ac.jp/hapi"]
+BASES = ["https://wdc.kugi.kyoto-u.ac.jp/hapi"]
 OUT = Path("data/space-weather/kyoto-indices.json")
 UTC = timezone.utc
 ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z")
@@ -124,19 +124,14 @@ def fetch_dataset(dataset):
                 if not candidates:
                     raise RuntimeError("availability neobsahuje interval v minulosti")
                 available_start, available_stop = max(candidates, key=lambda x: x[1])
-                # Kyoto's availability endpoint can lag behind its dataset metadata.
-                # Do not silently stop at an old availability boundary when info advertises
-                # a newer coverage endpoint; probe the newer range and report its real age.
-                metadata_stop = min(meta_stop, now + timedelta(minutes=1))
-                if available_stop < metadata_stop - timedelta(hours=6):
-                    range_stop = metadata_stop
-                    range_start = max(meta_start, range_stop - timedelta(days=7))
-                    availability_status = (
-                        "availability endpoint zaostává; ověřuji novější rozsah podle HAPI info "
-                        f"(availability do {iso(available_stop)}, metadata do {iso(metadata_stop)})"
-                    )
-                else:
-                    range_start, range_stop = available_start, available_stop
+                # The availability endpoint is authoritative for source-file coverage.
+                # HAPI info exposes only the first/last timestamp and can span gaps or
+                # metadata newer than the files actually available. Never probe beyond
+                # the latest covered interval: that produces HAPI 1201 and hides usable data.
+                range_start, range_stop = available_start, available_stop
+                availability_status = (
+                    f"{availability_status}; poslední souvislý interval do {iso(available_stop)}"
+                )
             else:
                 range_start, range_stop = meta_start, min(meta_stop + timedelta(minutes=1), now + timedelta(minutes=1))
             if range_start >= range_stop:
