@@ -382,7 +382,7 @@ function newest(rows,keys,activeOnly=false){
  a.sort((x,y)=>Date.parse(timeOf(y))-Date.parse(timeOf(x)));return a[0]||null
 }
 function ageMinutes(row){const t=row?Date.parse(timeOf(row)):NaN;return Number.isFinite(t)?(Date.now()-t)/60000:Infinity}
-function setMetric(id,v,unit,did,stamp,maxAge=Infinity){$(id).textContent=v===null?"Nedostupné":v.toFixed(id==="speed"?0:2)+" "+unit;const age=stamp?ageMinutes({time_tag:stamp}):Infinity;$(did).textContent=stamp?"Měření: "+stamp.replace("T"," ")+" UTC"+(age>maxAge?" · ZASTARALÉ ("+age.toFixed(0)+" min)":""):"Čas měření není dostupný"}
+function setMetric(id,v,unit,did,stamp,maxAge=Infinity){$(id).textContent=v===null?"Nedostupné":v.toFixed(id==="speed"?0:2)+" "+unit;const age=stamp?ageMinutes({time_tag:stamp}):Infinity;const ageLabel=Number.isFinite(age)?(age< -5?" · ČASOVÁ ANOMÁLIE":age>maxAge?" · ZASTARALÉ ("+age.toFixed(1)+" min)":" · stáří "+Math.max(0,age).toFixed(1)+" min"):"";$(did).textContent=stamp?"Čas měření: "+stamp.replace("T"," ")+" UTC"+ageLabel:"Čas měření není dostupný"}
 async function get(url){const separator=url.includes("?")?"&":"?";const freshUrl=url+separator+"_x5="+Date.now();const r=await fetch(freshUrl,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
 async function getXrayData(){
  const urls=[
@@ -815,8 +815,9 @@ function updateSourceHealth(results){
    rows=rowsOf(result.value);
    sample=newest(rows,spec.fields,activeOnly);
    if(sample&&Number.isFinite(Date.parse(timeOf(sample)))){
-    saved.lastGoodFetch=now;
+    saved.lastGoodFetch=Date.now();
     saved.lastGoodSample=Date.parse(timeOf(sample));
+    saved.lastGoodLatency=(saved.lastGoodFetch-saved.lastGoodSample)/60000;
     saved.lastError=null;
    }else{
     const detail=rows.length?"Odpověď dorazila, ale neobsahuje platnou hodnotu s časem UTC":"Zdroj vrátil prázdnou odpověď";
@@ -841,8 +842,10 @@ function updateSourceHealth(results){
   const stamp=Date.parse(timeOf(sample)),age=(now-stamp)/60000;
   const ageText=age<0?"čas v budoucnosti o "+Math.abs(age).toFixed(1)+" min":age.toFixed(1)+" min";
   const validRows=rows.filter(r=>(!activeOnly||r.active===true)&&timeOf(r)&&Number.isFinite(Date.parse(timeOf(r)))&&spec.fields.some(k=>valid(r&&r[k]))).length;
-  meta.textContent="Poslední úspěšné načtení: "+utc(saved.lastGoodFetch)+" · nejnovější platný vzorek: "+utc(stamp)+" · stáří vzorku "+ageText+" · platné řádky "+validRows+"/"+rows.length;
-  if(age < -5){
+  const latency=saved.lastGoodFetch===null?NaN:(saved.lastGoodFetch-stamp)/60000;
+  const latencyText=Number.isFinite(latency)?(latency< -5?"časová anomálie při převzetí":latency.toFixed(1)+" min od měření do načtení"):"prodleva při převzetí neznámá";
+  meta.textContent="Čas měření: "+utc(stamp)+" · stáří nyní: "+ageText+" · prodleva při načtení: "+latencyText+" · poslední úspěšné stažení: "+utc(saved.lastGoodFetch)+" · platné řádky "+validRows+"/"+rows.length;
+  if(age < -5 || (Number.isFinite(latency)&&latency < -5)){
    state.textContent="ČASOVÁ ANOMÁLIE";state.className="metric bad";issues.push(spec.name+": čas vzorku je v budoucnosti");
   }else if(age>spec.stale){
    state.textContent="ZASTARALÁ DATA";state.className="metric bad";issues.push(spec.name+": data starší než "+spec.stale+" min");
