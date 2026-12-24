@@ -47,6 +47,7 @@ def get_json(endpoint: str, params: dict, timeout: int = 35) -> dict:
 
 def parse_rows(payload: dict, parameters: list[dict]) -> list[dict]:
     names = [p.get('name') for p in parameters]
+    fills = {p.get('name'): p.get('fill') for p in parameters}
     result = []
     for raw in payload.get('data') or []:
         if isinstance(raw, dict):
@@ -65,10 +66,20 @@ def parse_rows(payload: dict, parameters: list[dict]) -> list[dict]:
         vector_key = next((k for k in row if k.lower() == 'field_vector'), None)
         if vector_key and isinstance(row[vector_key], (list, tuple)):
             for label, value in zip(('H', 'D', 'Z'), list(row[vector_key])):
-                row[label] = value
+                try:
+                    numeric = float(value)
+                    fill = fills.get(vector_key)
+                    row[label] = None if numeric in (99999, 999999) or (fill is not None and numeric == float(fill)) else numeric
+                except (TypeError, ValueError):
+                    row[label] = None
         magnitude_key = next((k for k in row if k.lower() == 'field_magnitude'), None)
         if magnitude_key is not None:
-            row['F'] = row[magnitude_key]
+            try:
+                numeric = float(row[magnitude_key])
+                fill = fills.get(magnitude_key)
+                row['F'] = None if numeric in (99999, 999999) or (fill is not None and numeric == float(fill)) else numeric
+            except (TypeError, ValueError):
+                row['F'] = None
         valid = 0
         for key in ('H', 'D', 'Z', 'F'):
             try:
