@@ -1,0 +1,39 @@
+name: INTERMAGNET ground magnetometers
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/update_intermagnet_ground.py"
+      - ".github/workflows/intermagnet-ground.yml"
+permissions:
+  contents: write
+concurrency:
+  group: intermagnet-ground
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect INTERMAGNET station measurements
+        run: python scripts/update_intermagnet_ground.py
+      - name: Commit data snapshot
+        run: |
+          git add data/space-weather/intermagnet-ground.json
+          if git diff --cached --quiet -- data/space-weather/intermagnet-ground.json; then
+            echo "INTERMAGNET snapshot unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update INTERMAGNET ground magnetometer data"
+          git pull --rebase origin main
+          git push
