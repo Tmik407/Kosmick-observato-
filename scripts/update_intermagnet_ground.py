@@ -61,17 +61,25 @@ def parse_rows(payload: dict) -> list[dict]:
         if not stamp:
             continue
         row["time"] = str(stamp)
+        # INTERMAGNET exposes the HDZF vector as one four-element parameter.
+        vector_key = next((k for k in row if k.lower() == "field_vector"), None)
+        if vector_key and isinstance(row[vector_key], (list, tuple)):
+            vector = list(row[vector_key])
+            for label, value in zip(("H", "D", "Z", "F"), vector):
+                row[label] = value
         valid_components = 0
         for key, value in row.items():
-            if key.lower() in ("time", "vectorcomponents"):
+            if key.lower() in ("time", "vectorcomponents", "orientation"):
                 continue
-            try:
-                number = float(value)
-                fill = fills.get(key)
-                if number not in (99999, 99999.0) and not (fill is not None and number == float(fill)):
-                    valid_components += 1
-            except (TypeError, ValueError):
-                pass
+            values = value if isinstance(value, (list, tuple)) else [value]
+            for part in values:
+                try:
+                    number = float(part)
+                    fill = fills.get(key)
+                    if number not in (99999, 99999.0, 999999, 999999.0) and not (fill is not None and number == float(fill)):
+                        valid_components += 1
+                except (TypeError, ValueError):
+                    pass
         if valid_components:
             result.append(row)
     result.sort(key=lambda x: x["time"])
@@ -80,7 +88,7 @@ def parse_rows(payload: dict) -> list[dict]:
 
 def collect_station(station: dict) -> dict:
     dataset = f"{station['code'].lower()}/{DATA_TYPE}/{CADENCE}/{COMPONENTS}"
-    info = get_json("info", {"id": dataset})
+    info = get_json("info", {"dataset": dataset})
     params = info.get("parameters") or []
     meta_stop = info.get("stopDate")
     if not meta_stop:
@@ -99,7 +107,7 @@ def collect_station(station: dict) -> dict:
         start = stop - timedelta(hours=hours)
         try:
             payload = get_json("data", {
-                "id": dataset, "time.min": iso(start), "time.max": iso(stop),
+                "dataset": dataset, "start": iso(start), "stop": iso(stop),
                 "format": "json",
             })
             rows = parse_rows(payload)
