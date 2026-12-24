@@ -45,46 +45,42 @@ def get_json(endpoint: str, params: dict, timeout: int = 35) -> dict:
     return payload
 
 
-def parse_rows(payload: dict) -> list[dict]:
-    params = payload.get("parameters") or []
-    names = [p.get("name") for p in params]
-    fills = {p.get("name"): p.get("fill") for p in params}
+def parse_rows(payload: dict, parameters: list[dict]) -> list[dict]:
+    names = [p.get('name') for p in parameters]
     result = []
-    for raw in payload.get("data") or []:
+    for raw in payload.get('data') or []:
         if isinstance(raw, dict):
             row = dict(raw)
-        elif isinstance(raw, list):
-            row = {name: raw[i] for i, name in enumerate(names) if name and i < len(raw)}
+        elif isinstance(raw, list) and raw:
+            row = {}
+            for index, name in enumerate(names):
+                if name and index < len(raw):
+                    row[name] = raw[index]
         else:
             continue
-        stamp = row.get("Time") or row.get("time")
+        stamp = row.get('Time') or row.get('time')
         if not stamp:
             continue
-        row["time"] = str(stamp)
-        # INTERMAGNET exposes the HDZF vector as one four-element parameter.
-        vector_key = next((k for k in row if k.lower() == "field_vector"), None)
+        row['time'] = str(stamp)
+        vector_key = next((k for k in row if k.lower() == 'field_vector'), None)
         if vector_key and isinstance(row[vector_key], (list, tuple)):
-            vector = list(row[vector_key])
-            for label, value in zip(("H", "D", "Z", "F"), vector):
+            for label, value in zip(('H', 'D', 'Z'), list(row[vector_key])):
                 row[label] = value
-        valid_components = 0
-        for key, value in row.items():
-            if key.lower() in ("time", "vectorcomponents", "orientation"):
-                continue
-            values = value if isinstance(value, (list, tuple)) else [value]
-            for part in values:
-                try:
-                    number = float(part)
-                    fill = fills.get(key)
-                    if number not in (99999, 99999.0, 999999, 999999.0) and not (fill is not None and number == float(fill)):
-                        valid_components += 1
-                except (TypeError, ValueError):
-                    pass
-        if valid_components:
+        magnitude_key = next((k for k in row if k.lower() == 'field_magnitude'), None)
+        if magnitude_key is not None:
+            row['F'] = row[magnitude_key]
+        valid = 0
+        for key in ('H', 'D', 'Z', 'F'):
+            try:
+                number = float(row.get(key))
+                if number not in (99999, 99999.0, 999999, 999999.0):
+                    valid += 1
+            except (TypeError, ValueError):
+                pass
+        if valid:
             result.append(row)
-    result.sort(key=lambda x: x["time"])
+    result.sort(key=lambda x: x['time'])
     return result
-
 
 def collect_station(station: dict) -> dict:
     dataset = f"{station['code'].lower()}/{DATA_TYPE}/{CADENCE}/{COMPONENTS}"
@@ -107,10 +103,10 @@ def collect_station(station: dict) -> dict:
         start = stop - timedelta(hours=hours)
         try:
             payload = get_json("data", {
-                "dataset": dataset, "parameters": "Field_Vector", "start": iso(start), "stop": iso(stop),
+                "dataset": dataset, "parameters": "Field_Vector,Field_Magnitude", "start": iso(start), "stop": iso(stop),
                 "format": "json",
             })
-            rows = parse_rows(payload)
+            rows = parse_rows(payload, params)
             if rows:
                 used_hours = hours
                 break
@@ -155,9 +151,9 @@ def main() -> None:
     result = {
         "schemaVersion": 1,
         "generatedAt": iso(now),
-        "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF",
+        "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
         "methodNote": (
-            "Samostatná měření observatoří H/D/Z/F. Nejde o indexy AE, AL, AU, "
+            "H, D a Z pocházejí z vektorového parametru Field_Vector; F je samostatný skalární Field_Magnitude. Nejde o indexy AE, AL, AU, "
             "SYM-H ani ASY-H a tento feed je nenahrazuje."
         ),
         "freshnessThresholdMinutes": FRESH_MINUTES,
