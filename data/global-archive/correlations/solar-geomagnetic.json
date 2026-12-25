@@ -2,17 +2,17 @@
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
   "product": "Event-centred GOES / solar-wind / IMF / Kp temporal association",
-  "generated_at_utc": "2026-12-24T22:10:58.359489Z",
+  "generated_at_utc": "2026-12-25T02:30:56.947291Z",
   "coverage": {
-    "archive_days": 67,
-    "archive_samples": 308896,
+    "archive_days": 68,
+    "archive_samples": 311466,
     "first_flare_peak_utc": "2026-11-27T14:13:00Z",
     "last_flare_peak_utc": "2026-12-24T11:08:00Z",
     "flare_events_analysed": 62,
     "source_samples_used": {
-      "noaa-mag": 108205,
-      "noaa-wind": 103903,
-      "noaa-kp": 271,
+      "noaa-mag": 108975,
+      "noaa-wind": 104649,
+      "noaa-kp": 272,
       "gfz-kp": 1
     }
   },
@@ -55,9 +55,9 @@
   "dst": {
     "state": "available",
     "source": "WDC Kyoto / hour_dst",
-    "samples": 1726,
-    "latest_time_utc": "2026-12-24T21:29:30Z",
-    "latest_dst_nt": -31.0,
+    "samples": 1737,
+    "latest_time_utc": "2026-12-25T02:29:30Z",
+    "latest_dst_nt": -8.0,
     "minimum_dst_nt_in_archive": -55.0,
     "analysis_page": "global-space-data-dst.html",
     "note": "Storm reconstruction and aligned correlations are calculated in the dedicated Dst analysis product."
@@ -94,7 +94,7 @@
       },
       "flare_peak_flux_vs_solar_wind_speed_max": {
         "n": 62,
-        "pearson_r": -0.0951,
+        "pearson_r": -0.0957,
         "spearman_rho": -0.0807
       },
       "events_with_kp": 62
@@ -4909,26 +4909,26 @@
         },
         "6-24h": {
           "solar_wind_speed_km_s": {
-            "n": 665,
-            "mean": 615.5137,
+            "n": 1411,
+            "mean": 630.7135,
             "min": 488.61,
-            "max": 688.14
+            "max": 734.4
           },
           "imf_bz_gsm_nt": {
-            "n": 858,
-            "mean": 0.4007,
+            "n": 1628,
+            "mean": 0.7983,
             "min": -9.18,
             "max": 7.87
           },
           "kp": {
-            "n": 2,
-            "mean": 4.335,
-            "min": 3.0,
+            "n": 3,
+            "mean": 4.2243,
+            "min": 3.333,
             "max": 5.67
           },
           "kp_max": 5.67,
           "imf_bz_min": -9.18,
-          "solar_wind_speed_max": 688.14
+          "solar_wind_speed_max": 734.4
         },
         "24-48h": {
           "solar_wind_speed_km_s": {
