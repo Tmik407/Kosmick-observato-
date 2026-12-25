@@ -359,8 +359,8 @@ async function loadIntermagnet(){
    if(item.stale){stale++;meta.style.color='#842f26';}else{active++;meta.style.color='#145c39';}
   });
   const status=$('im-status'),note=$('im-note');
-  status.textContent=active===4?'4/4 aktuální':(active>0?active+'/3 aktuální':(stale?'Zpožděná data':'Nedostatek dat'));
-  status.style.color=active===3?'#087eaf':'#a34a24';
+  status.textContent=active===4?'4/4 aktuální':(active>0?active+'/4 aktuální':(stale?'Zpožděná data':'Nedostatek dat'));
+  status.style.color=active===4?'#087eaf':'#a34a24';
   $('im-updated').textContent='Snímek: '+stamp(data.generatedAt);
   note.textContent='INTERMAGNET HAPI · Best Available · minutová data. '+(missing?missing+' stanice bez záznamu. ':'')+(stale?stale+' stanice se zpožděním. ':'')+'Měření stanic není index subbouře.';
  }catch(err){
