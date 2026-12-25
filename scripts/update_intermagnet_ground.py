@@ -11,6 +11,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+import time
 
 BASE = "https://imag-data.bgs.ac.uk/GIN_V1/hapi"
 OUT = Path("data/space-weather/intermagnet-ground.json")
@@ -30,19 +32,28 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def get_json(endpoint: str, params: dict, timeout: int = 35) -> dict:
+def get_json(endpoint: str, params: dict, timeout: int = 45) -> dict:
     url = f"{BASE}/{endpoint}?" + urlencode(params)
     req = Request(url, headers={
-        "User-Agent": "Observatory-X5/1.0 (INTERMAGNET HAPI collector)",
+        "User-Agent": "Observatory-X5/1.1 (INTERMAGNET HAPI collector)",
         "Accept": "application/json",
     })
-    with urlopen(req, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8-sig"))
-    status = payload.get("status", {}) if isinstance(payload, dict) else {}
-    code = status.get("code")
-    if code not in (None, 1200):
-        raise RuntimeError(f"HAPI {code}: {status.get('message', 'unknown error')}")
-    return payload
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            with urlopen(req, timeout=timeout) as response:
+                payload = json.loads(response.read().decode("utf-8-sig"))
+            status = payload.get("status", {}) if isinstance(payload, dict) else {}
+            code = status.get("code")
+            if code not in (None, 1200):
+                raise RuntimeError(f"HAPI {code}: {status.get('message', 'unknown error')}")
+            return payload
+        except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, RuntimeError) as exc:
+            last_error = exc
+            # HAPI transient failures must not abort the other stations.
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"HAPI {endpoint} failed after 3 attempts: {last_error}")
 
 
 def parse_rows(payload: dict, parameters: list[dict]) -> list[dict]:
@@ -183,6 +194,10 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {OUT}; stations={len(result['stations'])}; errors={len(result['errors'])}")
+    for code, item in result["stations"].items():
+        print(f"CHECK {code}: latest={item['latestTime']} age={item['ageMinutes']}m stale={item['stale']} metadataStop={item.get('metadataStop')}")
+    for code, error in result["errors"].items():
+        print(f"CHECK {code}: ERROR={error}")
 
 
 if __name__ == "__main__":
