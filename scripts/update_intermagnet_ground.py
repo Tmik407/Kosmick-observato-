@@ -26,6 +26,7 @@ STATIONS = [
 DATA_TYPE = "best-avail"
 CADENCE = "PT1M"
 COMPONENTS = "hdzf"
+# Collection is scheduled every 10 minutes; 30-minute threshold is for live screening only.
 FRESH_MINUTES = 30
 
 
