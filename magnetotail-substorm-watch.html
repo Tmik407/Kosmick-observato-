@@ -29,18 +29,18 @@
 <section class="panel" id="x5HistoryPanel"><h2>📈 Historický vývoj Kp · Dst · IMF Bz</h2><p class="small">Společná časová osa posledních 48 hodin. Každá veličina má vlastní svislé měřítko; křivky proto porovnávají časový průběh, nikoli přímo velikost jednotek.</p><canvas id="x5HistoryChart" width="1000" height="420" role="img" aria-label="Historický graf Kp, Dst a IMF Bz za posledních 48 hodin"></canvas><p class="small" id="x5HistoryStatus">Čeká se na data NOAA a WDC Kyoto…</p><div class="status" id="x5CandidateStatus">Automatický screening kandidátů na subbouři čeká na aktuální data.</div><p class="small">Kandidát není potvrzená subbouře. Screening vyžaduje současný jižní Bz, rychlost slunečního větru a výraznou odezvu Hp; výpadky nebo časový nesoulad zdrojů vedou k výsledku „nedostatek dat“.</p></section>
 <section class="panel" id="magneticField3dPanel">
 <h2>🧲 3D model magnetického pole Země · X-5</h2>
-<p class="small">Interaktivní globus převzatý z modelu Globální atmosféra X-5 – používá stejný způsob vykreslení Země, geografická data Natural Earth a ovládání dotykem. Barevné křivky znázorňují schematické dipólové siločáry magnetického pole; nejde o živé měření ani numerický model aktuální magnetosféry.</p>
+<p class="small">Interaktivní trojrozměrné zobrazení Země s kontinenty, geografickou sítí, magnetickou osou a modelovými dipólovými siločarami. Glóbus lze otáčet dotykem a přibližovat. Siločáry znázorňují fyzikální model dipólového pole, nikoli živé měření aktuální magnetosféry.</p>
 <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
 <canvas id="x5MagFieldCanvas" aria-label="Interaktivní 3D globus se schematickými siločarami magnetického pole Země" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
-<div id="x5MagFieldStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Magnetické pole X-5 · připraveno</div>
-<div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · dipólové siločáry</div>
+<div id="x5MagFieldStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Magnetické pole · připraveno</div>
+<div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · magnetické pole</div>
 </div>
 <div class="row" style="margin-top:10px">
 <button type="button" id="x5MagFieldPlay" aria-pressed="true">⏸ Pozastavit rotaci</button>
 <button type="button" id="x5MagFieldReset">↺ Výchozí pohled</button>
 <label class="small" for="x5MagFieldZoom">Přiblížení</label><input id="x5MagFieldZoom" type="range" min=".75" max="1.35" step=".05" value="1">
 </div>
-<p class="small" id="x5MagFieldNote">Modré a tyrkysové křivky: schematické uzavřené siločáry dipólového pole. Model je vizualizace geometrie pole, nikoli výstraha ani potvrzení geomagnetické subbouře.</p>
+<p class="small" id="x5MagFieldNote">Barevné křivky znázorňují modelové uzavřené dipólové siločáry. Magnetická osa je schematická; zobrazení není přímým měřením ani předpovědí geomagnetické aktivity.</p>
 </section>
 <section class="panel" id="liveMagnetospherePanel">
 <h2>🌬️ Magnetosféra Země · živá data slunečního větru X-5</h2>
@@ -548,7 +548,7 @@ async function loadIntermagnet(){
   // Polar caps and dipole-axis markers.
   [-1,1].forEach(sign=>{const p=project(sign*78,0,1.005);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,R*.045),0,Math.PI*2);ctx.fillStyle='rgba(100,220,255,.22)';ctx.fill();ctx.strokeStyle='#8de8ff';ctx.lineWidth=1.2;ctx.stroke();});
   ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
-  status.textContent='Magnetické pole X-5 · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
+  status.textContent='Magnetické pole · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
  }
  function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
  fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(g=>{if(g&&Array.isArray(g.features))land=g;}).catch(()=>fetch('./data/ne_110m_land.geojson',{cache:'force-cache'}).then(r=>r.json()).then(g=>land=g).catch(()=>{}));
