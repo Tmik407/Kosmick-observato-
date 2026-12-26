@@ -18,8 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Checkout
+      - name: Checkout latest main (safe for workflow re-runs)
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -95,5 +97,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Merge INTERMAGNET data into X-5 global archive"
           # Preserve this run's fresh snapshot if another run updated the same JSON.
-          git pull --rebase -X theirs origin main
+          # Never resolve archive conflicts by preferring a possibly stale workflow snapshot.
+          git pull --rebase origin main
           git push
