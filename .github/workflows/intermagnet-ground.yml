@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: intermagnet-ground
+  group: x5-global-space-archive
   cancel-in-progress: false
 jobs:
   collect:
@@ -68,14 +68,14 @@ jobs:
         run: python scripts/archive_intermagnet_ground.py
       - name: Commit data snapshot
         run: |
-          git add data/space-weather/intermagnet-ground.json data/space-weather/intermagnet-archive/
+          git add data/space-weather/intermagnet-ground.json data/global-archive/timeseries/
           if git diff --cached --quiet; then
-            echo "INTERMAGNET snapshot and archive unchanged."
+            echo "INTERMAGNET live snapshot and global archive unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update INTERMAGNET live data and historical archive"
+          git commit -m "Merge INTERMAGNET data into X-5 global archive"
           # Preserve this run's fresh snapshot if another run updated the same JSON.
           git pull --rebase -X theirs origin main
           git push
