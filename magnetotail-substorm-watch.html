@@ -34,6 +34,11 @@
 <canvas id="x5MagFieldCanvas" aria-label="Interaktivní 3D globus se schematickými siločarami magnetického pole Země" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
 <div id="x5MagFieldStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Magnetické pole · připraveno</div>
 <div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · magnetické pole</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:9px 2px 0;font-size:12px;color:#dcecf5">
+<span>Barvy měření ΔH za 15 min:</span>
+<span>🔵 pokles ≤ −5 nT</span><span>🟦 mírný pokles</span><span>🟢 stabilní ±2 nT</span><span>🟠 mírný růst</span><span>🔴 růst ≥ +5 nT</span>
+</div>
+<p class="small" id="x5MagFieldMeasurementsStatus">Pozemní měření: čeká se na INTERMAGNET.</p>
 </div>
 <div class="row" style="margin-top:10px">
 <button type="button" id="x5MagFieldPlay" aria-pressed="true">⏸ Pozastavit rotaci</button>
@@ -528,6 +533,23 @@ async function loadIntermagnet(){
     }
    }catch(e){geographyDrawn=false;}
   }
+  // Pozemní stanice: barva ukazuje změnu horizontální složky H za přibližně 15 minut.
+  const stations=[
+   {id:'NGK',name:'Niemegk',lat:52.07,lon:12.68},
+   {id:'BEL',name:'Belsk',lat:51.84,lon:20.79},
+   {id:'HLP',name:'Hel',lat:54.61,lon:18.82},
+   {id:'HRB',name:'Hurbanovo',lat:47.87,lon:18.19}
+  ];
+  let visibleStations=0;
+  stations.forEach(st=>{
+   const rec=window.x5GlobeGround&&window.x5GlobeGround[st.id];if(!rec||!Number.isFinite(rec.deltaH)||!rec.fresh)return;
+   const p=project(st.lat,st.lon,1.012);if(p.z<=0)return;visibleStations++;
+   const d=rec.deltaH,colour=d<=-5?'#2688ff':d< -2?'#52c9e8':d<=2?'#54d68a':d<5?'#ffad42':'#ff5151';
+   ctx.beginPath();ctx.arc(p.x,p.y,5.5,0,Math.PI*2);ctx.fillStyle=colour;ctx.fill();ctx.strokeStyle='#f4fbff';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.font='bold 10px Arial';ctx.textAlign='left';ctx.fillStyle='#f3fbff';ctx.shadowColor='#061729';ctx.shadowBlur=3;ctx.fillText(st.id,p.x+7,p.y-6);ctx.shadowBlur=0;
+  });
+  const measureStatus=document.getElementById('x5MagFieldMeasurementsStatus');
+  if(measureStatus)measureStatus.textContent=window.x5GlobeGroundStatus||('INTERMAGNET: '+visibleStations+' stanic právě viditelných na přivrácené polokouli.');
   // Schematické dipólové siločáry: r = L cos²(magnetické šířky).
   // Magnetická osa je záměrně zjednodušená; křivky nejsou datovým produktem NOAA.
   const colors=['#55d8ff','#36b9f4','#a2e8ff','#f4c86a'];
@@ -550,6 +572,31 @@ async function loadIntermagnet(){
   ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
   status.textContent='Magnetické pole · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
  }
+ async function loadGroundMeasurements(){
+  const statusEl=document.getElementById('x5MagFieldMeasurementsStatus');
+  try{
+   const response=await fetch('./data/space-weather/intermagnet-ground.json?globe='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const data=await response.json(),out={};const now=Date.now();
+   const configs=[
+    {id:'NGK',lat:52.07,lon:12.68},{id:'BEL',lat:51.84,lon:20.79},
+    {id:'HLP',lat:54.61,lon:18.82},{id:'HRB',lat:47.87,lon:18.19}
+   ];
+   configs.forEach(st=>{
+    const station=data.stations&&data.stations[st.id],rows=station&&Array.isArray(station.rows)?station.rows:[];
+    const valid=rows.map(r=>({t:Date.parse(r.Time||r.time||''),h:Number(r.H)})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.h)&&p.h!==99999&&p.h!==999999&&p.t<=now+300000).sort((a,b)=>a.t-b.t);
+    if(!valid.length)return;
+    const latest=valid[valid.length-1],target=latest.t-15*60000,prior=valid.filter(p=>p.t<=target+3*60000&&p.t>=target-3*60000).slice(-1)[0];
+    const age=(now-latest.t)/60000;if(!prior||age< -5||age>30)return;
+    out[st.id]={deltaH:latest.h-prior.h,fresh:true,time:latest.t,age};
+   });
+   window.x5GlobeGround=out;
+   const count=Object.keys(out).length;
+   window.x5GlobeGroundStatus=count?'INTERMAGNET · platná měření ΔH za přibližně 15 min: '+Object.keys(out).join(', ')+'. Barvy označují změnu H, nikoli absolutní intenzitu pole.':'INTERMAGNET: žádná stanice nemá nyní platný časový pár.';
+   if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;
+  }catch(e){window.x5GlobeGround={};window.x5GlobeGroundStatus='INTERMAGNET: měření se nepodařilo načíst; glóbus zobrazuje pouze modelové siločáry.';if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;}
+ }
+ loadGroundMeasurements();setInterval(loadGroundMeasurements,5*60000);
  function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
  fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(g=>{if(g&&Array.isArray(g.features))land=g;}).catch(()=>fetch('./data/ne_110m_land.geojson',{cache:'force-cache'}).then(r=>r.json()).then(g=>land=g).catch(()=>{}));
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
