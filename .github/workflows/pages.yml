@@ -267,6 +267,7 @@ jobs:
           grep -q 'id="station"' /tmp/x5-archive-browser.html
           grep -q 'id="range"' /tmp/x5-archive-browser.html
           grep -q 'id="stationStatus"' /tmp/x5-archive-browser.html
+          grep -q 'BEL · Belsk' /tmp/x5-archive-browser.html
           grep -q 'loadStationStatus' /tmp/x5-archive-browser.html
           curl --fail --silent --show-error --location "$SITE_URL/global-space-data-analytics.html" -o /tmp/x5-archive-analytics.html
           grep -q "d.files||\\[d.file\\]" /tmp/x5-archive-analytics.html
