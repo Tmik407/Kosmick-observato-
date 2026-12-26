@@ -38,7 +38,6 @@ jobs:
           git pull --rebase origin main
           git push
       - name: Validate operational stations freshness
-        if: always()
         run: |
           python - <<'PY'
           import json
@@ -72,7 +71,20 @@ jobs:
                   problems.append(f"{code}: chyba sběru: {errors[code]}")
           if problems:
               print("INTERMAGNET freshness validation FAILED:")
-              print("\\n".join(f"- {item}" for item in problems))
+              print("\n".join(f"- {item}" for item in problems))
               raise SystemExit(1)
           print("INTERMAGNET freshness validation OK: NGK, BEL, HLP; HRB ignored.")
           PY
+      - name: Commit data snapshot
+        run: |
+          git add data/space-weather/intermagnet-ground.json
+          if git diff --cached --quiet -- data/space-weather/intermagnet-ground.json; then
+            echo "INTERMAGNET snapshot unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update INTERMAGNET ground magnetometer data"
+          # Preserve this run's fresh snapshot if another run updated the same JSON.
+          git pull --rebase -X theirs origin main
+          git push
