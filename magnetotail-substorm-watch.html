@@ -510,7 +510,7 @@ async function loadIntermagnet(){
  const $=id=>document.getElementById(id),canvas=$('x5MagnetosphereCanvas');
  if(!canvas)return;
  const ctx=canvas.getContext('2d');
- let live={bz:null,bt:null,speed:null,density:null,pressure:null,standoff:null,time:null,ok:false},phase=0,last=0;
+ let live={bz:null,bt:null,speed:null,density:null,pressure:null,standoff:null,time:null,magTime:null,plasmaTime:null,magSource:null,plasmaSource:null,error:null,ok:false},phase=0,last=0;
  const n=v=>{if(v===null||v===undefined||v==='')return null;const x=Number(v);return Number.isFinite(x)?x:null;};
  const fmt=(v,d=1)=>v===null?'—':v.toFixed(d).replace('.',',');
  const timeOf=r=>{const t=Date.parse(r&& (r.time_tag||r.time||r.timestamp)||'');return Number.isFinite(t)?t:null;};
@@ -523,11 +523,11 @@ async function loadIntermagnet(){
   $('x5MsDensity').textContent=live.density===null?'—':fmt(live.density,1)+' cm⁻³';
   $('x5MsPressure').textContent=live.pressure===null?'—':fmt(live.pressure,2)+' nPa';
   $('x5MsStandoff').textContent=live.standoff===null?'—':fmt(live.standoff,1)+' Rₑ';
-  $('x5MsBzTime').textContent=live.time?'Měření UTC '+new Date(live.time).toISOString().replace('T',' ').slice(0,19):'Čas měření nedostupný';
+  $('x5MsBzTime').textContent=live.magTime?'IMF '+new Date(live.magTime).toISOString().replace('T',' ').slice(0,19)+' UTC · '+(live.magSource||'zdroj neuveden'):'Čas měření nedostupný';
   const s=$('x5MagnetosphereStatus');
   s.className='status '+(live.ok?'':'stale');
-  s.textContent=live.ok?'NOAA RTSW · vstupy aktuální · poslední úspěšná aktualizace '+new Date().toISOString().replace('T',' ').slice(0,19)+' UTC.':'Nedostatek aktuálních dat NOAA RTSW. Schematický model zůstává bez nové aktualizace.';
-  $('x5MagnetosphereMethod').textContent='Odhad dynamického tlaku: Pdyn = 1,6726×10⁻⁶ · hustota · rychlost² (nPa). Vzdálenost nosu magnetopauzy je orientační Shue 1998; nevyjadřuje skutečné měření polohy hranice. '+(live.ok?'Výpočet používá měření z '+new Date(live.time).toISOString().replace('T',' ').slice(0,19)+' UTC.':'');
+  s.textContent=live.ok?'NOAA SWPC · IMF '+(live.magSource||'zdroj neuveden')+' / plazma '+(live.plasmaSource||'zdroj neuveden')+' · měření IMF '+new Date(live.magTime).toISOString().replace('T',' ').slice(0,19)+' UTC · plazma '+new Date(live.plasmaTime).toISOString().replace('T',' ').slice(0,19)+' UTC.':'Nedostatek aktuálních dat NOAA SWPC. '+(live.error||'Schematický model zůstává bez nové aktualizace.')+' Poslední platné hodnoty nejsou vydávány za aktuální.';
+  $('x5MagnetosphereMethod').textContent='Odhad dynamického tlaku: Pdyn = 1,6726×10⁻⁶ · hustota · rychlost² (nPa). Vzdálenost nosu magnetopauzy je orientační Shue 1998; nevyjadřuje skutečné měření polohy hranice. '+(live.ok?'Výpočet používá měření z '+new Date(live.time).toISOString().replace('T',' ').slice(0,19)+' UTC.':' '+(live.error||''));
  }
  function draw(){
   const w=canvas.width,h=canvas.height,cx=365,cy=190,scale=10;
@@ -572,8 +572,15 @@ async function loadIntermagnet(){
     get('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'),
     get('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')
    ]);
-   const m=records(mag).filter(r=>n(r.bz_gsm)!==null&&timeOf(r)!==null).sort((a,b)=>timeOf(a)-timeOf(b)).at(-1);
-   const p=records(plasma).filter(r=>n(r.proton_speed)!==null&&n(r.proton_density)!==null&&timeOf(r)!==null).sort((a,b)=>timeOf(a)-timeOf(b)).at(-1);
+   const chooseLatest=(rows,valid)=>{
+    const good=rows.filter(r=>valid(r)&&timeOf(r)!==null);
+    if(!good.length)return null;
+    const active=good.filter(r=>r.active===true||String(r.active).toLowerCase()==='true');
+    return (active.length?active:good).sort((a,b)=>timeOf(a)-timeOf(b)).at(-1);
+   };
+   // SWPC může publikovat současně více sond; přednost má řádek označený active=true.
+   const m=chooseLatest(records(mag),r=>n(r.bz_gsm)!==null);
+   const p=chooseLatest(records(plasma),r=>n(r.proton_speed)!==null&&n(r.proton_density)!==null);
    if(!m||!p)throw Error('Chybí platný záznam IMF nebo plazmatu');
    const mt=timeOf(m),pt=timeOf(p),age=Math.max(Date.now()-mt,Date.now()-pt);
    if(age>20*60000||mt>Date.now()+5*60000||pt>Date.now()+5*60000)throw Error('Měření NOAA je zastaralé nebo má neplatný čas');
@@ -582,8 +589,8 @@ async function loadIntermagnet(){
    const safeP=Math.max(.05,Math.min(50,pressure));
    const b=Math.max(-20,Math.min(10,bz));
    const r0=(10.22+1.29*Math.tanh(.184*(b+8.14)))*Math.pow(safeP,-1/6.6);
-   live={bz,bt,speed,density,pressure,standoff:r0,time:Math.min(mt,pt),ok:true};
-  }catch(e){live.ok=false;const s=$('x5MagnetosphereStatus');s.className='status stale';s.textContent='Aktualizace se nezdařila: '+String(e&&e.message||e)+'. Poslední platné hodnoty se nepřepisují nulami.';}
+   live={...live,bz,bt,speed,density,pressure,standoff:r0,time:Math.min(mt,pt),magTime:mt,plasmaTime:pt,magSource:m.source||'neuveden',plasmaSource:p.source||'neuveden',error:null,ok:true};
+  }catch(e){live.ok=false;live.error=String(e&&e.message||e);}
   updateCards();draw();
  }
  function tick(t){if(last)phase+=(t-last)/1000*.12;last=t;draw();requestAnimationFrame(tick);}
