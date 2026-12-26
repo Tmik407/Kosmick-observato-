@@ -76,9 +76,9 @@
     {
       "id": "intermagnet-hapi",
       "institution": "INTERMAGNET / British Geological Survey Edinburgh GIN",
-      "name": "HAPI katalog geomagnetických observatoří",
+      "name": "INTERMAGNET – pozemní magnetometry NGK, BEL a HLP",
       "category": "ground_magnetometers",
-      "kind": "metadata_api",
+      "kind": "ground_magnetometer_timeseries",
       "endpoint": "https://imag-data.bgs.ac.uk/GIN_V1/hapi/capabilities",
       "units": [
         "HAPI capabilities",
@@ -86,7 +86,8 @@
       ],
       "nominal_resolution": "1 second / 1 minute datasets",
       "access_mode": "public_api",
-      "official": "https://imag-data.bgs.ac.uk/GIN_V1/"
+      "official": "https://imag-data.bgs.ac.uk/GIN_V1/",
+      "note": "Minutová měření H/D/Z/F jsou průběžně ukládána do společného archivu X-5; metadata HAPI zůstávají dostupná na uvedeném endpointu."
     },
     {
       "id": "gfz-kp",
@@ -156,5 +157,5 @@
     "collection job success rate",
     "cross-source consistency"
   ],
-  "updated_utc": "2026-11-28"
+  "updated_utc": "2026-12-26"
 }
