@@ -28,7 +28,7 @@
 <section class="panel" id="dstPanel"><h2>📉 Index Dst · globální geomagnetická bouře</h2><div class="grid"><div class="metric"><span>Poslední Dst · WDC Kyoto (nT)</span><b id="dstValue">—</b></div><div class="metric"><span>Stav indexu Dst</span><b id="dstLevel">Čeká se na data</b></div></div><p class="small" id="dstFreshness">Načítám hodinový index Dst z WDC Kyoto…</p><canvas id="dstPlot" width="900" height="240" role="img" aria-label="Graf hodinového indexu Dst za posledních 48 hodin"></canvas><p class="small">Zdroj: WDC for Geomagnetism, Kyoto · hour_dst · Best Available · DOI 10.17593/14515-74000. Hodnoty jsou hodinové průměry; zápornější Dst znamená silnější globální poruchu ring current.</p></section>
 <section class="panel" id="x5HistoryPanel"><h2>📈 Historický vývoj Kp · Dst · IMF Bz</h2><p class="small">Společná časová osa posledních 48 hodin. Každá veličina má vlastní svislé měřítko; křivky proto porovnávají časový průběh, nikoli přímo velikost jednotek.</p><canvas id="x5HistoryChart" width="1000" height="420" role="img" aria-label="Historický graf Kp, Dst a IMF Bz za posledních 48 hodin"></canvas><p class="small" id="x5HistoryStatus">Čeká se na data NOAA a WDC Kyoto…</p><div class="status" id="x5CandidateStatus">Automatický screening kandidátů na subbouři čeká na aktuální data.</div><p class="small">Kandidát není potvrzená subbouře. Screening vyžaduje současný jižní Bz, rychlost slunečního větru a výraznou odezvu Hp; výpadky nebo časový nesoulad zdrojů vedou k výsledku „nedostatek dat“.</p></section>
 <section class="panel" id="magneticField3dPanel">
-<h2>🧲 3D model magnetického pole Země · X-5</h2>
+<h2>🧲 3D model magnetického pole Země</h2>
 <p class="small">Interaktivní trojrozměrné zobrazení Země s kontinenty, geografickou sítí, magnetickou osou a modelovými dipólovými siločarami. Glóbus lze otáčet dotykem a přibližovat. Siločáry znázorňují fyzikální model dipólového pole, nikoli živé měření aktuální magnetosféry.</p>
 <div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
 <canvas id="x5MagFieldCanvas" aria-label="Interaktivní 3D globus se schematickými siločarami magnetického pole Země" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
@@ -587,12 +587,15 @@ async function loadIntermagnet(){
     const valid=rows.map(r=>({t:Date.parse(r.Time||r.time||''),h:Number(r.H)})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.h)&&p.h!==99999&&p.h!==999999&&p.t<=now+300000).sort((a,b)=>a.t-b.t);
     if(!valid.length)return;
     const latest=valid[valid.length-1],target=latest.t-15*60000,prior=valid.filter(p=>p.t<=target+3*60000&&p.t>=target-3*60000).slice(-1)[0];
-    const age=(now-latest.t)/60000;if(!prior||age< -5||age>30)return;
+    const age=(now-latest.t)/60000;
+    // Keep station diagnostics even when its sample pair is stale or incomplete.
+    if(!prior||age< -5||age>30){out[st.id]={fresh:false,time:latest.t,age,reason:!prior?'chybí 15min pár':age>30?'zastaralé měření':'neplatný čas'};return;}
     out[st.id]={deltaH:latest.h-prior.h,fresh:true,time:latest.t,age};
    });
    window.x5GlobeGround=out;
-   const count=Object.keys(out).length;
-   window.x5GlobeGroundStatus=count?'INTERMAGNET · platná měření ΔH za přibližně 15 min: '+Object.keys(out).join(', ')+'. Barvy označují změnu H, nikoli absolutní intenzitu pole.':'INTERMAGNET: žádná stanice nemá nyní platný časový pár.';
+   const freshIds=Object.keys(out).filter(id=>out[id].fresh);
+   const detail=configs.map(st=>{const v=out[st.id];return st.id+': '+(v?new Date(v.time).toISOString().slice(11,16)+' UTC · '+(v.fresh?'ΔH '+(v.deltaH>0?'+':'')+v.deltaH.toFixed(1)+' nT':'bez platného páru · '+v.reason):'bez záznamu');}).join(' | ');
+   window.x5GlobeGroundStatus=freshIds.length?'INTERMAGNET · platná měření ΔH za přibližně 15 min: '+freshIds.join(', ')+'. '+detail+' Barvy označují změnu H, nikoli absolutní intenzitu pole.':'INTERMAGNET: žádný platný časový pár. '+detail;
    if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;
   }catch(e){window.x5GlobeGround={};window.x5GlobeGroundStatus='INTERMAGNET: měření se nepodařilo načíst; glóbus zobrazuje pouze modelové siločáry.';if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;}
  }
