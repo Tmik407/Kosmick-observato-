@@ -54,6 +54,17 @@ th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 <div><label for="field">Veličina / parametr</label><select id="field" disabled><option>Načítám…</option></select></div>
 <div><label for="range">Časový rozsah</label><select id="range"><option value="day">Celý vybraný den</option><option value="1h">Poslední 1 hodina</option><option value="6h">Posledních 6 hodin</option><option value="24h">Posledních 24 hodin</option><option value="7d">Posledních 7 dní</option></select></div>
 </section>
+<section class="panel" id="stationComparison">
+<h2>Porovnání stanic INTERMAGNET</h2>
+<p class="muted">Porovnání NGK, BEL a HLP pouze v minutách, které mají všechny tři stanice společné. Graf zobrazuje změnu od prvního společného měření ve zvoleném období; tabulka ukazuje poslední společnou hodnotu a rozdíl vůči referenční stanici.</p>
+<div class="controls" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div><label for="compareField">Porovnávaná veličina</label><select id="compareField"><option value="H">H · horizontální složka (nT)</option><option value="D">D · deklinace (úhlové minuty)</option><option value="Z">Z · vertikální složka (nT)</option></select></div>
+<div><label for="compareReference">Referenční stanice pro rozdíly</label><select id="compareReference"><option value="NGK">NGK · Niemegk</option><option value="BEL">BEL · Belsk</option><option value="HLP">HLP · Hel</option></select></div>
+</div>
+<div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+<div class="muted" id="compareInfo">Čekám na společná měření tří stanic…</div>
+<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Stanice</th><th>Poslední společný čas UTC</th><th>Hodnota</th><th>Rozdíl vůči referenci</th><th>Změna od začátku období</th></tr></thead><tbody id="compareRows"><tr><td colspan="5" class="muted">Zatím bez dat.</td></tr></tbody></table></div>
+</section>
 <section class="panel"><h2>Časový průběh</h2><div class="chart-wrap"><canvas id="chart"></canvas></div><div class="muted" id="chartInfo">Vyber den a zdroj pro zobrazení hodnot.</div>
 <div class="actions"><button id="csv" disabled>Export CSV</button><button id="json" disabled>Export JSON</button><button id="refresh">Obnovit archiv</button></div></section>
 <section class="panel"><h2>Vzorky v archivu</h2><div class="table-wrap"><table><thead><tr><th>Čas UTC</th><th>Zdroj</th><th>Stanice</th><th>Parametr</th><th>Hodnota</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">Zatím nejsou načtena žádná data.</td></tr></tbody></table></div></section>
@@ -150,7 +161,7 @@ function filter(){
  if(!visible.length)$('rows').innerHTML='<tr><td colspan="5" class="muted">Pro tento výběr nejsou číselné vzorky.</td></tr>';
  const groups=new Set(visible.map(x=>(x.station?x.station+' · ':x.source+' · ')+x.key));
  $('chartInfo').textContent=visible.length+' vzorků · '+groups.size+' samostatných řad · '+(range==='day'?'celý vybraný den':'časový rozsah '+range)+' · v tabulce nejvýše 500 řádků';
- $('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();
+ $('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();drawComparison();
 }
 function draw(){
  const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
@@ -171,15 +182,68 @@ function draw(){
  }
  ctx.fillStyle='#667d92';ctx.fillText(visible[0].time.slice(11,16),pad.l,h-7);ctx.fillText(visible[visible.length-1].time.slice(11,16),Math.max(pad.l,w-55),h-7);
 }
+function comparisonData(){
+ const field=$('compareField').value,stations=['NGK','BEL','HLP'],byStation=Object.fromEntries(stations.map(s=>[s,new Map()]));
+ for(const r of records){
+  if(r.source!=='intermagnet-hapi'||!r.values?.station||!byStation[r.values.station])continue;
+  const value=r.values[field],time=r.time_utc;
+  if(typeof value==='number'&&Number.isFinite(value)&&value!==99999)byStation[r.values.station].set(time,value);
+ }
+ const common=[...byStation.NGK.keys()].filter(t=>byStation.BEL.has(t)&&byStation.HLP.has(t)).sort();
+ const selectedDate=$('day').value,range=$('range').value;
+ let endpoint=0;
+ for(const t of common)if(t.startsWith(selectedDate))endpoint=Math.max(endpoint,Date.parse(t)||0);
+ if(!endpoint)for(const t of common)endpoint=Math.max(endpoint,Date.parse(t)||0);
+ const hours={'1h':1,'6h':6,'24h':24,'7d':168};
+ const cutoff=hours[range]&&endpoint?endpoint-hours[range]*3600000:0;
+ const times=common.filter(t=>!cutoff||(Date.parse(t)||0)>=cutoff);
+ return {field,stations,byStation,times};
+}
+function drawComparison(){
+ const c=$('compareChart');if(!c)return;
+ const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';
+ const {field,stations,byStation,times}=comparisonData(),unit=field==='D'?'′':'nT';
+ const body=$('compareRows');body.innerHTML='';
+ if(times.length<2){
+  ctx.fillStyle='#667d92';ctx.fillText('Pro zvolený rozsah nejsou alespoň dvě společné časové značky.',12,25);
+  $('compareInfo').textContent='Společných měření všech tří stanic: '+times.length+'. Pro porovnání je potřeba alespoň 2.';
+  body.innerHTML='<tr><td colspan="5" class="muted">Nedostatek společných měření.</td></tr>';return;
+ }
+ const first=times[0],last=times[times.length-1],fieldValues=stations.flatMap(s=>times.map(t=>byStation[s].get(t)-byStation[s].get(first)));
+ let min=Math.min(...fieldValues),max=Math.max(...fieldValues);if(min===max){min-=1;max+=1}
+ const pad={l:58,r:16,t:22,b:32},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ ctx.strokeStyle='#dce6f0';ctx.fillStyle='#667d92';ctx.lineWidth=1;
+ for(let i=0;i<5;i++){const y=pad.t+ch*i/4,v=max-(max-min)*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(v.toFixed(2),4,y+4)}
+ const colors={NGK:'#087eaf',BEL:'#c27a12',HLP:'#16834a'};
+ for(const station of stations){
+  ctx.strokeStyle=colors[station];ctx.lineWidth=2;ctx.beginPath();
+  times.forEach((t,i)=>{const change=byStation[station].get(t)-byStation[station].get(first),x=pad.l+(times.length===1?cw/2:cw*i/(times.length-1)),y=pad.t+ch*(max-change)/(max-min);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
+ }
+ let lx=pad.l;
+ for(const station of stations){ctx.fillStyle=colors[station];ctx.fillRect(lx,pad.t-13,12,3);ctx.fillText(station,lx+16,pad.t-9);lx+=76}
+ ctx.fillStyle='#667d92';ctx.fillText(first.slice(11,16),pad.l,h-8);ctx.fillText(last.slice(11,16),Math.max(pad.l,w-58),h-8);
+ const reference=$('compareReference').value,refValue=byStation[reference].get(last),startTime=first;
+ for(const station of stations){
+  const value=byStation[station].get(last),change=value-byStation[station].get(startTime),delta=value-refValue;
+  const tr=document.createElement('tr');
+  const fmt=v=>(v>0?'+':'')+v.toFixed(3)+' '+unit;
+  [station,last.replace('T',' ').replace('Z',''),value.toFixed(3)+' '+unit,station===reference?'Referenční stanice':fmt(delta),fmt(change)].forEach(v=>addCell(tr,v));
+  body.appendChild(tr);
+ }
+ $('compareInfo').textContent=times.length.toLocaleString('cs-CZ')+' společných minutových měření · '+first.replace('T',' ').replace('Z','')+' až '+last.replace('T',' ').replace('Z','')+' UTC · graf = změna od začátku období · jednotka '+unit;
+}
 $('day').addEventListener('change',loadDay);
 $('source').addEventListener('change',()=>{updateStationAvailability();filter()});
 $('station').addEventListener('change',filter);
 $('field').addEventListener('change',filter);
 $('range').addEventListener('change',loadDay);
+$('compareField').addEventListener('change',drawComparison);
+$('compareReference').addEventListener('change',drawComparison);
 $('refresh').addEventListener('click',loadIndex);
 $('csv').addEventListener('click',()=>download('x5-timeseries.csv','time_utc,source,station,parameter,value\n'+visible.map(x=>[x.time,x.source,x.station,x.key,x.value].join(',')).join('\n'),'text/csv'));
 $('json').addEventListener('click',()=>download('x5-timeseries.json',JSON.stringify(visible,null,2),'application/json'));
-window.addEventListener('resize',draw);loadIndex();setInterval(loadStationStatus,60000);
+window.addEventListener('resize',()=>{draw();drawComparison()});loadIndex();setInterval(loadStationStatus,60000);
 </script><footer class="x5-copyright-notice" style="margin:24px auto 16px;padding:12px 16px;max-width:1200px;border-top:1px solid #cbd5e1;color:#526273;font:13px/1.5 Arial,sans-serif;text-align:center">
   © 2026 <strong>Autor projektu – Kosmická observatoř X-5</strong>. Všechna práva vyhrazena k originálním částem tohoto projektu.
   Externí data, knihovny a materiály třetích stran podléhají vlastním licenčním podmínkám.
