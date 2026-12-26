@@ -1,7 +1,7 @@
 name: INTERMAGNET ground magnetometers
 on:
   schedule:
-    - cron: "7,17,27,37,47,57 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -37,3 +37,42 @@ jobs:
           git commit -m "Update INTERMAGNET ground magnetometer data"
           git pull --rebase origin main
           git push
+      - name: Validate operational stations freshness
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          data = json.loads(Path("data/space-weather/intermagnet-ground.json").read_text(encoding="utf-8"))
+          required = ("NGK", "BEL", "HLP")
+          now = datetime.now(timezone.utc)
+          problems = []
+          generated = data.get("generatedAt")
+          if not generated:
+              problems.append("snapshot nemá generatedAt")
+          else:
+              snapshot_age = (now - datetime.fromisoformat(generated.replace("Z", "+00:00"))).total_seconds() / 60
+              if snapshot_age > 30:
+                  problems.append(f"snapshot je starý {snapshot_age:.1f} min")
+          errors = data.get("errors") or {}
+          for code in required:
+              station = (data.get("stations") or {}).get(code)
+              if not station:
+                  problems.append(f"{code}: stanice chybí")
+                  continue
+              latest = station.get("latestTime")
+              if not latest:
+                  problems.append(f"{code}: chybí latestTime")
+                  continue
+              age = (now - datetime.fromisoformat(latest.replace("Z", "+00:00"))).total_seconds() / 60
+              if station.get("stale") is True or age > 30:
+                  problems.append(f"{code}: poslední měření {latest}, stáří {age:.1f} min, stale={station.get('stale')}")
+              if code in errors:
+                  problems.append(f"{code}: chyba sběru: {errors[code]}")
+          if problems:
+              print("INTERMAGNET freshness validation FAILED:")
+              print("\\n".join(f"- {item}" for item in problems))
+              raise SystemExit(1)
+          print("INTERMAGNET freshness validation OK: NGK, BEL, HLP; HRB ignored.")
+          PY
