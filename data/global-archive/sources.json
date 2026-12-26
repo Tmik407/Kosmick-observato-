@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
-  "independence": "Samostatný katalog. V této etapě není propojen s ostatními stránkami ani datovými workflow observatoře X-5.",
+  "independence": "Samostatný katalog a datová vrstva globálního archivu X-5; INTERMAGNET minutová měření NGK, BEL a HLP jsou ukládána do společného archivu časových řad a zobrazují se ve stávajícím prohlížeči.",
   "created_utc": "2026-11-28",
   "status": "catalogue_and_browser_probe",
-  "note": "Katalog zahrnuje veřejné endpointy i zdroje vyžadující registraci. U zdrojů s přístupem registration_required se automatická kontrola dostupnosti neprovádí, dokud nejsou bezpečně nakonfigurovány přístupové údaje. CORS a síťové chyby nejsou důkazem výpadku zdroje.",
+  "note": "Katalog zahrnuje veřejné endpointy i zdroje vyžadující registraci. INTERMAGNET HAPI poskytuje metadata a minutová měření pozemních stanic NGK, BEL a HLP se ukládají do společného denního archivu X-5. CORS a síťové chyby nejsou důkazem výpadku zdroje.",
   "sources": [
     {
       "id": "noaa-wind",
