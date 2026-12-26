@@ -43,6 +43,9 @@
 <div class="row" style="margin-top:10px">
 <button type="button" id="x5MagFieldPlay" aria-pressed="true">⏸ Pozastavit rotaci</button>
 <button type="button" id="x5MagFieldReset">↺ Výchozí pohled</button>
+<button type="button" id="x5MagFieldLinesAll" aria-pressed="true">Všechny siločáry</button>
+<button type="button" id="x5MagFieldLinesMain" aria-pressed="false">Hlavní siločáry</button>
+<button type="button" id="x5MagFieldLinesOff" aria-pressed="false">Skrýt siločáry</button>
 <label class="small" for="x5MagFieldZoom">Přiblížení</label><input id="x5MagFieldZoom" type="range" min=".75" max="1.35" step=".05" value="1">
 </div>
 <p class="small" id="x5MagFieldNote">Barevné křivky znázorňují modelové uzavřené dipólové siločáry. Magnetická osa je schematická; zobrazení není přímým měřením ani předpovědí geomagnetické aktivity.</p>
@@ -480,6 +483,7 @@ async function loadIntermagnet(){
  const canvas=document.getElementById('x5MagFieldCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d'),status=document.getElementById('x5MagFieldStatus');
  let w=0,h=0,dpr=1,yaw=-.45,pitch=.22,zoom=1,playing=true,last=0,frame=0,drag=null;
+ let fieldLineMode='all';
  let land=null;
  function resize(){const r=canvas.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
  function project(lat,lon,radius=1){
@@ -597,7 +601,9 @@ async function loadIntermagnet(){
    ctx.lineTo(tip.x-size*ux-size*.58*uy,tip.y-size*uy+size*.58*ux);
    ctx.closePath();ctx.fillStyle=color;ctx.globalAlpha=.95;ctx.fill();
   }
+  if(fieldLineMode!=='off'){
   fieldLevels.forEach((L,index)=>{
+   if(fieldLineMode==='main'&&index>2)return;
    const theta0=Math.asin(1/Math.sqrt(L));
    const lineCount=index<2?8:6;
    for(let k=0;k<lineCount;k++){
@@ -637,6 +643,7 @@ async function loadIntermagnet(){
    ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillStyle='#f4fbff';
    ctx.fillText('MAG '+pole.label,p.x,p.y-9);
   });
+  }
   ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
   status.textContent='Magnetické pole · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
  }
@@ -677,6 +684,19 @@ async function loadIntermagnet(){
  document.getElementById('x5MagFieldPlay').addEventListener('click',()=>{playing=!playing;const b=document.getElementById('x5MagFieldPlay');b.textContent=playing?'⏸ Pozastavit rotaci':'▶ Spustit rotaci';b.setAttribute('aria-pressed',String(playing));});
  document.getElementById('x5MagFieldReset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;document.getElementById('x5MagFieldZoom').value='1';});
  document.getElementById('x5MagFieldZoom').addEventListener('input',e=>zoom=Number(e.target.value));
+ ['all','main','off'].forEach(mode=>{
+  const id='x5MagFieldLines'+(mode==='all'?'All':mode==='main'?'Main':'Off');
+  const button=document.getElementById(id);
+  if(!button)return;
+  button.addEventListener('click',()=>{
+   fieldLineMode=mode;
+   ['all','main','off'].forEach(m=>{
+    const b=document.getElementById('x5MagFieldLines'+(m==='all'?'All':m==='main'?'Main':'Off'));
+    if(b)b.setAttribute('aria-pressed',String(m===mode));
+   });
+   draw();
+  });
+ });
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
  resize();requestAnimationFrame(tick);
 })();
