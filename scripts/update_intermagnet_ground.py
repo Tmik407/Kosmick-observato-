@@ -28,6 +28,7 @@ CADENCE = "PT1M"
 COMPONENTS = "hdzf"
 # Collection is scheduled every 10 minutes; 30-minute threshold is for live screening only.
 FRESH_MINUTES = 30
+REQUIRED_STATIONS = ("NGK", "BEL", "HLP")  # HRB není součástí provozní kontroly X-5.
 
 
 def iso(dt: datetime) -> str:
@@ -175,7 +176,7 @@ def main() -> None:
     result = {
         "schemaVersion": 1,
         "collectorVersion": "1.2",
-        "generatedAt": iso(now),
+        "generatedAt": None,
         "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
         "methodNote": (
             "H, D a Z pocházejí z vektorového parametru Field_Vector; F je samostatný skalární Field_Magnitude. Nejde o indexy AE, AL, AU, "
@@ -194,6 +195,13 @@ def main() -> None:
         except Exception as exc:
             result["errors"][code] = str(exc)[:400]
             print(f"{code}: ERROR: {exc}")
+    # Čas snapshotu zapisujeme až po dokončení všech dotazů na stanice.
+    result["generatedAt"] = iso(datetime.now(UTC))
+    missing = [code for code in REQUIRED_STATIONS if code not in result["stations"]]
+    result["operationalStations"] = list(REQUIRED_STATIONS)
+    result["collectorStatus"] = "ok" if not missing and not any(code in result["errors"] for code in REQUIRED_STATIONS) else "degraded"
+    if missing:
+        result["errors"]["requiredStationsMissing"] = ", ".join(missing)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {OUT}; stations={len(result['stations'])}; errors={len(result['errors'])}")
