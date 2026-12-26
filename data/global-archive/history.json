@@ -23033,8 +23033,246 @@
           "error": "Automatická kontrola vyžaduje přístupové údaje; tajemství nejsou uložena v repozitáři."
         }
       ]
+    },
+    {
+      "checked_at_utc": "2026-12-26T02:16:08.701153+00:00",
+      "total": 9,
+      "checked": 7,
+      "available": 7,
+      "unavailable": 0,
+      "requires_registration": 2,
+      "average_latency_ms": 333,
+      "fresh": 5,
+      "stale": 0,
+      "cross_source_checks": [
+        {
+          "comparison": "NOAA SWPC Kp vs GFZ Kp",
+          "state": "assessed",
+          "matched_samples": 16,
+          "mean_absolute_difference": 0.231,
+          "max_absolute_difference": 0.67,
+          "disagreements_over_0_33": 10,
+          "method": "Exact UTC timestamp matches only; differences > 0.33 are flagged, not treated as source failure.",
+          "noaa_samples_parsed": 56,
+          "gfz_samples_parsed": 17,
+          "latest_common_time_utc": "2026-12-25T21:00:00+00:00"
+        }
+      ],
+      "sources": [
+        {
+          "id": "noaa-wind",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 297,
+          "record_count": 3623,
+          "latest_data_time": "2026-12-26T02:11:00",
+          "latest_data_age_seconds": 309,
+          "freshness_state": "fresh",
+          "completeness": {
+            "state": "assessed",
+            "expected_cadence_seconds": 60,
+            "timestamped_samples": 3623,
+            "unique_samples": 2385,
+            "duplicate_samples": null,
+            "gap_count": 0,
+            "missing_samples_estimate": 0,
+            "completeness_percent_estimate": 100.0,
+            "max_gap_seconds": 60,
+            "method": "Returned-window estimate only; not full-archive completeness.",
+            "duplicate_detection": "not_assessed_missing_series_identifier"
+          },
+          "quality_score": 90.0,
+          "error": null
+        },
+        {
+          "id": "noaa-mag",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 256,
+          "record_count": 3708,
+          "latest_data_time": "2026-12-26T02:11:00",
+          "latest_data_age_seconds": 309,
+          "freshness_state": "fresh",
+          "completeness": {
+            "state": "assessed",
+            "expected_cadence_seconds": 60,
+            "timestamped_samples": 3708,
+            "unique_samples": 1439,
+            "duplicate_samples": null,
+            "gap_count": 0,
+            "missing_samples_estimate": 0,
+            "completeness_percent_estimate": 100.0,
+            "max_gap_seconds": 60,
+            "method": "Returned-window estimate only; not full-archive completeness.",
+            "duplicate_detection": "not_assessed_missing_series_identifier"
+          },
+          "quality_score": 90.0,
+          "error": null
+        },
+        {
+          "id": "noaa-kp",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 209,
+          "record_count": 56,
+          "latest_data_time": "2026-12-25T21:00:00",
+          "latest_data_age_seconds": 18969,
+          "freshness_state": "fresh",
+          "completeness": {
+            "state": "assessed",
+            "expected_cadence_seconds": 10800,
+            "timestamped_samples": 56,
+            "unique_samples": 56,
+            "duplicate_samples": null,
+            "gap_count": 0,
+            "missing_samples_estimate": 0,
+            "completeness_percent_estimate": 100.0,
+            "max_gap_seconds": 10800,
+            "method": "Returned-window estimate only; not full-archive completeness.",
+            "duplicate_detection": "not_assessed_missing_series_identifier"
+          },
+          "quality_score": 90.0,
+          "error": null
+        },
+        {
+          "id": "goes-xray",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 224,
+          "record_count": 2876,
+          "latest_data_time": "2026-12-26T02:13:00Z",
+          "latest_data_age_seconds": 189,
+          "freshness_state": "fresh",
+          "completeness": {
+            "state": "assessed",
+            "expected_cadence_seconds": 60,
+            "timestamped_samples": 2876,
+            "unique_samples": 2876,
+            "duplicate_samples": 0,
+            "gap_count": 0,
+            "missing_samples_estimate": 0,
+            "completeness_percent_estimate": 100.0,
+            "max_gap_seconds": 60,
+            "method": "Returned-window estimate only; not full-archive completeness.",
+            "duplicate_detection": "assessed"
+          },
+          "quality_score": 100.0,
+          "error": null
+        },
+        {
+          "id": "nasa-ssc",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 106,
+          "record_count": 2,
+          "latest_data_time": null,
+          "latest_data_age_seconds": null,
+          "freshness_state": "not_applicable",
+          "completeness": {
+            "state": "cadence_unknown",
+            "expected_cadence_seconds": null,
+            "timestamped_samples": 0,
+            "unique_samples": 0,
+            "duplicate_samples": 0,
+            "gap_count": null,
+            "missing_samples_estimate": null,
+            "completeness_percent_estimate": null,
+            "max_gap_seconds": null,
+            "method": "Returned-window estimate only; not full-archive completeness."
+          },
+          "quality_score": null,
+          "error": null
+        },
+        {
+          "id": "intermagnet-hapi",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 484,
+          "record_count": 3,
+          "latest_data_time": null,
+          "latest_data_age_seconds": null,
+          "freshness_state": "not_applicable",
+          "completeness": {
+            "state": "cadence_unknown",
+            "expected_cadence_seconds": null,
+            "timestamped_samples": 0,
+            "unique_samples": 0,
+            "duplicate_samples": 0,
+            "gap_count": null,
+            "missing_samples_estimate": null,
+            "completeness_percent_estimate": null,
+            "max_gap_seconds": null,
+            "method": "Returned-window estimate only; not full-archive completeness."
+          },
+          "quality_score": null,
+          "error": null
+        },
+        {
+          "id": "gfz-kp",
+          "ok": true,
+          "access_state": "available",
+          "http_status": 200,
+          "latency_ms": 754,
+          "record_count": 4,
+          "latest_data_time": "2026-12-26T00:00:00Z",
+          "latest_data_age_seconds": 8169,
+          "freshness_state": "fresh",
+          "completeness": {
+            "state": "cadence_unknown",
+            "expected_cadence_seconds": null,
+            "timestamped_samples": 0,
+            "unique_samples": 0,
+            "duplicate_samples": 0,
+            "gap_count": null,
+            "missing_samples_estimate": null,
+            "completeness_percent_estimate": null,
+            "max_gap_seconds": null,
+            "method": "Returned-window estimate only; not full-archive completeness."
+          },
+          "quality_score": null,
+          "error": null
+        },
+        {
+          "id": "esa-swe-hapi",
+          "ok": null,
+          "access_state": "requires_registration",
+          "http_status": null,
+          "latency_ms": null,
+          "record_count": null,
+          "latest_data_time": null,
+          "latest_data_age_seconds": null,
+          "freshness_state": "requires_registration",
+          "completeness": {
+            "state": "requires_registration"
+          },
+          "quality_score": null,
+          "error": "Automatická kontrola vyžaduje přístupové údaje; tajemství nejsou uložena v repozitáři."
+        },
+        {
+          "id": "isgi-indices",
+          "ok": null,
+          "access_state": "requires_registration",
+          "http_status": null,
+          "latency_ms": null,
+          "record_count": null,
+          "latest_data_time": null,
+          "latest_data_age_seconds": null,
+          "freshness_state": "requires_registration",
+          "completeness": {
+            "state": "requires_registration"
+          },
+          "quality_score": null,
+          "error": "Automatická kontrola vyžaduje přístupové údaje; tajemství nejsou uložena v repozitáři."
+        }
+      ]
     }
   ],
   "note": "Automatická historie kontrol. První běh ji naplní; hodnoty nejsou předvyplněné.",
-  "updated_at_utc": "2026-12-25T21:55:37.892697+00:00"
+  "updated_at_utc": "2026-12-26T02:16:08.701153+00:00"
 }
