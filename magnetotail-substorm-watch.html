@@ -42,6 +42,23 @@
 </div>
 <p class="small" id="x5MagFieldNote">Modré a tyrkysové křivky: schematické uzavřené siločáry dipólového pole. Model je vizualizace geometrie pole, nikoli výstraha ani potvrzení geomagnetické subbouře.</p>
 </section>
+<section class="panel" id="liveMagnetospherePanel">
+<h2>🌬️ Magnetosféra Země · živá data slunečního větru X-5</h2>
+<p class="small">Boční schematická projekce magnetopauzy a magnetického ohonu. Vstupy se načítají z NOAA SWPC: IMF Bz/Bt, rychlost a hustota slunečního větru. Vzdálenost přivrácené hranice se orientačně počítá Shueovým modelem z dynamického tlaku a Bz; kresba ohonu a proudění je názorná, nikoli plnohodnotná 3D MHD simulace.</p>
+<div class="grid">
+<div class="metric"><span>IMF Bz · GSM</span><b id="x5MsBz">—</b><span id="x5MsBzTime">Čeká se na NOAA</span></div>
+<div class="metric"><span>IMF Bt</span><b id="x5MsBt">—</b><span>nT</span></div>
+<div class="metric"><span>Rychlost slunečního větru</span><b id="x5MsSpeed">—</b><span>km/s</span></div>
+<div class="metric"><span>Hustota protonů</span><b id="x5MsDensity">—</b><span>cm⁻³</span></div>
+<div class="metric"><span>Dynamický tlak · odhad</span><b id="x5MsPressure">—</b><span>nPa</span></div>
+<div class="metric"><span>Vzdálenost magnetopauzy</span><b id="x5MsStandoff">—</b><span>poloměrů Země · modelový odhad</span></div>
+</div>
+<div style="margin-top:12px;background:radial-gradient(ellipse at 42% 50%,#173b58,#061729 78%);border-radius:12px;overflow:hidden">
+<canvas id="x5MagnetosphereCanvas" width="1000" height="380" role="img" aria-label="Schematická boční projekce magnetopauzy a magnetického ohonu Země" style="display:block;width:100%;height:auto;min-height:210px"></canvas>
+</div>
+<p class="status stale" id="x5MagnetosphereStatus" style="margin-top:10px">Načítám NOAA RTSW…</p>
+<p class="small" id="x5MagnetosphereMethod">Výpočet používá poslední platné měření; při zastaralých datech se modelový tvar neaktualizuje. Nejde o potvrzení geomagnetické subbouře.</p>
+</section>
 <section class="panel" id="groundCrosscheckPanel"><h2>🌍 Nezávislá pozemní kontrola subbouře · Kyoto + INTERMAGNET</h2><p class="small">AE/AL/AU z WDC Kyoto a minutová měření H ze stanic NGK, BEL, HLP a HRB. HLP (Hel) je provozní náhradní stanice X-5 ověřená samostatným testem sběru; HRB zůstává sledována jako stanice s opožděnými daty. HLP není oficiální náhradou INTERMAGNET. Pro živou kontrolu se uznávají pouze časově platné záznamy; publikačně opožděné Kyoto hodnoty zůstávají archivním kontextem. Ani shoda pozemních měření sama o sobě nepotvrzuje subbouři.</p><div class="grid"><div class="metric"><span>WDC Kyoto · AE / AL / AU</span><b id="groundAeValues">—</b><span id="groundAeMeta">Čeká se na data</span></div><div class="metric"><span>INTERMAGNET · stanice s platným ΔH</span><b id="groundStationCount">—</b><span id="groundStationMeta">Čeká se na data</span></div></div><p class="status stale" id="groundCrosscheckStatus">Nezávislá pozemní kontrola čeká na data.</p><p class="small" id="groundCrosscheckDetail">Výpočet ΔH porovnává vzorky vzdálené přibližně 15 minut. Interní práh 5 nT je pouze orientační regionální screening X-5, nikoli oficiální práh INTERMAGNET.</p></section>
 <section class="panel" id="x5CrossCheckPanel"><h2>🧭 Srovnání geomagnetických ukazatelů X-5</h2><p class="small">Společné vyhodnocení posledních dostupných údajů Kp, Dst, IMF a slunečního větru. Jednotlivé zdroje mají vlastní čas měření; nejde o synchronní měření v jedné sekundě.</p><div class="grid"><div class="metric"><span>Kp · NOAA</span><b id="crossKp">—</b></div><div class="metric"><span>Dst · WDC Kyoto</span><b id="crossDst">—</b></div><div class="metric"><span>IMF Bz · nT</span><b id="crossBz">—</b></div><div class="metric"><span>IMF Bt · nT</span><b id="crossBt">—</b></div><div class="metric"><span>Sluneční vítr · km/s</span><b id="crossSpeed">—</b></div><div class="metric"><span>GOES-19 Hp · nT</span><b id="crossHp">—</b></div></div><p class="status" id="crossAssessment">Čeká se na dostupná měření.</p><p class="small" id="crossMethod">Vyhodnocení je orientační screening podmínek; samo o sobě nepotvrzuje subbouři.</p></section>
 <section class="panel" id="geomagHistoryPanel"><h2>📚 Archiv geomagnetických výstrah NOAA · G1–G5</h2><p class="small" id="geomagHistoryStatus">Načítám archiv potvrzených a předpovědních výstrah NOAA…</p><div id="geomagHistoryList"><p class="small">Čeká se na archiv.</p></div><canvas id="geomagHistoryChart" width="900" height="240" role="img" aria-label="Počet geomagnetických výstrah NOAA podle stupně G1 až G5"></canvas><p class="small">Graf zobrazuje počet potvrzených výstrah a sledování podle stupně G1–G5 za uchovávané období 180 dní. Archiv rozlišuje potvrzená upozornění (A) a výstrahy / sledování (W). Stupeň G je převzat z produktového kódu NOAA; nejde o vlastní odhad X-5.</p></section>
@@ -454,4 +471,89 @@ async function loadIntermagnet(){
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
  resize();requestAnimationFrame(tick);
 })();
+
+(function(){
+ const $=id=>document.getElementById(id),canvas=$('x5MagnetosphereCanvas');
+ if(!canvas)return;
+ const ctx=canvas.getContext('2d');
+ let live={bz:null,bt:null,speed:null,density:null,pressure:null,standoff:null,time:null,ok:false},phase=0,last=0;
+ const n=v=>{if(v===null||v===undefined||v==='')return null;const x=Number(v);return Number.isFinite(x)?x:null;};
+ const fmt=(v,d=1)=>v===null?'—':v.toFixed(d).replace('.',',');
+ const timeOf=r=>{const t=Date.parse(r&& (r.time_tag||r.time||r.timestamp)||'');return Number.isFinite(t)?t:null;};
+ async function get(url){const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url+'?x='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(timer);}}
+ function records(v){return Array.isArray(v)?v:Array.isArray(v&&v.data)?v.data:[];}
+ function updateCards(){
+  $('x5MsBz').textContent=live.bz===null?'—':fmt(live.bz)+' nT';
+  $('x5MsBt').textContent=live.bt===null?'—':fmt(live.bt)+' nT';
+  $('x5MsSpeed').textContent=live.speed===null?'—':fmt(live.speed,0)+' km/s';
+  $('x5MsDensity').textContent=live.density===null?'—':fmt(live.density,1)+' cm⁻³';
+  $('x5MsPressure').textContent=live.pressure===null?'—':fmt(live.pressure,2)+' nPa';
+  $('x5MsStandoff').textContent=live.standoff===null?'—':fmt(live.standoff,1)+' Rₑ';
+  $('x5MsBzTime').textContent=live.time?'Měření UTC '+new Date(live.time).toISOString().replace('T',' ').slice(0,19):'Čas měření nedostupný';
+  const s=$('x5MagnetosphereStatus');
+  s.className='status '+(live.ok?'':'stale');
+  s.textContent=live.ok?'NOAA RTSW · vstupy aktuální · poslední úspěšná aktualizace '+new Date().toISOString().replace('T',' ').slice(0,19)+' UTC.':'Nedostatek aktuálních dat NOAA RTSW. Schematický model zůstává bez nové aktualizace.';
+  $('x5MagnetosphereMethod').textContent='Odhad dynamického tlaku: Pdyn = 1,6726×10⁻⁶ · hustota · rychlost² (nPa). Vzdálenost nosu magnetopauzy je orientační Shue 1998; nevyjadřuje skutečné měření polohy hranice. '+(live.ok?'Výpočet používá měření z '+new Date(live.time).toISOString().replace('T',' ').slice(0,19)+' UTC.':'');
+ }
+ function draw(){
+  const w=canvas.width,h=canvas.height,cx=365,cy=190,scale=10;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#061729';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(151,190,218,.12)';ctx.lineWidth=1;
+  for(let x=30;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,20);ctx.lineTo(x,h-20);ctx.stroke();}
+  for(let y=30;y<h;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(w-20,y);ctx.stroke();}
+  const r0=live.standoff||10,alpha=live.bz===null?.6:Math.max(.45,Math.min(.85,.58-.007*live.bz));
+  const boundary=[];
+  for(let i=0;i<=180;i++){
+   const theta=-2.48+i*(4.96/180),den=1+Math.cos(theta);
+   const radius=Math.min(48,r0*Math.pow(2/Math.max(.06,den),alpha));
+   boundary.push({x:cx-radius*scale*Math.cos(theta),y:cy+radius*scale*Math.sin(theta)});
+  }
+  // Solar-wind flow and incoming streamlines.
+  const windColor=live.bz!==null&&live.bz<=-5?'#ffbd68':'#75d9f4';
+  ctx.strokeStyle='rgba(117,217,244,.46)';ctx.lineWidth=2;
+  for(let j=-2;j<=2;j++){
+   const y=cy+j*38;ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(cx-r0*scale-22,y);ctx.stroke();
+   const ax=cx-r0*scale-28;ctx.beginPath();ctx.moveTo(ax-8,y-5);ctx.lineTo(ax,y);ctx.lineTo(ax-8,y+5);ctx.stroke();
+  }
+  // Magnetopause nose and flanks.
+  ctx.beginPath();boundary.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+  ctx.strokeStyle=windColor;ctx.lineWidth=4;ctx.shadowColor=windColor;ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+  // Magnetotail lobes and current sheet, intentionally schematic.
+  const tailStart=cx+22,tailEnd=955,spread=live.bz!==null&&live.bz<=-5?72:58;
+  ctx.fillStyle='rgba(50,139,205,.14)';ctx.beginPath();ctx.moveTo(tailStart,cy-22);ctx.bezierCurveTo(520,cy-spread,760,cy-spread*.9,tailEnd,cy-spread*.65);ctx.lineTo(tailEnd,cy+spread*.65);ctx.bezierCurveTo(760,cy+spread*.9,520,cy+spread,tailStart,cy+22);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(82,185,235,.78)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tailStart,cy-22);ctx.bezierCurveTo(520,cy-spread,760,cy-spread*.9,tailEnd,cy-spread*.65);ctx.moveTo(tailStart,cy+22);ctx.bezierCurveTo(520,cy+spread,760,cy+spread*.9,tailEnd,cy+spread*.65);ctx.stroke();
+  ctx.setLineDash([8,7]);ctx.strokeStyle='rgba(255,215,130,.9)';ctx.beginPath();ctx.moveTo(tailStart,cy);ctx.lineTo(tailEnd,cy);ctx.stroke();ctx.setLineDash([]);
+  // Earth.
+  const earth=ctx.createRadialGradient(cx-9,cy-13,3,cx,cy,30);earth.addColorStop(0,'#8bd6dc');earth.addColorStop(.55,'#267f9f');earth.addColorStop(1,'#0a2945');
+  ctx.beginPath();ctx.arc(cx,cy,30,0,Math.PI*2);ctx.fillStyle=earth;ctx.fill();ctx.strokeStyle='#c2f2ff';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#eaf7ff';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('ZEMĚ',cx,cy+55);
+  ctx.textAlign='left';ctx.font='15px Arial';ctx.fillStyle='#9fe7ff';ctx.fillText('SLUNEČNÍ VÍTR',28,34);ctx.fillStyle='#e9c77c';ctx.fillText('MAGNETICKÝ OHON',720,cy-86);ctx.fillStyle='#d9e9f5';ctx.fillText('Sluneční strana',cx-r0*scale-70,cy+105);ctx.fillText('Noční strana',760,cy+105);
+  if(live.bz!==null){ctx.fillStyle=live.bz<=-5?'#ffbf72':'#a9d8e9';ctx.font='13px Arial';ctx.fillText('IMF Bz '+fmt(live.bz)+' nT',28,h-24);}
+  phase+=.012;
+  for(let i=0;i<8;i++){const x=((phase*90+i*118)%(cx-r0*scale-40))+25;ctx.beginPath();ctx.arc(x,cy+Math.sin(phase+i)*4,3,0,Math.PI*2);ctx.fillStyle='#b9f1ff';ctx.fill();}
+ }
+ async function refresh(){
+  try{
+   const [mag,plasma]=await Promise.all([
+    get('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'),
+    get('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')
+   ]);
+   const m=records(mag).filter(r=>n(r.bz_gsm)!==null&&timeOf(r)!==null).sort((a,b)=>timeOf(a)-timeOf(b)).at(-1);
+   const p=records(plasma).filter(r=>n(r.proton_speed)!==null&&n(r.proton_density)!==null&&timeOf(r)!==null).sort((a,b)=>timeOf(a)-timeOf(b)).at(-1);
+   if(!m||!p)throw Error('Chybí platný záznam IMF nebo plazmatu');
+   const mt=timeOf(m),pt=timeOf(p),age=Math.max(Date.now()-mt,Date.now()-pt);
+   if(age>20*60000||mt>Date.now()+5*60000||pt>Date.now()+5*60000)throw Error('Měření NOAA je zastaralé nebo má neplatný čas');
+   const bz=n(m.bz_gsm),bt=n(m.bt),speed=n(p.proton_speed),density=n(p.proton_density);
+   const pressure=1.6726e-6*density*speed*speed;
+   const safeP=Math.max(.05,Math.min(50,pressure));
+   const b=Math.max(-20,Math.min(10,bz));
+   const r0=(10.22+1.29*Math.tanh(.184*(b+8.14)))*Math.pow(safeP,-1/6.6);
+   live={bz,bt,speed,density,pressure,standoff:r0,time:Math.min(mt,pt),ok:true};
+  }catch(e){live.ok=false;const s=$('x5MagnetosphereStatus');s.className='status stale';s.textContent='Aktualizace se nezdařila: '+String(e&&e.message||e)+'. Poslední platné hodnoty se nepřepisují nulami.';}
+  updateCards();draw();
+ }
+ function tick(t){if(last)phase+=(t-last)/1000*.12;last=t;draw();requestAnimationFrame(tick);}
+ new ResizeObserver(()=>draw()).observe(canvas);
+ updateCards();refresh();setInterval(refresh,5*60*1000);requestAnimationFrame(tick);
+})(); 
 </script></body></html>
