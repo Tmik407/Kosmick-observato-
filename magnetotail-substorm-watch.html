@@ -436,7 +436,41 @@ async function loadIntermagnet(){
   ctx.strokeStyle='rgba(204,235,247,.25)';ctx.lineWidth=1;
   for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();for(let lon=-180;lon<=180;lon+=3){const p=project(lat,lon);if(lon===-180)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
   for(let lon=-180;lon<180;lon+=30){ctx.beginPath();for(let lat=-89;lat<=89;lat+=3){const p=project(lat,lon);if(lat===-89)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
-  if(land&&window.d3){try{const projection=d3.geoOrthographic().translate([w/2,h/2]).scale(R).rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0]).clipAngle(90);const path=d3.geoPath(projection,ctx);land.features.forEach(f=>{ctx.beginPath();path(f);ctx.fillStyle='#82a77c';ctx.fill();ctx.strokeStyle='rgba(220,242,211,.85)';ctx.lineWidth=.65;ctx.stroke();});}catch(e){status.textContent='Geografie nedostupná · zobrazen základní globus';}}
+  let geographyDrawn=false;
+  if(land&&Array.isArray(land.features)){
+   try{
+    if(window.d3&&typeof window.d3.geoOrthographic==='function'){
+     const projection=window.d3.geoOrthographic().translate([w/2,h/2]).scale(R).rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0]).clipAngle(90);
+     const path=window.d3.geoPath(projection,ctx);
+     land.features.forEach(f=>{ctx.beginPath();path(f);ctx.fillStyle='#82a77c';ctx.fill('evenodd');ctx.strokeStyle='rgba(220,242,211,.9)';ctx.lineWidth=.65;ctx.stroke();});
+     geographyDrawn=true;
+    }else{
+     // Native orthographic fallback: draw Natural Earth GeoJSON without requiring D3.
+     const polygons=[];
+     land.features.forEach(feature=>{
+      const g=feature&&feature.geometry;if(!g)return;
+      if(g.type==='Polygon')polygons.push(g.coordinates);
+      else if(g.type==='MultiPolygon')polygons.push(...g.coordinates);
+     });
+     ctx.fillStyle='#82a77c';ctx.strokeStyle='rgba(220,242,211,.9)';ctx.lineWidth=.65;
+     polygons.forEach(poly=>{
+      if(!poly||!poly[0])return;
+      ctx.beginPath();
+      poly.forEach((ringCoords,ringIndex)=>{
+       let started=false,visibleCount=0;
+       ringCoords.forEach(coord=>{
+        const p=project(coord[1],coord[0],1);
+        if(p.z>0){if(!started){ctx.moveTo(p.x,p.y);started=true;}else ctx.lineTo(p.x,p.y);visibleCount++;}
+        else started=false;
+       });
+       if(visibleCount>2)ctx.closePath();
+      });
+      ctx.fill('evenodd');ctx.stroke();
+     });
+     geographyDrawn=polygons.length>0;
+    }
+   }catch(e){geographyDrawn=false;}
+  }
   // Schematické dipólové siločáry: r = L cos²(magnetické šířky).
   // Magnetická osa je záměrně zjednodušená; křivky nejsou datovým produktem NOAA.
   const colors=['#55d8ff','#36b9f4','#a2e8ff','#f4c86a'];
@@ -457,7 +491,7 @@ async function loadIntermagnet(){
   // Polar caps and dipole-axis markers.
   [-1,1].forEach(sign=>{const p=project(sign*78,0,1.005);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,R*.045),0,Math.PI*2);ctx.fillStyle='rgba(100,220,255,.22)';ctx.fill();ctx.strokeStyle='#8de8ff';ctx.lineWidth=1.2;ctx.stroke();});
   ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
-  status.textContent='Magnetické pole X-5 · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(land?'geografie načtena':'načítám geografii');
+  status.textContent='Magnetické pole X-5 · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
  }
  function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
  fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(g=>{if(g&&Array.isArray(g.features))land=g;}).catch(()=>fetch('./data/ne_110m_land.geojson',{cache:'force-cache'}).then(r=>r.json()).then(g=>land=g).catch(()=>{}));
