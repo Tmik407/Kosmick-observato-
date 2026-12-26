@@ -27,6 +27,21 @@
 </div></section>
 <section class="panel" id="dstPanel"><h2>📉 Index Dst · globální geomagnetická bouře</h2><div class="grid"><div class="metric"><span>Poslední Dst · WDC Kyoto (nT)</span><b id="dstValue">—</b></div><div class="metric"><span>Stav indexu Dst</span><b id="dstLevel">Čeká se na data</b></div></div><p class="small" id="dstFreshness">Načítám hodinový index Dst z WDC Kyoto…</p><canvas id="dstPlot" width="900" height="240" role="img" aria-label="Graf hodinového indexu Dst za posledních 48 hodin"></canvas><p class="small">Zdroj: WDC for Geomagnetism, Kyoto · hour_dst · Best Available · DOI 10.17593/14515-74000. Hodnoty jsou hodinové průměry; zápornější Dst znamená silnější globální poruchu ring current.</p></section>
 <section class="panel" id="x5HistoryPanel"><h2>📈 Historický vývoj Kp · Dst · IMF Bz</h2><p class="small">Společná časová osa posledních 48 hodin. Každá veličina má vlastní svislé měřítko; křivky proto porovnávají časový průběh, nikoli přímo velikost jednotek.</p><canvas id="x5HistoryChart" width="1000" height="420" role="img" aria-label="Historický graf Kp, Dst a IMF Bz za posledních 48 hodin"></canvas><p class="small" id="x5HistoryStatus">Čeká se na data NOAA a WDC Kyoto…</p><div class="status" id="x5CandidateStatus">Automatický screening kandidátů na subbouři čeká na aktuální data.</div><p class="small">Kandidát není potvrzená subbouře. Screening vyžaduje současný jižní Bz, rychlost slunečního větru a výraznou odezvu Hp; výpadky nebo časový nesoulad zdrojů vedou k výsledku „nedostatek dat“.</p></section>
+<section class="panel" id="magneticField3dPanel">
+<h2>🧲 3D model magnetického pole Země · X-5</h2>
+<p class="small">Interaktivní globus převzatý z modelu Globální atmosféra X-5 – používá stejný způsob vykreslení Země, geografická data Natural Earth a ovládání dotykem. Barevné křivky znázorňují schematické dipólové siločáry magnetického pole; nejde o živé měření ani numerický model aktuální magnetosféry.</p>
+<div style="position:relative;background:radial-gradient(ellipse at 50% 45%,#1d5278,#071a2c 72%);border-radius:14px;overflow:hidden">
+<canvas id="x5MagFieldCanvas" aria-label="Interaktivní 3D globus se schematickými siločarami magnetického pole Země" tabindex="0" role="application" style="display:block;width:100%;height:min(68vw,560px);min-height:330px;touch-action:none"></canvas>
+<div id="x5MagFieldStatus" style="position:absolute;left:10px;top:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Magnetické pole X-5 · připraveno</div>
+<div style="position:absolute;right:10px;bottom:10px;padding:7px 9px;border-radius:8px;background:#061526d9;color:#e8f5ff;font-size:11px">Země · dipólové siločáry</div>
+</div>
+<div class="row" style="margin-top:10px">
+<button type="button" id="x5MagFieldPlay" aria-pressed="true">⏸ Pozastavit rotaci</button>
+<button type="button" id="x5MagFieldReset">↺ Výchozí pohled</button>
+<label class="small" for="x5MagFieldZoom">Přiblížení</label><input id="x5MagFieldZoom" type="range" min=".75" max="1.35" step=".05" value="1">
+</div>
+<p class="small" id="x5MagFieldNote">Modré a tyrkysové křivky: schematické uzavřené siločáry dipólového pole. Model je vizualizace geometrie pole, nikoli výstraha ani potvrzení geomagnetické subbouře.</p>
+</section>
 <section class="panel" id="groundCrosscheckPanel"><h2>🌍 Nezávislá pozemní kontrola subbouře · Kyoto + INTERMAGNET</h2><p class="small">AE/AL/AU z WDC Kyoto a minutová měření H ze stanic NGK, BEL, HLP a HRB. HLP (Hel) je provozní náhradní stanice X-5 ověřená samostatným testem sběru; HRB zůstává sledována jako stanice s opožděnými daty. HLP není oficiální náhradou INTERMAGNET. Pro živou kontrolu se uznávají pouze časově platné záznamy; publikačně opožděné Kyoto hodnoty zůstávají archivním kontextem. Ani shoda pozemních měření sama o sobě nepotvrzuje subbouři.</p><div class="grid"><div class="metric"><span>WDC Kyoto · AE / AL / AU</span><b id="groundAeValues">—</b><span id="groundAeMeta">Čeká se na data</span></div><div class="metric"><span>INTERMAGNET · stanice s platným ΔH</span><b id="groundStationCount">—</b><span id="groundStationMeta">Čeká se na data</span></div></div><p class="status stale" id="groundCrosscheckStatus">Nezávislá pozemní kontrola čeká na data.</p><p class="small" id="groundCrosscheckDetail">Výpočet ΔH porovnává vzorky vzdálené přibližně 15 minut. Interní práh 5 nT je pouze orientační regionální screening X-5, nikoli oficiální práh INTERMAGNET.</p></section>
 <section class="panel" id="x5CrossCheckPanel"><h2>🧭 Srovnání geomagnetických ukazatelů X-5</h2><p class="small">Společné vyhodnocení posledních dostupných údajů Kp, Dst, IMF a slunečního větru. Jednotlivé zdroje mají vlastní čas měření; nejde o synchronní měření v jedné sekundě.</p><div class="grid"><div class="metric"><span>Kp · NOAA</span><b id="crossKp">—</b></div><div class="metric"><span>Dst · WDC Kyoto</span><b id="crossDst">—</b></div><div class="metric"><span>IMF Bz · nT</span><b id="crossBz">—</b></div><div class="metric"><span>IMF Bt · nT</span><b id="crossBt">—</b></div><div class="metric"><span>Sluneční vítr · km/s</span><b id="crossSpeed">—</b></div><div class="metric"><span>GOES-19 Hp · nT</span><b id="crossHp">—</b></div></div><p class="status" id="crossAssessment">Čeká se na dostupná měření.</p><p class="small" id="crossMethod">Vyhodnocení je orientační screening podmínek; samo o sobě nepotvrzuje subbouři.</p></section>
 <section class="panel" id="geomagHistoryPanel"><h2>📚 Archiv geomagnetických výstrah NOAA · G1–G5</h2><p class="small" id="geomagHistoryStatus">Načítám archiv potvrzených a předpovědních výstrah NOAA…</p><div id="geomagHistoryList"><p class="small">Čeká se na archiv.</p></div><canvas id="geomagHistoryChart" width="900" height="240" role="img" aria-label="Počet geomagnetických výstrah NOAA podle stupně G1 až G5"></canvas><p class="small">Graf zobrazuje počet potvrzených výstrah a sledování podle stupně G1–G5 za uchovávané období 180 dní. Archiv rozlišuje potvrzená upozornění (A) a výstrahy / sledování (W). Stupeň G je převzat z produktového kódu NOAA; nejde o vlastní odhad X-5.</p></section>
@@ -380,4 +395,63 @@ async function loadIntermagnet(){
   Externí data, knihovny a materiály třetích stran podléhají vlastním licenčním podmínkám.
   <a href="./COPYRIGHT.md" style="color:#176b91">Autorská práva a pravidla používání</a>.
 </footer>
-</body></html>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js"></script>
+<script>
+(function(){
+ const canvas=document.getElementById('x5MagFieldCanvas');if(!canvas)return;
+ const ctx=canvas.getContext('2d'),status=document.getElementById('x5MagFieldStatus');
+ let w=0,h=0,dpr=1,yaw=-.45,pitch=.22,zoom=1,playing=true,last=0,frame=0,drag=null;
+ let land=null;
+ function resize(){const r=canvas.getBoundingClientRect();w=Math.max(300,r.width);h=Math.max(300,r.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+ function project(lat,lon,radius=1){
+  const la=lat*Math.PI/180,lo=lon*Math.PI/180+yaw;
+  const x=Math.cos(la)*Math.sin(lo),y=Math.sin(la)*Math.cos(pitch)-Math.cos(la)*Math.cos(lo)*Math.sin(pitch),z=Math.sin(la)*Math.sin(pitch)+Math.cos(la)*Math.cos(lo)*Math.cos(pitch);
+  const R=Math.min(w*.34,h*.34)*zoom*radius;
+  return {x:w/2+x*R,y:h/2-y*R,z,R};
+ }
+ function ring(R){ctx.beginPath();ctx.arc(w/2,h/2,R,0,Math.PI*2);}
+ function draw(){
+  ctx.clearRect(0,0,w,h);const R=Math.min(w*.34,h*.34)*zoom;
+  const bg=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,R*1.65);bg.addColorStop(0,'#1b4c6d');bg.addColorStop(1,'#061729');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const earth=ctx.createRadialGradient(w/2-R*.32,h/2-R*.42,R*.04,w/2,h/2,R);earth.addColorStop(0,'#5aa8b2');earth.addColorStop(.55,'#1c718e');earth.addColorStop(1,'#0a2945');ctx.fillStyle=earth;ring(R);ctx.fill();
+  ctx.save();ring(R);ctx.clip();
+  const term=ctx.createLinearGradient(w/2-R,h/2,w/2+R,h/2);term.addColorStop(0,'rgba(2,12,28,.48)');term.addColorStop(.42,'rgba(2,12,28,.08)');term.addColorStop(.62,'rgba(255,244,205,.035)');term.addColorStop(1,'rgba(255,255,255,.12)');ctx.fillStyle=term;ctx.fillRect(w/2-R,h/2-R,2*R,2*R);
+  ctx.strokeStyle='rgba(204,235,247,.25)';ctx.lineWidth=1;
+  for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();for(let lon=-180;lon<=180;lon+=3){const p=project(lat,lon);if(lon===-180)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+  for(let lon=-180;lon<180;lon+=30){ctx.beginPath();for(let lat=-89;lat<=89;lat+=3){const p=project(lat,lon);if(lat===-89)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+  if(land&&window.d3){try{const projection=d3.geoOrthographic().translate([w/2,h/2]).scale(R).rotate([yaw*180/Math.PI,-pitch*180/Math.PI,0]).clipAngle(90);const path=d3.geoPath(projection,ctx);land.features.forEach(f=>{ctx.beginPath();path(f);ctx.fillStyle='#82a77c';ctx.fill();ctx.strokeStyle='rgba(220,242,211,.85)';ctx.lineWidth=.65;ctx.stroke();});}catch(e){status.textContent='Geografie nedostupná · zobrazen základní globus';}}
+  // Schematické dipólové siločáry: r = L cos²(magnetické šířky).
+  // Magnetická osa je záměrně zjednodušená; křivky nejsou datovým produktem NOAA.
+  const colors=['#55d8ff','#36b9f4','#a2e8ff','#f4c86a'];
+  [1.18,1.35,1.6,2.0,2.6].forEach((L,index)=>{
+   const maxLat=Math.acos(Math.sqrt(1/L))*180/Math.PI;
+   for(let side=0;side<2;side++){
+    ctx.beginPath();let started=false;
+    for(let i=0;i<=100;i++){
+     const mlat=-maxLat+2*maxLat*i/100;
+     const r=L*Math.pow(Math.cos(mlat*Math.PI/180),2);
+     const lon=(side?180:0)+index*17+Math.sin(mlat*Math.PI/180)*8+frame*.6;
+     const p=project(mlat,lon,r);
+     if(p.z>0){if(!started){ctx.moveTo(p.x,p.y);started=true;}else ctx.lineTo(p.x,p.y);}else started=false;
+    }
+    ctx.strokeStyle=colors[index%colors.length];ctx.globalAlpha=.88;ctx.lineWidth=index===0?2:1.55;ctx.stroke();ctx.globalAlpha=1;
+   }
+  });
+  // Polar caps and dipole-axis markers.
+  [-1,1].forEach(sign=>{const p=project(sign*78,0,1.005);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,R*.045),0,Math.PI*2);ctx.fillStyle='rgba(100,220,255,.22)';ctx.fill();ctx.strokeStyle='#8de8ff';ctx.lineWidth=1.2;ctx.stroke();});
+  ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
+  status.textContent='Magnetické pole X-5 · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(land?'geografie načtena':'načítám geografii');
+ }
+ function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
+ fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(g=>{if(g&&Array.isArray(g.features))land=g;}).catch(()=>fetch('./data/ne_110m_land.geojson',{cache:'force-cache'}).then(r=>r.json()).then(g=>land=g).catch(()=>{}));
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)/Math.max(180,w)*2.5;pitch=Math.max(-1.15,Math.min(1.15,drag.pitch+(e.clientY-drag.y)/Math.max(180,h)*2));});
+ canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ canvas.addEventListener('keydown',e=>{const d=.12;if(e.key==='ArrowLeft')yaw-=d;else if(e.key==='ArrowRight')yaw+=d;else if(e.key==='ArrowUp')pitch=Math.max(-1.15,pitch-d);else if(e.key==='ArrowDown')pitch=Math.min(1.15,pitch+d);else return;e.preventDefault();});
+ document.getElementById('x5MagFieldPlay').addEventListener('click',()=>{playing=!playing;const b=document.getElementById('x5MagFieldPlay');b.textContent=playing?'⏸ Pozastavit rotaci':'▶ Spustit rotaci';b.setAttribute('aria-pressed',String(playing));});
+ document.getElementById('x5MagFieldReset').addEventListener('click',()=>{yaw=-.45;pitch=.22;zoom=1;document.getElementById('x5MagFieldZoom').value='1';});
+ document.getElementById('x5MagFieldZoom').addEventListener('input',e=>zoom=Number(e.target.value));
+ if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ resize();requestAnimationFrame(tick);
+})();
+</script></body></html>
