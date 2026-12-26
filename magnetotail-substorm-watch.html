@@ -550,21 +550,44 @@ async function loadIntermagnet(){
   });
   const measureStatus=document.getElementById('x5MagFieldMeasurementsStatus');
   if(measureStatus)measureStatus.textContent=window.x5GlobeGroundStatus||('INTERMAGNET: '+visibleStations+' stanic právě viditelných na přivrácené polokouli.');
-  // Schematické dipólové siločáry: r = L cos²(magnetické šířky).
-  // Magnetická osa je záměrně zjednodušená; křivky nejsou datovým produktem NOAA.
-  const colors=['#55d8ff','#36b9f4','#a2e8ff','#f4c86a'];
-  [1.18,1.35,1.6,2.0,2.6].forEach((L,index)=>{
-   const maxLat=Math.acos(Math.sqrt(1/L))*180/Math.PI;
-   for(let side=0;side<2;side++){
-    ctx.beginPath();let started=false;
-    for(let i=0;i<=100;i++){
-     const mlat=-maxLat+2*maxLat*i/100;
-     const r=L*Math.pow(Math.cos(mlat*Math.PI/180),2);
-     const lon=(side?180:0)+index*17+Math.sin(mlat*Math.PI/180)*8+frame*.6;
-     const p=project(mlat,lon,r);
-     if(p.z>0){if(!started){ctx.moveTo(p.x,p.y);started=true;}else ctx.lineTo(p.x,p.y);}else started=false;
+  // Prostorové dipólové siločáry: r = L·sin²(theta) v magnetických souřadnicích.
+  // Magnetická osa je nakloněna přibližně o 11° vůči geografické ose; model je idealizovaný dipól.
+  const fieldLevels=[1.10,1.18,1.30,1.48,1.72,2.02,2.38,2.78];
+  const fieldColors=['#8cecff','#58d8ff','#38b9f4','#8de4ff','#62c9ee','#f0d18a','#73cce8','#b3eaff'];
+  const dipoleTilt=11*Math.PI/180,magSpin=frame*.10;
+  function magneticPoint(theta,phi,r){
+   const mx=Math.sin(theta)*Math.cos(phi+magSpin)*r;
+   const my=Math.sin(theta)*Math.sin(phi+magSpin)*r;
+   const mz=Math.cos(theta)*r;
+   // Rotate magnetic coordinates into geographic coordinates around Y.
+   const gx=mx*Math.cos(dipoleTilt)+mz*Math.sin(dipoleTilt);
+   const gy=my;
+   const gz=-mx*Math.sin(dipoleTilt)+mz*Math.cos(dipoleTilt);
+   const lat=Math.atan2(gz,Math.hypot(gx,gy))*180/Math.PI;
+   const lon=Math.atan2(gy,gx)*180/Math.PI;
+   return project(lat,lon,r);
+  }
+  fieldLevels.forEach((L,index)=>{
+   const theta0=Math.asin(1/Math.sqrt(L));
+   const lineCount=index<3?10:8;
+   for(let k=0;k<lineCount;k++){
+    const phi=2*Math.PI*k/lineCount+(index%2)*Math.PI/lineCount;
+    ctx.beginPath();let started=false,previousVisible=false;
+    for(let i=0;i<=180;i++){
+     const theta=theta0+(Math.PI-2*theta0)*i/180;
+     const radius=L*Math.pow(Math.sin(theta),2);
+     const p=magneticPoint(theta,phi,radius);
+     if(p.z>0){
+      if(!previousVisible){ctx.moveTo(p.x,p.y);started=true;}
+      else ctx.lineTo(p.x,p.y);
+      previousVisible=true;
+     }else previousVisible=false;
     }
-    ctx.strokeStyle=colors[index%colors.length];ctx.globalAlpha=.88;ctx.lineWidth=index===0?2:1.55;ctx.stroke();ctx.globalAlpha=1;
+    ctx.save();
+    ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<3?.82:.62;
+    ctx.lineWidth=index<2?1.8:1.25;
+    ctx.shadowColor=fieldColors[index];ctx.shadowBlur=index<3?5:2;
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore();
    }
   });
   // Polar caps and dipole-axis markers.
