@@ -64,6 +64,18 @@
 </div>
 <p class="small" id="x5MagnetosphereHistoryStatus" style="margin:6px 0 0">Čeká se na minutová data NOAA…</p>
 </div>
+<section class="panel" id="x5CoupledResponsePanel" style="margin-top:14px">
+<h3>🧭 Časová souvislost IMF · GOES · INTERMAGNET</h3>
+<p class="small">Porovnání změn slunečního větru s odezvou družic GOES-18/19 a pozemních magnetometrů. Párování používá blízké časové značky; nesoučasná nebo zastaralá měření se nevyhodnocují jako souběžná.</p>
+<div class="grid">
+<div class="metric"><span>IMF Bz · poslední platný vzorek</span><b id="x5CoupledBz">—</b><span id="x5CoupledBzTime">Čeká se na data</span></div>
+<div class="metric"><span>GOES-18 · změna Hp</span><b id="x5CoupledHp18">—</b><span id="x5CoupledHp18Time">Čeká se na časový pár</span></div>
+<div class="metric"><span>GOES-19 · změna Hp</span><b id="x5CoupledHp19">—</b><span id="x5CoupledHp19Time">Čeká se na časový pár</span></div>
+<div class="metric"><span>INTERMAGNET · regionální ΔH</span><b id="x5CoupledGround">—</b><span id="x5CoupledGroundTime">Čeká se na stanice</span></div>
+</div>
+<p class="status stale" id="x5CoupledAssessment">Čeká se na souběžná měření.</p>
+<p class="small" id="x5CoupledMethod">Tento přehled hledá časovou souvislost, nikoli příčinnou vazbu. GOES Hp a pozemní ΔH jsou odlišná měření; samotná shoda nepotvrzuje subbouři.</p>
+</section>
 <p class="status stale" id="x5MagnetosphereStatus" style="margin-top:10px">Načítám NOAA RTSW…</p>
 <p class="small" id="x5MagnetosphereMethod">Výpočet používá poslední platné měření; při zastaralých datech se modelový tvar neaktualizuje. Nejde o potvrzení geomagnetické subbouře.</p>
 </section>
@@ -329,7 +341,7 @@ $('updated').textContent='GOES-19: '+(time||'čas neuveden')+' · GOES-18: '+(t1
 const ageText=(name,row,f,limit)=>{const age=f.age===null?'věk neznámý':fmt(f.age,1)+' min';const stamp=sampleTime(row);const utc=stamp===null?'čas UTC neuveden':new Date(stamp).toISOString().replace('T',' ').replace('.000Z',' UTC');return name+': '+f.label+' ('+age+'; limit '+limit+' min; '+utc+')';};
 $('freshness').textContent='Kontrola aktuálnosti zdrojových měření — '+[ageText('GOES-19',gr,goFresh,30),ageText('GOES-18',gr18,go18Fresh,30),ageText('IMF',mr,magFresh,15),ageText('sluneční vítr',pr,windFresh,15)].join(' · ')+'.';
 const rows=gh.map(x=>({time:x.time_tag||'',hp:num(x.Hp)}));draw(rows);
-x5Goes18Rows=gh18;x5Goes19Rows=gh;
+x5Goes18Rows=gh18;x5Goes19Rows=gh;updateCoupledResponse();
 const screeningReady=goFresh.ok&&magFresh.ok&&windFresh.ok;
 const south=magFresh.ok&&bz!==null&&bz<=-5,fast=windFresh.ok&&speed!==null&&speed>=500,goes=goFresh.ok?rows.filter(x=>x.hp!==null).slice(-30):[];
 
@@ -342,6 +354,43 @@ else if(south&&(fast||variation)){a.className='status warn';a.textContent='Podm�
 else{a.className='status';a.textContent='Bez dostatečné kombinace sledovaných signálů pro zvýšený screening substormu. To nevylučuje lokální aurorální aktivitu.';}
 }catch(e){a.className='status warn';a.textContent='Aktuální data se nepodařilo načíst: '+e.message+'. Zkontrolujte připojení nebo dostupnost NOAA SWPC.';$('updated').textContent='Čas aktualizace: '+new Date().toLocaleString('cs-CZ');}}
 $('refresh').addEventListener('click',()=>{load();loadKyoto();loadGeomagHistory();loadIntermagnet();});load();loadKyoto();loadDst();loadGeomagHistory();loadIntermagnet();updateX5CrossCheck();setInterval(updateX5CrossCheck,60000);setInterval(load,300000);setInterval(loadKyoto,300000);setInterval(loadIntermagnet,300000);setInterval(loadDst,900000);setInterval(loadGeomagHistory,900000);
+function updateCoupledResponse(){
+ const put=(id,value)=>{const e=$(id);if(e)e.textContent=value;};
+ const now=Date.now(),mag=Array.isArray(window.x5LastMagRows)?window.x5LastMagRows:[];
+ const latestMag=mag.filter(r=>num(r.bz_gsm)!==null&&sampleTime(r)!==null&&sampleTime(r)<=now+300000).sort((a,b)=>sampleTime(a)-sampleTime(b)).slice(-1)[0];
+ const mt=latestMag?sampleTime(latestMag):null,bz=latestMag?num(latestMag.bz_gsm):null;
+ put('x5CoupledBz',bz===null?'—':fmt(bz,2)+' nT');
+ put('x5CoupledBzTime',mt===null?'Čas IMF nedostupný':new Date(mt).toISOString().replace('T',' ').replace('.000Z',' UTC'));
+ function hpDelta(rows){
+  const valid=(rows||[]).map(r=>({t:sampleTime(r),v:num(r.Hp)})).filter(p=>p.t!==null&&p.v!==null&&p.t<=now+300000).sort((a,b)=>a.t-b.t);
+  if(!valid.length)return null;
+  const last=valid[valid.length-1],prior=valid.filter(p=>p.t<=last.t-12*60000).slice(-1)[0];
+  if(!prior||last.t-prior.t>25*60000||last.t-prior.t<12*60000)return null;
+  return {delta:last.v-prior.v,t:last.t,prior:prior.t};
+ }
+ const h18=hpDelta(x5Goes18Rows),h19=hpDelta(x5Goes19Rows);
+ const pair=(h)=>h&&mt!==null&&Math.abs(h.t-mt)<=5*60000;
+ put('x5CoupledHp18',h18?(h18.delta>0?'+':'')+fmt(h18.delta,2)+' nT':'—');
+ put('x5CoupledHp19',h19?(h19.delta>0?'+':'')+fmt(h19.delta,2)+' nT':'—');
+ put('x5CoupledHp18Time',h18?'ΔHp za '+Math.round((h18.t-h18.prior)/60000)+' min · '+new Date(h18.t).toISOString().slice(11,19)+' UTC'+(pair(h18)?' · časově blízko IMF':' · mimo párovací okno'):'Chybí platný pár 12–25 min');
+ put('x5CoupledHp19Time',h19?'ΔHp za '+Math.round((h19.t-h19.prior)/60000)+' min · '+new Date(h19.t).toISOString().slice(11,19)+' UTC'+(pair(h19)?' · časově blízko IMF':' · mimo párovací okno'):'Chybí platný pár 12–25 min');
+ const snap=window.x5IntermagnetSnapshot,ids=['NGK','BEL','HLP','HRB'],deltas=[];
+ ids.forEach(code=>{const rows=snap&&snap.stations&&snap.stations[code]&&snap.stations[code].rows||[];
+  const valid=rows.map(r=>({t:Date.parse(r.Time||r.time||''),h:num(r.H)})).filter(p=>Number.isFinite(p.t)&&p.h!==null&&p.t<=now+300000).sort((a,b)=>a.t-b.t);
+  if(!valid.length)return;const last=valid[valid.length-1],age=(now-last.t)/60000,target=last.t-15*60000;
+  if(age< -5||age>30)return;const prior=valid.filter(p=>p.t<=target+3*60000&&p.t>=target-3*60000).slice(-1)[0];
+  if(prior&&last.t>prior.t)deltas.push({code,delta:last.h-prior.h,t:last.t});
+ });
+ const aligned=deltas.length>=2&&Math.max(...deltas.map(x=>x.t))-Math.min(...deltas.map(x=>x.t))<=5*60000;
+ put('x5CoupledGround',aligned?deltas.map(x=>x.code+' '+(x.delta>0?'+':'')+fmt(x.delta,1)).join(' · '):'—');
+ put('x5CoupledGroundTime',aligned?'ΔH za přibližně 15 min · '+deltas.length+' stanic':'Nedostatek souběžných platných stanic');
+ const hpPaired=[h18,h19].filter(pair).length;
+ const out=$('x5CoupledAssessment'),method=$('x5CoupledMethod');
+ if(!mt||!latestMag){out.className='status stale';out.textContent='Nedostatek platných časových značek IMF; souvislost nelze posoudit.';}
+ else if(!hpPaired&&!aligned){out.className='status stale';out.textContent='Nedostatek časově souběžných dat GOES a INTERMAGNET pro porovnání s IMF.';}
+ else{out.className='status';out.textContent='Časové porovnání připraveno: '+hpPaired+'/2 řad GOES má platný pár v okně ±5 min od IMF; '+(aligned?'pozemní stanice mají souběžné časové páry.':'pozemní souběh zatím není dostatečný.')+' Bez samostatného potvrzení subbouře.';}
+ method.textContent='IMF: '+(mt?new Date(mt).toISOString().replace('T',' ').replace('.000Z',' UTC'):'čas nedostupný')+'. GOES Hp: změna mezi vzorky vzdálenými 12–25 min; čas koncového vzorku musí být do ±5 min od IMF. INTERMAGNET ΔH: přibližně 15 min, nejméně dvě stanice s koncovými časy v rozmezí 5 min. Jde o časovou souvislost, nikoli důkaz příčiny.';
+}
 function renderGroundCrosscheck(kyoto,ground){
  const values=$('groundAeValues'),aeMeta=$('groundAeMeta'),count=$('groundStationCount'),stationMeta=$('groundStationMeta'),status=$('groundCrosscheckStatus'),detail=$('groundCrosscheckDetail');
  if(!values||!status)return;
@@ -389,7 +438,7 @@ async function loadIntermagnet(){
  try{
   const response=await fetch('./data/space-weather/intermagnet-ground.json?ts='+Date.now(),{cache:'no-store',headers:{Accept:'application/json'}});
   if(!response.ok)throw Error('HTTP '+response.status);
-  const data=await response.json();window.x5IntermagnetSnapshot=data;renderGroundCrosscheck(window.x5KyotoGroundSnapshot||null,data);
+  const data=await response.json();window.x5IntermagnetSnapshot=data;renderGroundCrosscheck(window.x5KyotoGroundSnapshot||null,data);updateCoupledResponse();
   let active=0,stale=0,missing=0,totalInvalidF=0,totalInvalidHDZ=0,qualityStations=0;
   ids.forEach(code=>{
    const item=data.stations&&data.stations[code],value=$('im-'+code.toLowerCase()),meta=$('im-'+code.toLowerCase()+'-meta');
