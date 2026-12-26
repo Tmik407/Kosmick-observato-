@@ -601,7 +601,8 @@ async function loadIntermagnet(){
    historyCtx.strokeStyle='#d5e0e8';historyCtx.lineWidth=1;
    for(let k=0;k<=4;k++){const gy=py+ph*k/4;historyCtx.beginPath();historyCtx.moveTo(left,gy);historyCtx.lineTo(W-right,gy);historyCtx.stroke();historyCtx.fillStyle='#607382';historyCtx.textAlign='right';historyCtx.fillText((q.max-(q.max-q.min)*k/4).toFixed(index===2?1:0),left-10,gy+5);}
    historyCtx.strokeStyle=q.color;historyCtx.lineWidth=2.5;historyCtx.beginPath();let drawing=false;
-   q.values.forEach(pt=>{const x=left+(pt.t-start)/3600000*plotW,yy=py+(q.max-pt.v)/(q.max-q.min)*ph;if(x<left||x>W-right||!Number.isFinite(yy))return;if(!drawing){historyCtx.moveTo(x,yy);drawing=true;}else historyCtx.lineTo(x,yy);});historyCtx.stroke();
+   let previousTime=null;
+   q.values.forEach(pt=>{const x=left+(pt.t-start)/3600000*plotW,yy=py+(q.max-pt.v)/(q.max-q.min)*ph;if(x<left||x>W-right||!Number.isFinite(yy))return;if(!drawing||previousTime===null||pt.t-previousTime>120000){historyCtx.moveTo(x,yy);drawing=true;}else historyCtx.lineTo(x,yy);previousTime=pt.t;});historyCtx.stroke();
    historyCtx.fillStyle='#607382';historyCtx.textAlign='left';historyCtx.font='14px Arial';historyCtx.fillText(new Date(start).toISOString().slice(11,16)+' UTC',left,py+ph+18);historyCtx.textAlign='right';historyCtx.fillText(new Date(now).toISOString().slice(11,16)+' UTC',W-right,py+ph+18);
   });
   const latestMag=ms.length?new Date(timeOf(ms[ms.length-1])).toISOString().slice(11,16)+' UTC':'bez vzorku';
