@@ -21,7 +21,7 @@ STATIONS = [
     {"code": "NGK", "name": "Niemegk", "country": "Německo"},
     {"code": "BEL", "name": "Belsk", "country": "Polsko"},
     {"code": "HRB", "name": "Hurbanovo", "country": "Slovensko"},
-    {"code": "HLP", "name": "Hel", "country": "Polsko", "role": "náhradní kandidát – test dostupnosti"},
+    {"code": "HLP", "name": "Hel", "country": "Polsko", "role": "provozní náhradní stanice X-5; nejde o oficiální náhradu INTERMAGNET"},
 ]
 DATA_TYPE = "best-avail"
 CADENCE = "PT1M"
