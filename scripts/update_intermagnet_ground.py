@@ -35,14 +35,14 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def get_json(endpoint: str, params: dict, timeout: int = 45) -> dict:
+def get_json(endpoint: str, params: dict, timeout: int = 20) -> dict:
     url = f"{BASE}/{endpoint}?" + urlencode(params)
     req = Request(url, headers={
         "User-Agent": "Observatory-X5/1.1 (INTERMAGNET HAPI collector)",
         "Accept": "application/json",
     })
     last_error = None
-    for attempt in range(1, 4):
+    for attempt in range(1, 3):
         try:
             with urlopen(req, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8-sig"))
@@ -54,7 +54,7 @@ def get_json(endpoint: str, params: dict, timeout: int = 45) -> dict:
         except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, RuntimeError) as exc:
             last_error = exc
             # HAPI transient failures must not abort the other stations.
-            if attempt < 3:
+            if attempt < 2:
                 time.sleep(2 * attempt)
     raise RuntimeError(f"HAPI {endpoint} failed after 3 attempts: {last_error}")
 
