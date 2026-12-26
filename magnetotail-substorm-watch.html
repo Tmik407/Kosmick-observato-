@@ -575,7 +575,7 @@ async function loadIntermagnet(){
   // Prostorové dipólové siločáry: r = L·sin²(theta) v magnetických souřadnicích.
   // Magnetická osa je nakloněna přibližně o 11° vůči geografické ose; model je idealizovaný dipól.
   const fieldLevels=[1.12,1.28,1.50,1.82,2.22,2.70];
-  const fieldColors=['#7fe7ff','#55d2ff','#42b9f2','#83dfff','#e8c879','#a8e9ff'];
+  const fieldColors=['#b8f5ff','#55e8ff','#28c7ff','#79dcff','#ffd36b','#a8efff'];
   const dipoleTilt=11*Math.PI/180,magSpin=frame*.10;
   function magneticPoint(theta,phi,r){
    const mx=Math.sin(theta)*Math.cos(phi+magSpin)*r;
@@ -591,7 +591,7 @@ async function loadIntermagnet(){
   function drawFieldArrow(tip,tail,color){
    if(tip.z<=0||tail.z<=0)return;
    const dx=tip.x-tail.x,dy=tip.y-tail.y,len=Math.hypot(dx,dy);if(len<2)return;
-   const ux=dx/len,uy=dy/len,size=5.5;
+   const ux=dx/len,uy=dy/len,size=8;
    ctx.beginPath();ctx.moveTo(tip.x,tip.y);
    ctx.lineTo(tip.x-size*ux+size*.58*uy,tip.y-size*uy-size*.58*ux);
    ctx.lineTo(tip.x-size*ux-size*.58*uy,tip.y-size*uy+size*.58*ux);
@@ -599,7 +599,7 @@ async function loadIntermagnet(){
   }
   fieldLevels.forEach((L,index)=>{
    const theta0=Math.asin(1/Math.sqrt(L));
-   const lineCount=index<2?7:5;
+   const lineCount=index<2?8:6;
    for(let k=0;k<lineCount;k++){
     const phi=2*Math.PI*k/lineCount+(index%2)*Math.PI/lineCount;
     const points=[];
@@ -614,13 +614,16 @@ async function loadIntermagnet(){
      else previousVisible=false;
     });
     ctx.save();
-    ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<2?.78:.52;
-    ctx.lineWidth=index===0?1.8:1.25;
-    ctx.shadowColor=fieldColors[index];ctx.shadowBlur=index<2?4:1.5;
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+    // Broad translucent halo first, then a crisp luminous core for tablet visibility.
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.save();ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<2?.30:.20;
+    ctx.lineWidth=index<2?7:5.5;ctx.shadowColor=fieldColors[index];ctx.shadowBlur=14;ctx.stroke();ctx.restore();
+    ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<2?1:.86;
+    ctx.lineWidth=index<2?2.8:2.2;
+    ctx.shadowColor=fieldColors[index];ctx.shadowBlur=8;ctx.stroke();
     // Direction arrows point from the magnetic-south region toward magnetic north.
     const arrowIndex=112,tip=points[arrowIndex],tail=points[arrowIndex+4];
-    drawFieldArrow(tip,tail,fieldColors[index]);
+    ctx.shadowBlur=5;drawFieldArrow(tip,tail,fieldColors[index]);
     ctx.restore();
    }
   });
