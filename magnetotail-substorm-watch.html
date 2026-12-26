@@ -344,25 +344,30 @@ async function loadIntermagnet(){
  const ids=['NGK','BEL','HLP','HRB'];
  const fmt=(v)=>{if(v===null||v===undefined||v===''||v===99999||v===999999)return '—';const n=Number(v);return Number.isFinite(n)?n.toFixed(1):'—';};
  const val=(row,key)=>{if(!row)return null;const k=Object.keys(row).find(x=>x.toLowerCase()===key.toLowerCase());return k?row[k]:null;};
+ const valid=(v)=>v!==null&&v!==undefined&&v!==''&&v!==99999&&v!==999999&&Number.isFinite(Number(v));
  const stamp=(s)=>{const d=new Date(s);return Number.isNaN(d.getTime())?String(s||'—'):d.toLocaleString('cs-CZ',{timeZone:'UTC'})+' UTC';};
  try{
   const response=await fetch('./data/space-weather/intermagnet-ground.json?ts='+Date.now(),{cache:'no-store',headers:{Accept:'application/json'}});
   if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();window.x5IntermagnetSnapshot=data;renderGroundCrosscheck(window.x5KyotoGroundSnapshot||null,data);
-  let active=0,stale=0,missing=0;
+  let active=0,stale=0,missing=0,totalInvalidF=0,totalInvalidHDZ=0,qualityStations=0;
   ids.forEach(code=>{
    const item=data.stations&&data.stations[code],value=$('im-'+code.toLowerCase()),meta=$('im-'+code.toLowerCase()+'-meta');
    if(!item||!item.latest){missing++;value.textContent='Bez dat';meta.textContent=(data.errors&&data.errors[code])||'Zatím nebyl uložen platný záznam';return;}
    const row=item.latest;const h=val(row,'H'),z=val(row,'Z'),d=val(row,'D');
    value.textContent='H '+fmt(h)+' · Z '+fmt(z)+' · F '+fmt(val(row,'F'))+' nT';
-   meta.textContent='D '+fmt(d)+'′ · '+stamp(item.latestTime)+' · stáří '+item.ageMinutes+' min';
+   const rows=Array.isArray(item.rows)?item.rows:[],quality={F:0,H:0,D:0,Z:0};
+   rows.forEach(r=>['F','H','D','Z'].forEach(k=>{if(valid(val(r,k)))quality[k]++;}));
+   const invalidF=rows.length-quality.F,invalidHDZ=rows.length-Math.min(quality.H,quality.D,quality.Z);
+   totalInvalidF+=invalidF;totalInvalidHDZ+=invalidHDZ;qualityStations++;
+   meta.textContent='D '+fmt(d)+'′ · '+stamp(item.latestTime)+' · stáří '+item.ageMinutes+' min · kvalita ('+rows.length+' vzorků): F platných '+quality.F+'/'+rows.length+', neplatných '+invalidF+'; H/D/Z platné '+quality.H+'/'+rows.length+'/'+quality.D+'/'+rows.length+'/'+quality.Z+'/'+rows.length;
    if(item.stale){stale++;meta.style.color='#842f26';}else{active++;meta.style.color='#145c39';}
   });
   const status=$('im-status'),note=$('im-note');
   status.textContent=active===4?'4/4 aktuální':(active>0?active+'/4 aktuální':(stale?'Zpožděná data':'Nedostatek dat'));
   status.style.color=active===4?'#087eaf':'#a34a24';
   $('im-updated').textContent='Snímek: '+stamp(data.generatedAt);
-  note.textContent='INTERMAGNET HAPI · Best Available · minutová data. '+(missing?missing+' stanice bez záznamu. ':'')+(stale?stale+' stanice se zpožděním. ':'')+'Měření stanic není index subbouře.';
+  note.textContent='INTERMAGNET HAPI · Best Available · minutová data. '+(missing?missing+' stanice bez záznamu. ':'')+(stale?stale+' stanice se zpožděním. ':'')+'Kontrola kvality: '+qualityStations+' stanic, neplatné F celkem '+totalInvalidF+'; neplatné H/D/Z '+totalInvalidHDZ+' (počty chybných vzorků). Hodnoty 99999/999999 se považují za chybějící. Měření stanic není index subbouře.';
  }catch(err){
   $('im-status').textContent='Nedostupné';
   $('im-note').textContent='Datový snímek INTERMAGNET se nepodařilo načíst: '+String(err&&err.message||err)+'. Ostatní zdroje zůstávají nezávislé.';
