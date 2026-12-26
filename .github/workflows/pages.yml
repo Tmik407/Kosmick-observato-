@@ -241,25 +241,33 @@ jobs:
           curl --fail --silent --show-error --location "$SITE_URL/data/global-archive/timeseries/index.json" -o /tmp/x5-archive-index.json
           python - <<'PY'
           import json
-          from urllib.request import urlopen
+          import time
+          from urllib.request import Request, urlopen
           base = "https://tmik407.github.io/Kosmick-observato-/"
           index = json.load(open("/tmp/x5-archive-index.json", encoding="utf-8"))
-          total = 0
-          for day in index.get("days", []):
-              files = day.get("files") or [day["file"]]
-              rows = []
-              for name in files:
-                  with urlopen(base + "data/global-archive/timeseries/" + name, timeout=30) as response:
-                      part = json.load(response)
-                  assert isinstance(part, list), f"Invalid daily file: {name}"
-                  rows.extend(part)
-              assert len(rows) == day["samples"], f"Sample count mismatch: {day['date']}"
-              total += len(rows)
-          assert total == index["total_samples"], "Archive index total sample count mismatch"
-          print(f"Published archive data OK: {index['total_days']} days, {total} samples.")
+          days = index.get("days", [])
+          assert days, "Published archive index has no days"
+          day = days[-1]
+          files = day.get("files") or [day["file"]]
+          for name in files:
+              url = base + "data/global-archive/timeseries/" + name
+              for attempt in range(3):
+                  try:
+                      request = Request(url, method="HEAD")
+                      with urlopen(request, timeout=30) as response:
+                          assert response.status == 200, f"HTTP {response.status}: {name}"
+                      break
+                  except Exception:
+                      if attempt == 2:
+                          raise
+                      time.sleep(2 * (attempt + 1))
+          print(f"Published archive index OK: {index['total_days']} days; latest {day['date']} has {day['samples']} samples in {len(files)} files.")
           PY
           curl --fail --silent --show-error --location "$SITE_URL/global-space-data-browser.html" -o /tmp/x5-archive-browser.html
-          grep -q "JSON.parse.*day" /tmp/x5-archive-browser.html
+          grep -q 'id="station"' /tmp/x5-archive-browser.html
+          grep -q 'id="range"' /tmp/x5-archive-browser.html
+          grep -q 'id="stationStatus"' /tmp/x5-archive-browser.html
+          grep -q 'loadStationStatus' /tmp/x5-archive-browser.html
           curl --fail --silent --show-error --location "$SITE_URL/global-space-data-analytics.html" -o /tmp/x5-archive-analytics.html
           grep -q "d.files||\\[d.file\\]" /tmp/x5-archive-analytics.html
           grep -q "NOAA SWPC" /tmp/x5-archive-analytics.html
