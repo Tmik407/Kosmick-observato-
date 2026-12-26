@@ -552,14 +552,13 @@ async function loadIntermagnet(){
   if(measureStatus)measureStatus.textContent=window.x5GlobeGroundStatus||('INTERMAGNET: '+visibleStations+' stanic právě viditelných na přivrácené polokouli.');
   // Prostorové dipólové siločáry: r = L·sin²(theta) v magnetických souřadnicích.
   // Magnetická osa je nakloněna přibližně o 11° vůči geografické ose; model je idealizovaný dipól.
-  const fieldLevels=[1.10,1.18,1.30,1.48,1.72,2.02,2.38,2.78];
-  const fieldColors=['#8cecff','#58d8ff','#38b9f4','#8de4ff','#62c9ee','#f0d18a','#73cce8','#b3eaff'];
+  const fieldLevels=[1.12,1.28,1.50,1.82,2.22,2.70];
+  const fieldColors=['#7fe7ff','#55d2ff','#42b9f2','#83dfff','#e8c879','#a8e9ff'];
   const dipoleTilt=11*Math.PI/180,magSpin=frame*.10;
   function magneticPoint(theta,phi,r){
    const mx=Math.sin(theta)*Math.cos(phi+magSpin)*r;
    const my=Math.sin(theta)*Math.sin(phi+magSpin)*r;
    const mz=Math.cos(theta)*r;
-   // Rotate magnetic coordinates into geographic coordinates around Y.
    const gx=mx*Math.cos(dipoleTilt)+mz*Math.sin(dipoleTilt);
    const gy=my;
    const gz=-mx*Math.sin(dipoleTilt)+mz*Math.cos(dipoleTilt);
@@ -567,31 +566,52 @@ async function loadIntermagnet(){
    const lon=Math.atan2(gy,gx)*180/Math.PI;
    return project(lat,lon,r);
   }
+  function drawFieldArrow(tip,tail,color){
+   if(tip.z<=0||tail.z<=0)return;
+   const dx=tip.x-tail.x,dy=tip.y-tail.y,len=Math.hypot(dx,dy);if(len<2)return;
+   const ux=dx/len,uy=dy/len,size=5.5;
+   ctx.beginPath();ctx.moveTo(tip.x,tip.y);
+   ctx.lineTo(tip.x-size*ux+size*.58*uy,tip.y-size*uy-size*.58*ux);
+   ctx.lineTo(tip.x-size*ux-size*.58*uy,tip.y-size*uy+size*.58*ux);
+   ctx.closePath();ctx.fillStyle=color;ctx.globalAlpha=.95;ctx.fill();
+  }
   fieldLevels.forEach((L,index)=>{
    const theta0=Math.asin(1/Math.sqrt(L));
-   const lineCount=index<3?10:8;
+   const lineCount=index<2?7:5;
    for(let k=0;k<lineCount;k++){
     const phi=2*Math.PI*k/lineCount+(index%2)*Math.PI/lineCount;
-    ctx.beginPath();let started=false,previousVisible=false;
+    const points=[];
     for(let i=0;i<=180;i++){
      const theta=theta0+(Math.PI-2*theta0)*i/180;
      const radius=L*Math.pow(Math.sin(theta),2);
-     const p=magneticPoint(theta,phi,radius);
-     if(p.z>0){
-      if(!previousVisible){ctx.moveTo(p.x,p.y);started=true;}
-      else ctx.lineTo(p.x,p.y);
-      previousVisible=true;
-     }else previousVisible=false;
+     points.push(magneticPoint(theta,phi,radius));
     }
+    ctx.beginPath();let previousVisible=false;
+    points.forEach(p=>{
+     if(p.z>0){if(!previousVisible)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);previousVisible=true;}
+     else previousVisible=false;
+    });
     ctx.save();
-    ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<3?.82:.62;
-    ctx.lineWidth=index<2?1.8:1.25;
-    ctx.shadowColor=fieldColors[index];ctx.shadowBlur=index<3?5:2;
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore();
+    ctx.strokeStyle=fieldColors[index];ctx.globalAlpha=index<2?.78:.52;
+    ctx.lineWidth=index===0?1.8:1.25;
+    ctx.shadowColor=fieldColors[index];ctx.shadowBlur=index<2?4:1.5;
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+    // Direction arrows point from the magnetic-south region toward magnetic north.
+    const arrowIndex=112,tip=points[arrowIndex],tail=points[arrowIndex+4];
+    drawFieldArrow(tip,tail,fieldColors[index]);
+    ctx.restore();
    }
   });
-  // Polar caps and dipole-axis markers.
-  [-1,1].forEach(sign=>{const p=project(sign*78,0,1.005);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,R*.045),0,Math.PI*2);ctx.fillStyle='rgba(100,220,255,.22)';ctx.fill();ctx.strokeStyle='#8de8ff';ctx.lineWidth=1.2;ctx.stroke();});
+  // Tilted magnetic poles are shown separately from geographic poles.
+  [{theta:0,label:'N',color:'#83e8ff'},{theta:Math.PI,label:'S',color:'#f0c978'}].forEach(pole=>{
+   const p=magneticPoint(pole.theta,0,1.018);
+   if(p.z<=0)return;
+   ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,R*.028),0,Math.PI*2);
+   ctx.fillStyle=pole.color;ctx.shadowColor=pole.color;ctx.shadowBlur=8;ctx.fill();
+   ctx.shadowBlur=0;ctx.strokeStyle='#f4fbff';ctx.lineWidth=1.3;ctx.stroke();
+   ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillStyle='#f4fbff';
+   ctx.fillText('MAG '+pole.label,p.x,p.y-9);
+  });
   ctx.restore();ctx.strokeStyle='rgba(170,225,247,.75)';ctx.lineWidth=1.5;ring(R);ctx.stroke();
   status.textContent='Magnetické pole · '+(playing?'rotace aktivní':'rotace pozastavena')+' · '+(geographyDrawn?'kontinenty vykresleny':(land?'geografická data načtena, čeká se na vykreslení':'načítám geografii'));
  }
