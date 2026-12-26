@@ -360,7 +360,7 @@ async function loadIntermagnet(){
    rows.forEach(r=>['F','H','D','Z'].forEach(k=>{if(valid(val(r,k)))quality[k]++;}));
    const invalidF=rows.length-quality.F,invalidHDZ=rows.length-Math.min(quality.H,quality.D,quality.Z);
    totalInvalidF+=invalidF;totalInvalidHDZ+=invalidHDZ;qualityStations++;
-   meta.textContent='D '+fmt(d)+'′ · '+stamp(item.latestTime)+' · stáří '+item.ageMinutes+' min · kvalita ('+rows.length+' vzorků): F platných '+quality.F+'/'+rows.length+', neplatných '+invalidF+'; H/D/Z platné '+quality.H+'/'+rows.length+'/'+quality.D+'/'+rows.length+'/'+quality.Z+'/'+rows.length;
+   meta.textContent='D '+fmt(d)+'′ · '+stamp(item.latestTime)+' · stáří '+item.ageMinutes+' min · kvalita ('+rows.length+' vzorků): F platných '+quality.F+'/'+rows.length+', neplatných '+invalidF+'; H '+quality.H+'/'+rows.length+', D '+quality.D+'/'+rows.length+', Z '+quality.Z+'/'+rows.length;
    if(item.stale){stale++;meta.style.color='#842f26';}else{active++;meta.style.color='#145c39';}
   });
   const status=$('im-status'),note=$('im-note');
