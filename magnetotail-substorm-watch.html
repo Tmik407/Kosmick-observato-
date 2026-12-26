@@ -56,6 +56,14 @@
 <div style="margin-top:12px;background:radial-gradient(ellipse at 42% 50%,#173b58,#061729 78%);border-radius:12px;overflow:hidden">
 <canvas id="x5MagnetosphereCanvas" width="1000" height="380" role="img" aria-label="Schematická boční projekce magnetopauzy a magnetického ohonu Země" style="display:block;width:100%;height:auto;min-height:210px"></canvas>
 </div>
+<div style="margin-top:14px">
+<h3 style="margin:0 0 6px">📈 Historie slunečního větru · posledních 60 minut</h3>
+<p class="small" style="margin:0 0 8px">Časová řada z minutových dat NOAA SWPC. Zobrazené veličiny: IMF Bz, rychlost slunečního větru a vypočtený dynamický tlak. Mezery znamenají chybějící vzorky, nikoli nulové hodnoty.</p>
+<div style="background:#f5f9fc;border:1px solid #dce5eb;border-radius:12px;overflow:hidden">
+<canvas id="x5MagnetosphereHistory" width="1000" height="510" role="img" aria-label="Graf historie IMF Bz, rychlosti slunečního větru a dynamického tlaku za posledních 60 minut" style="display:block;width:100%;height:auto"></canvas>
+</div>
+<p class="small" id="x5MagnetosphereHistoryStatus" style="margin:6px 0 0">Čeká se na minutová data NOAA…</p>
+</div>
 <p class="status stale" id="x5MagnetosphereStatus" style="margin-top:10px">Načítám NOAA RTSW…</p>
 <p class="small" id="x5MagnetosphereMethod">Výpočet používá poslední platné měření; při zastaralých datech se modelový tvar neaktualizuje. Nejde o potvrzení geomagnetické subbouře.</p>
 </section>
@@ -573,12 +581,41 @@ async function loadIntermagnet(){
   phase+=.012;
   for(let i=0;i<8;i++){const x=((phase*90+i*118)%(cx-r0*scale-40))+25;ctx.beginPath();ctx.arc(x,cy+Math.sin(phase+i)*4,3,0,Math.PI*2);ctx.fillStyle='#b9f1ff';ctx.fill();}
  }
+ const historyCanvas=$('x5MagnetosphereHistory'),historyCtx=historyCanvas&&historyCanvas.getContext('2d');
+ function drawHistory(magRows,plasmaRows){
+  if(!historyCtx)return;
+  const now=Date.now(),start=now-60*60000,W=historyCanvas.width,H=historyCanvas.height;
+  const byMinute=(rows,valid)=>{const map=new Map();for(const r of rows){const t=timeOf(r);if(t===null||t<start||t>now+5*60000||!valid(r))continue;const key=Math.floor(t/60000);const old=map.get(key);if(!old||((r.active===true||String(r.active).toLowerCase()==='true')&&!(old.active===true||String(old.active).toLowerCase()==='true')))map.set(key,r);}return [...map.values()].sort((a,b)=>timeOf(a)-timeOf(b));};
+  const ms=byMinute(magRows,r=>n(r.bz_gsm)!==null),ps=byMinute(plasmaRows,r=>n(r.proton_speed)!==null&&n(r.proton_density)!==null);
+  const pMap=new Map(ps.map(r=>[Math.floor(timeOf(r)/60000),r]));
+  const series=[
+   {name:'IMF Bz (nT)',color:'#087fa5',values:ms.map(r=>({t:timeOf(r),v:n(r.bz_gsm)})),min:-20,max:20},
+   {name:'Rychlost (km/s)',color:'#16834a',values:ps.map(r=>({t:timeOf(r),v:n(r.proton_speed)})),min:200,max:900},
+   {name:'Dynamický tlak (nPa)',color:'#b36a12',values:ps.map(r=>({t:timeOf(r),v:1.6726e-6*n(r.proton_density)*Math.pow(n(r.proton_speed),2)})),min:0,max:10}
+  ];
+  historyCtx.clearRect(0,0,W,H);historyCtx.fillStyle='#f5f9fc';historyCtx.fillRect(0,0,W,H);
+  const left=90,right=28,top=24,gap=18,plotH=130,plotW=W-left-right;
+  historyCtx.font='17px Arial';historyCtx.textAlign='left';
+  series.forEach((q,index)=>{const y=top+index*(plotH+gap);historyCtx.fillStyle='#233746';historyCtx.fillText(q.name,left,y+15);
+   const py=y+25,ph=plotH-30;
+   historyCtx.strokeStyle='#d5e0e8';historyCtx.lineWidth=1;
+   for(let k=0;k<=4;k++){const gy=py+ph*k/4;historyCtx.beginPath();historyCtx.moveTo(left,gy);historyCtx.lineTo(W-right,gy);historyCtx.stroke();historyCtx.fillStyle='#607382';historyCtx.textAlign='right';historyCtx.fillText((q.max-(q.max-q.min)*k/4).toFixed(index===2?1:0),left-10,gy+5);}
+   historyCtx.strokeStyle=q.color;historyCtx.lineWidth=2.5;historyCtx.beginPath();let drawing=false;
+   q.values.forEach(pt=>{const x=left+(pt.t-start)/3600000*plotW,yy=py+(q.max-pt.v)/(q.max-q.min)*ph;if(x<left||x>W-right||!Number.isFinite(yy))return;if(!drawing){historyCtx.moveTo(x,yy);drawing=true;}else historyCtx.lineTo(x,yy);});historyCtx.stroke();
+   historyCtx.fillStyle='#607382';historyCtx.textAlign='left';historyCtx.font='14px Arial';historyCtx.fillText(new Date(start).toISOString().slice(11,16)+' UTC',left,py+ph+18);historyCtx.textAlign='right';historyCtx.fillText(new Date(now).toISOString().slice(11,16)+' UTC',W-right,py+ph+18);
+  });
+  const latestMag=ms.length?new Date(timeOf(ms[ms.length-1])).toISOString().slice(11,16)+' UTC':'bez vzorku';
+  const latestPl=ps.length?new Date(timeOf(ps[ps.length-1])).toISOString().slice(11,16)+' UTC':'bez vzorku';
+  $('x5MagnetosphereHistoryStatus').textContent='Vzorky za 60 min: IMF '+ms.length+' (poslední '+latestMag+'), plazma '+ps.length+' (poslední '+latestPl+').'+(ms.length<2||ps.length<2?' Některá časová řada zatím nemá dost vzorků pro průběh.':'');
+ }
  async function refresh(){
   try{
    const [mag,plasma]=await Promise.all([
     get('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'),
     get('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')
    ]);
+   const magRows=records(mag),plasmaRows=records(plasma);
+   drawHistory(magRows,plasmaRows);
    const chooseLatest=(rows,valid)=>{
     const good=rows.filter(r=>valid(r)&&timeOf(r)!==null);
     if(!good.length)return null;
