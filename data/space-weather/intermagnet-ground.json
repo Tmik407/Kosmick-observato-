@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "collectorVersion": "1.2",
-  "generatedAt": "2026-12-26T17:29:13Z",
+  "generatedAt": "2026-12-26T17:32:01Z",
   "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
   "methodNote": "H, D a Z pocházejí z vektorového parametru Field_Vector; F je samostatný skalární Field_Magnitude. Nejde o indexy AE, AL, AU, SYM-H ani ASY-H a tento feed je nenahrazuje.",
   "freshnessThresholdMinutes": 30,
@@ -15,20 +15,20 @@
       "status": "aktuální",
       "stale": false,
       "ageMinutes": 4,
-      "latestTime": "2026-12-26T17:25Z",
+      "latestTime": "2026-12-26T17:27Z",
       "latest": {
-        "Time": "2026-12-26T17:25Z",
+        "Time": "2026-12-26T17:27Z",
         "Field_Vector": [
-          18916.3256,
-          297.1786,
-          46164.59
+          18916.3216,
+          297.2334,
+          46164.66
         ],
-        "Field_Magnitude": 49889.96,
-        "time": "2026-12-26T17:25Z",
-        "H": 18916.3256,
-        "D": 297.1786,
-        "Z": 46164.59,
-        "F": 49889.96
+        "Field_Magnitude": 49889.99,
+        "time": "2026-12-26T17:27Z",
+        "H": 18916.3216,
+        "D": 297.2334,
+        "Z": 46164.66,
+        "F": 49889.99
       },
       "parameters": [
         {
@@ -52,34 +52,6 @@
         }
       ],
       "rows": [
-        {
-          "Time": "2026-12-26T11:26Z",
-          "Field_Vector": [
-            18918.0498,
-            296.1829,
-            46156.95
-          ],
-          "Field_Magnitude": 49883.45,
-          "time": "2026-12-26T11:26Z",
-          "H": 18918.0498,
-          "D": 296.1829,
-          "Z": 46156.95,
-          "F": 49883.45
-        },
-        {
-          "Time": "2026-12-26T11:27Z",
-          "Field_Vector": [
-            18917.2694,
-            296.2517,
-            46157.1
-          ],
-          "Field_Magnitude": 49883.32,
-          "time": "2026-12-26T11:27Z",
-          "H": 18917.2694,
-          "D": 296.2517,
-          "Z": 46157.1,
-          "F": 49883.32
-        },
         {
           "Time": "2026-12-26T11:28Z",
           "Field_Vector": [
@@ -5091,11 +5063,39 @@
           "D": 297.1786,
           "Z": 46164.59,
           "F": 49889.96
+        },
+        {
+          "Time": "2026-12-26T17:26Z",
+          "Field_Vector": [
+            18916.2822,
+            297.2139,
+            46164.6
+          ],
+          "Field_Magnitude": 49889.92,
+          "time": "2026-12-26T17:26Z",
+          "H": 18916.2822,
+          "D": 297.2139,
+          "Z": 46164.6,
+          "F": 49889.92
+        },
+        {
+          "Time": "2026-12-26T17:27Z",
+          "Field_Vector": [
+            18916.3216,
+            297.2334,
+            46164.66
+          ],
+          "Field_Magnitude": 49889.99,
+          "time": "2026-12-26T17:27Z",
+          "H": 18916.3216,
+          "D": 297.2334,
+          "Z": 46164.66,
+          "F": 49889.99
         }
       ],
       "rowsReturned": 1440,
       "requestedHours": 24,
-      "metadataStop": "2026-12-26T17:26:00Z"
+      "metadataStop": "2026-12-26T17:28:00Z"
     },
     "BEL": {
       "code": "BEL",
@@ -5105,7 +5105,7 @@
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
       "status": "aktuální",
       "stale": false,
-      "ageMinutes": 6,
+      "ageMinutes": 8,
       "latestTime": "2026-12-26T17:23Z",
       "latest": {
         "Time": "2026-12-26T17:23Z",
@@ -10196,7 +10196,7 @@
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
       "status": "zpožděná",
       "stale": true,
-      "ageMinutes": 1051,
+      "ageMinutes": 1053,
       "latestTime": "2026-12-25T23:58Z",
       "latest": {
         "Time": "2026-12-25T23:58Z",
@@ -15288,7 +15288,7 @@
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
       "status": "aktuální",
       "stale": false,
-      "ageMinutes": 6,
+      "ageMinutes": 8,
       "latestTime": "2026-12-26T17:23Z",
       "latest": {
         "Time": "2026-12-26T17:23Z",
