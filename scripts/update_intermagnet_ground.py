@@ -174,6 +174,7 @@ def main() -> None:
     now = datetime.now(UTC)
     result = {
         "schemaVersion": 1,
+        "collectorVersion": "1.2",
         "generatedAt": iso(now),
         "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
         "methodNote": (
