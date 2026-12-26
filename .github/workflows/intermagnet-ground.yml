@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - "scripts/update_intermagnet_ground.py"
+      - "scripts/archive_intermagnet_ground.py"
       - ".github/workflows/intermagnet-ground.yml"
 permissions:
   contents: write
@@ -63,16 +64,18 @@ jobs:
               raise SystemExit(1)
           print("INTERMAGNET freshness validation OK: NGK, BEL, HLP; HRB ignored.")
           PY
+      - name: Archive INTERMAGNET minute observations
+        run: python scripts/archive_intermagnet_ground.py
       - name: Commit data snapshot
         run: |
-          git add data/space-weather/intermagnet-ground.json
-          if git diff --cached --quiet -- data/space-weather/intermagnet-ground.json; then
-            echo "INTERMAGNET snapshot unchanged."
+          git add data/space-weather/intermagnet-ground.json data/space-weather/intermagnet-archive/
+          if git diff --cached --quiet; then
+            echo "INTERMAGNET snapshot and archive unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update INTERMAGNET ground magnetometer data"
+          git commit -m "Update INTERMAGNET live data and historical archive"
           # Preserve this run's fresh snapshot if another run updated the same JSON.
           git pull --rebase -X theirs origin main
           git push
