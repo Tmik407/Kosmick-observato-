@@ -36,6 +36,8 @@ jobs:
           required = ("NGK", "BEL", "HLP")
           now = datetime.now(timezone.utc)
           problems = []
+          if data.get("collectorStatus") != "ok":
+              problems.append(f"collectorStatus není ok: {data.get('collectorStatus')}")
           generated = data.get("generatedAt")
           if not generated:
               problems.append("snapshot nemá generatedAt")
@@ -58,6 +60,22 @@ jobs:
                   problems.append(f"{code}: poslední měření {latest}, stáří {age:.1f} min, stale={station.get('stale')}")
               if code in errors:
                   problems.append(f"{code}: chyba sběru: {errors[code]}")
+              latest_values = station.get("latest") or {}
+              for component in ("H", "D", "Z"):
+                  value = latest_values.get(component)
+                  if not isinstance(value, (int, float)):
+                      problems.append(f"{code}: chybí platná hodnota {component} v posledním vzorku")
+              rows = station.get("rows") or []
+              row_times = [row.get("Time") or row.get("time") for row in rows]
+              row_times = [value for value in row_times if value]
+              if not row_times:
+                  problems.append(f"{code}: stanice neobsahuje žádné časové řádky")
+              elif len(row_times) != len(set(row_times)):
+                  problems.append(f"{code}: duplicitní minutové časové značky")
+              elif latest not in row_times:
+                  problems.append(f"{code}: latestTime neodpovídá poslednímu uloženému řádku")
+              if latest_values.get("F") is None:
+                  print(f"INFO: {code}: F není v posledním vzorku dostupné; H/D/Z jsou kontrolovány samostatně.")
           if problems:
               print("INTERMAGNET freshness validation FAILED:")
               print("\n".join(f"- {item}" for item in problems))
