@@ -16,6 +16,18 @@
 .x5-zoom-control input{flex:1 1 auto;width:100%;min-width:80px;accent-color:#1685e8}
 @media(max-width:760px){.x5-field-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.x5-field-controls button{font-size:14px}.x5-zoom-control{grid-column:1/-1}}
 @media(max-width:380px){.x5-field-controls button{font-size:12px;padding:8px 5px}}
+
+/* Readable ground-magnetometer measurements on the globe */
+.x5-field-station-readings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 2px 6px}
+.x5-field-station{background:#102b40;border:1px solid #36566b;border-radius:8px;padding:7px 9px;color:#eaf6ff;min-width:0}
+.x5-field-station b{display:block;font-size:12px;letter-spacing:.04em}
+.x5-field-station span{display:block;margin-top:3px;font-size:11px;line-height:1.3;color:#d4e4ee;overflow-wrap:anywhere}
+.x5-field-station.is-fresh{border-color:#45b987}
+.x5-field-station.is-fresh span{color:#aaf0cf}
+.x5-field-station.is-stale{border-color:#82909b}
+.x5-field-station.is-stale span{color:#c3ccd3}
+.x5-field-measurements-status{color:#d8e8f3!important;background:#102b40;border:1px solid #36566b;border-radius:8px;padding:8px 10px;margin:6px 2px 0!important;line-height:1.45}
+@media(max-width:600px){.x5-field-station-readings{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>\n<style>.sweden-links{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;margin-top:8px}.sweden-links a{display:inline-flex;align-items:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 12px}.sweden-links a+a{margin-top:0}\n.metric.stale-data{background:#fff2e8;border-color:#e4b58b;box-shadow:inset 4px 0 0 #c66b27}.metric.stale-data::after{content:"ZASTARALÉ MĚŘENÍ";display:block;margin-top:7px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#8a481c}.metric.stale-data b{color:#8a481c}#kyotoRealtimeMeta{padding:10px 12px;border:1px solid #9dbed3;border-radius:9px;background:#edf7fc;color:#174b6a;font-weight:600;line-height:1.5}</style>\n</head><body><main>
 <div class="top"><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · GEOMAGNETICKÁ DIAGNOSTIKA</div><h1>🧲 MAGNETICKÝ OHON · SLEDOVÁNÍ SUBBOUŘÍ</h1><div class="muted">Sledování magnetického pole na geostacionární dráze a podmínek slunečního větru</div></div><div class="row"><a href="./polar-vortex-3d.html">← Zpět na POLAR VORTEX 3D</a><button id="refresh" type="button">↻ Aktualizovat</button></div></div>
 <section class="panel" id="liveAlerts"><h2>⚠ Aktuální varování a výstrahy</h2><p class="alerts-intro">Automatický přehled polární záře, magnetického ohonu a geomagnetické aktivity podle aktuálních dat NOAA SWPC.</p><div class="alert-stack">
@@ -47,7 +59,13 @@
 <span>Barvy měření ΔH za 15 min:</span>
 <span>🔵 pokles ≤ −5 nT</span><span>🟦 mírný pokles</span><span>🟢 stabilní ±2 nT</span><span>🟠 mírný růst</span><span>🔴 růst ≥ +5 nT</span>
 </div>
-<p class="small" id="x5MagFieldMeasurementsStatus">Pozemní měření: čeká se na INTERMAGNET.</p>
+<div id="x5MagFieldStationReadings" class="x5-field-station-readings" aria-live="polite">
+ <div class="x5-field-station" data-station="NGK"><b>NGK</b><span>Čeká se na měření</span></div>
+ <div class="x5-field-station" data-station="BEL"><b>BEL</b><span>Čeká se na měření</span></div>
+ <div class="x5-field-station" data-station="HLP"><b>HLP</b><span>Čeká se na měření</span></div>
+ <div class="x5-field-station" data-station="HRB"><b>HRB</b><span>Čeká se na měření</span></div>
+</div>
+<p class="small x5-field-measurements-status" id="x5MagFieldMeasurementsStatus">Pozemní měření: čeká se na INTERMAGNET.</p>
 </div>
 <div class="x5-field-controls" style="margin-top:10px">
 <button type="button" id="x5MagFieldPlay" aria-pressed="true">⏸ Pozastavit rotaci</button>
@@ -577,11 +595,12 @@ async function loadIntermagnet(){
   ];
   let visibleStations=0;
   stations.forEach(st=>{
-   const rec=window.x5GlobeGround&&window.x5GlobeGround[st.id];if(!rec||!Number.isFinite(rec.deltaH)||!rec.fresh)return;
-   const p=project(st.lat,st.lon,1.012);if(p.z<=0)return;visibleStations++;
-   const d=rec.deltaH,colour=d<=-5?'#2688ff':d< -2?'#52c9e8':d<=2?'#54d68a':d<5?'#ffad42':'#ff5151';
-   ctx.beginPath();ctx.arc(p.x,p.y,5.5,0,Math.PI*2);ctx.fillStyle=colour;ctx.fill();ctx.strokeStyle='#f4fbff';ctx.lineWidth=1.5;ctx.stroke();
-   ctx.font='bold 10px Arial';ctx.textAlign='left';ctx.fillStyle='#f3fbff';ctx.shadowColor='#061729';ctx.shadowBlur=3;ctx.fillText(st.id,p.x+7,p.y-6);ctx.shadowBlur=0;
+   const rec=window.x5GlobeGround&&window.x5GlobeGround[st.id];if(!rec)return;
+   const p=project(st.lat,st.lon,1.012);if(p.z<=0)return;
+   if(rec.fresh&&Number.isFinite(rec.deltaH))visibleStations++;
+   const d=rec.deltaH,colour=rec.fresh&&Number.isFinite(d)?(d<=-5?'#2688ff':d< -2?'#52c9e8':d<=2?'#54d68a':d<5?'#ffad42':'#ff5151'):'#9aa8b3';
+   ctx.beginPath();ctx.arc(p.x,p.y,rec.fresh?6:5,0,Math.PI*2);ctx.fillStyle=colour;ctx.fill();ctx.strokeStyle='#f4fbff';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.font='bold 10px Arial';ctx.textAlign='left';ctx.fillStyle=rec.fresh?'#f3fbff':'#c3ccd3';ctx.shadowColor='#061729';ctx.shadowBlur=3;ctx.fillText(st.id,p.x+7,p.y-6);ctx.shadowBlur=0;
   });
   const measureStatus=document.getElementById('x5MagFieldMeasurementsStatus');
   if(measureStatus)measureStatus.textContent=window.x5GlobeGroundStatus||('INTERMAGNET: '+visibleStations+' stanic právě viditelných na přivrácené polokouli.');
@@ -679,9 +698,16 @@ async function loadIntermagnet(){
    window.x5GlobeGround=out;
    const freshIds=Object.keys(out).filter(id=>out[id].fresh);
    const detail=configs.map(st=>{const v=out[st.id];return st.id+': '+(v?new Date(v.time).toISOString().slice(11,16)+' UTC · '+(v.fresh?'ΔH '+(v.deltaH>0?'+':'')+v.deltaH.toFixed(1)+' nT':'bez platného páru · '+v.reason):'bez záznamu');}).join(' | ');
-   window.x5GlobeGroundStatus=freshIds.length?'INTERMAGNET · platná měření ΔH za přibližně 15 min: '+freshIds.join(', ')+'. '+detail+' Barvy označují změnu H, nikoli absolutní intenzitu pole.':'INTERMAGNET: žádný platný časový pár. '+detail;
+   const chips=document.getElementById('x5MagFieldStationReadings');
+   if(chips)configs.forEach(st=>{
+    const chip=chips.querySelector('[data-station="'+st.id+'"]');if(!chip)return;
+    const rec=out[st.id];chip.classList.toggle('is-fresh',!!(rec&&rec.fresh));chip.classList.toggle('is-stale',!rec||!rec.fresh);
+    const value=chip.querySelector('span');if(!value)return;
+    value.textContent=rec?(rec.fresh?'ΔH '+(rec.deltaH>0?'+':'')+rec.deltaH.toFixed(1)+' nT · '+new Date(rec.time).toISOString().slice(11,16)+' UTC':'Bez platného páru · '+rec.reason):'Bez záznamu';
+   });
+   window.x5GlobeGroundStatus=freshIds.length?'INTERMAGNET · platná měření ΔH za přibližně 15 min: '+freshIds.join(', ')+'. '+detail+' Barvy označují změnu H, nikoli absolutní intenzitu pole.':'INTERMAGNET: žádný platný časový pár. Šedé značky označují stanice bez aktuálního páru. '+detail;
    if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;
-  }catch(e){window.x5GlobeGround={};window.x5GlobeGroundStatus='INTERMAGNET: měření se nepodařilo načíst; glóbus zobrazuje pouze modelové siločáry.';if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;}
+  }catch(e){window.x5GlobeGround={};window.x5GlobeGroundStatus='INTERMAGNET: měření se nepodařilo načíst; glóbus zobrazuje pouze modelové siločáry.';const chips=document.getElementById('x5MagFieldStationReadings');if(chips)chips.querySelectorAll('.x5-field-station').forEach(chip=>{chip.classList.remove('is-fresh');chip.classList.add('is-stale');const value=chip.querySelector('span');if(value)value.textContent='Nedostupná data';});if(statusEl)statusEl.textContent=window.x5GlobeGroundStatus;}
  }
  loadGroundMeasurements();setInterval(loadGroundMeasurements,5*60000);
  function tick(t){if(playing&&last)frame+=(t-last)/1000;last=t;draw();requestAnimationFrame(tick);}
