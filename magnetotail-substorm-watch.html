@@ -645,7 +645,7 @@ async function loadIntermagnet(){
   historyCtx.clearRect(0,0,W,H);historyCtx.fillStyle='#f5f9fc';historyCtx.fillRect(0,0,W,H);
   const left=90,right=28,top=24,gap=18,plotH=130,plotW=W-left-right;
   historyCtx.font='17px Arial';historyCtx.textAlign='left';
-  series.forEach((q,index)=>{const y=top+index*(plotH+gap);historyCtx.fillStyle='#233746';historyCtx.fillText(q.name,left,y+15);
+  series.forEach((q,index)=>{const y=top+index*(plotH+gap);historyCtx.textAlign='left';historyCtx.font='17px Arial';historyCtx.fillStyle='#233746';historyCtx.fillText(q.name,left,y+15);
    const py=y+25,ph=plotH-30;
    historyCtx.strokeStyle='#d5e0e8';historyCtx.lineWidth=1;
    for(let k=0;k<=4;k++){const gy=py+ph*k/4;historyCtx.beginPath();historyCtx.moveTo(left,gy);historyCtx.lineTo(W-right,gy);historyCtx.stroke();historyCtx.fillStyle='#607382';historyCtx.textAlign='right';historyCtx.fillText((q.max-(q.max-q.min)*k/4).toFixed(index===2?1:0),left-10,gy+5);}
