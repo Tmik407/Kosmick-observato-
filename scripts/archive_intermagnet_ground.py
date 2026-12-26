@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Append validated INTERMAGNET minute observations to immutable daily JSONL files.
+"""Merge INTERMAGNET ground observations into the existing X-5 global archive.
 
-The live snapshot is intentionally short (rolling window). This script turns
-that rolling window into a deduplicated historical archive, partitioned by UTC
-day. It archives only the operational X-5 stations NGK, BEL and HLP.
+Uses the same daily JSON schema and index consumed by global-space-data-browser.
+No separate archive tree or second browser is created.
 """
 from __future__ import annotations
 
@@ -12,82 +11,145 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-SOURCE = Path("data/space-weather/intermagnet-ground.json")
-ARCHIVE = Path("data/space-weather/intermagnet-archive")
-REQUIRED = ("NGK", "BEL", "HLP")
+LIVE = Path("data/space-weather/intermagnet-ground.json")
+ROOT = Path("data/global-archive/timeseries")
+SOURCE_ID = "intermagnet-hapi"
+STATIONS = ("NGK", "BEL", "HLP")
 
 
-def parse_time(value: str) -> datetime:
-    stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    return stamp.astimezone(timezone.utc)
+def utc(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def load_day_files(day: str) -> list[Path]:
+    return sorted(
+        (p for p in ROOT.glob(f"{day}*.json") if p.name != "index.json"),
+        key=lambda p: (0 if p.name == f"{day}.json" else 1, p.name),
+    )
+
+
+def rebuild_index() -> dict:
+    grouped: dict[str, list[Path]] = defaultdict(list)
+    for path in ROOT.glob("????-??-??*.json"):
+        if path.name == "index.json":
+            continue
+        day = path.name[:10]
+        if len(day) == 10 and day[4] == "-" and day[7] == "-":
+            grouped[day].append(path)
+
+    days = []
+    for day, paths in sorted(grouped.items()):
+        paths.sort(key=lambda p: (0 if p.name == f"{day}.json" else 1, p.name))
+        counts: dict[str, int] = {}
+        total = 0
+        for path in paths:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(rows, list):
+                raise SystemExit(f"Archive day file must contain a JSON list: {path}")
+            total += len(rows)
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise SystemExit(f"Invalid archive row in {path}")
+                source = row.get("source", "unknown")
+                counts[source] = counts.get(source, 0) + 1
+        entry = {"date": day, "samples": total, "sources": counts}
+        if len(paths) == 1:
+            entry["file"] = paths[0].name
+        else:
+            entry["files"] = [p.name for p in paths]
+        days.append(entry)
+
+    manifest = {
+        "schema_version": "1.0",
+        "project": "X-5 GLOBAL SPACE DATA ARCHIVE",
+        "updated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "days": days,
+        "total_days": len(days),
+        "total_samples": sum(item["samples"] for item in days),
+    }
+    temp = ROOT / "index.json.tmp"
+    temp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(ROOT / "index.json")
+    return manifest
 
 
 def main() -> None:
-    if not SOURCE.exists():
-        raise SystemExit(f"Missing live snapshot: {SOURCE}")
+    if not LIVE.exists():
+        raise SystemExit(f"Missing live INTERMAGNET snapshot: {LIVE}")
+    data = json.loads(LIVE.read_text(encoding="utf-8"))
+    if data.get("collectorStatus") != "ok":
+        raise SystemExit("INTERMAGNET collectorStatus is not ok; refusing to archive.")
 
-    snapshot = json.loads(SOURCE.read_text(encoding="utf-8"))
-    if snapshot.get("collectorStatus") != "ok":
-        raise SystemExit("Live INTERMAGNET snapshot is not healthy; archive skipped.")
-
-    stations = snapshot.get("stations") or {}
-    missing = [code for code in REQUIRED if code not in stations]
+    stations = data.get("stations") or {}
+    missing = [code for code in STATIONS if code not in stations]
     if missing:
         raise SystemExit("Missing required stations: " + ", ".join(missing))
 
-    grouped: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
-    for code in REQUIRED:
+    incoming: dict[str, dict[tuple[str, str, str], dict]] = defaultdict(dict)
+    for code in STATIONS:
         station = stations[code]
-        for raw in station.get("rows") or []:
-            value = raw.get("time") or raw.get("Time")
-            if not value:
+        for row in station.get("rows") or []:
+            raw_time = row.get("time") or row.get("Time")
+            if not raw_time:
                 continue
-            stamp = parse_time(str(value))
-            day = stamp.strftime("%Y/%m/%d")
-            record = {
-                "time": stamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            stamp = utc(str(raw_time))
+            time_utc = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+            values = {
                 "station": code,
-                "H": raw.get("H"),
-                "D": raw.get("D"),
-                "Z": raw.get("Z"),
-                "F": raw.get("F"),
+                "H": row.get("H"),
+                "D": row.get("D"),
+                "Z": row.get("Z"),
+                "F": row.get("F"),
             }
-            # Stable identity: one record per station and UTC minute.
-            grouped[day][(code, record["time"])] = record
+            if not any(isinstance(values[k], (int, float)) for k in ("H", "D", "Z", "F")):
+                continue
+            sample = {"source": SOURCE_ID, "time_utc": time_utc, "values": values}
+            key = (SOURCE_ID, time_utc, json.dumps(values, sort_keys=True))
+            incoming[stamp.strftime("%Y-%m-%d")][key] = sample
 
-    if not grouped:
-        raise SystemExit("No usable minute rows found in live snapshot.")
+    if not incoming:
+        raise SystemExit("No usable INTERMAGNET observations found in live snapshot.")
 
+    ROOT.mkdir(parents=True, exist_ok=True)
     added = 0
-    total = 0
-    for day, incoming in sorted(grouped.items()):
-        target = ARCHIVE / f"{day}.jsonl"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        existing: dict[tuple[str, str], dict] = {}
-        if target.exists():
-            for line_number, line in enumerate(target.read_text(encoding="utf-8").splitlines(), 1):
-                if not line.strip():
-                    continue
-                try:
-                    row = json.loads(line)
-                    key = (str(row["station"]), str(row["time"]))
-                except (json.JSONDecodeError, KeyError, TypeError) as exc:
-                    raise SystemExit(f"Invalid archive row {target}:{line_number}: {exc}")
-                existing[key] = row
+    for day, new_rows in sorted(incoming.items()):
+        day_files = load_day_files(day)
+        target = day_files[-1] if day_files else ROOT / f"{day}.json"
+        existing: list[dict] = []
+        known: set[tuple[str, str, str]] = set()
+        for path in day_files:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(rows, list):
+                raise SystemExit(f"Archive day file must contain a JSON list: {path}")
+            if path == target:
+                existing = rows
+            for row in rows:
+                if isinstance(row, dict):
+                    known.add((
+                        row.get("source"),
+                        row.get("time_utc"),
+                        json.dumps(row.get("values", {}), sort_keys=True),
+                    ))
 
-        before = len(existing)
-        existing.update(incoming)
-        added += len(existing) - before
-        total += len(existing)
-        ordered = sorted(existing.values(), key=lambda row: (row["time"], row["station"]))
-        payload = "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in ordered)
-        if not target.exists() or target.read_text(encoding="utf-8") != payload:
-            target.write_text(payload, encoding="utf-8")
-        print(f"{target}: {len(ordered)} records; {len(existing) - before} new")
+        for key, row in new_rows.items():
+            if key not in known:
+                existing.append(row)
+                known.add(key)
+                added += 1
 
-    print(f"INTERMAGNET archive complete: {added} new records across {len(grouped)} UTC day(s).")
+        if existing and (not target.exists() or any(r.get("source") == SOURCE_ID for r in existing)):
+            existing.sort(key=lambda r: (r.get("time_utc", ""), r.get("source", ""), str((r.get("values") or {}).get("station", ""))))
+            target.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"{day}: {len(new_rows)} incoming unique INTERMAGNET rows")
+
+    manifest = rebuild_index()
+    print(
+        f"INTERMAGNET merged into existing X-5 archive: {added} new samples; "
+        f"{manifest['total_days']} days; {manifest['total_samples']} total samples."
+    )
 
 
 if __name__ == "__main__":
