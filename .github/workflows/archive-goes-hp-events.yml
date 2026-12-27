@@ -1,6 +1,10 @@
 name: Archive GOES Hp events X-5
 
 on:
+  push:
+    paths:
+      - "scripts/archive_goes_hp_events.py"
+      - ".github/workflows/archive-goes-hp-events.yml"
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
