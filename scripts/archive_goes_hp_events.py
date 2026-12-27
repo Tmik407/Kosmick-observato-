@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Shared X-5 archive collector; scheduled independently of client devices.
 """Build a shared GOES-18/19 Hp-change event archive from NOAA's 7-day feeds."""
 import json
 import urllib.request
