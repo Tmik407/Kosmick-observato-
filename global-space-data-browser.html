@@ -34,6 +34,7 @@ button{background:linear-gradient(135deg,#087eaf,#14527e);color:#fff;border:0}
 th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 .chart-wrap{background:#f5f9fd;border:1px solid #e0e9f2;border-radius:10px}
 @media(max-width:700px){header{padding-left:18px;padding-right:18px}}
+@media(max-width:700px){#stationComparison .controls{grid-template-columns:1fr!important}.chart-wrap{height:220px}}
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@ th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 </section>
 <section class="panel" id="stationComparison">
 <h2>Porovnání stanic INTERMAGNET</h2>
-<p class="muted">Porovnání NGK, BEL a HLP pouze v minutách, které mají všechny tři stanice společné. Graf zobrazuje změnu od prvního společného měření ve zvoleném období. Rozdíl hodnot vůči referenční stanici je prostý rozdíl mezi místy; zahrnuje i odlišné místní magnetické základní hodnoty, proto sám o sobě neznamená anomálii. Pro porovnání časových změn sleduj zejména sloupec „Změna od začátku období“.</p>
+<p class="muted">Porovnání NGK, BEL a HLP pouze ve společných časových značkách; při sedmidenním přehledu se používají pětiminutové průměry. Graf zobrazuje změnu od prvního společného měření ve zvoleném období. Rozdíl hodnot vůči referenční stanici je prostý rozdíl mezi místy; zahrnuje i odlišné místní magnetické základní hodnoty, proto sám o sobě neznamená anomálii. Pro porovnání časových změn sleduj zejména sloupec „Změna od začátku období“.</p>
 <div class="controls" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div><label for="compareField">Porovnávaná veličina</label><select id="compareField"><option value="H">H · horizontální složka (nT)</option><option value="D">D · deklinace (úhlové minuty)</option><option value="Z">Z · vertikální složka (nT)</option></select></div>
 <div><label for="compareReference">Referenční stanice pro rozdíly</label><select id="compareReference"><option value="NGK">NGK · Niemegk</option><option value="BEL">BEL · Belsk</option><option value="HLP">HLP · Hel</option></select></div>
@@ -73,7 +74,7 @@ th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 <script>
 const base='data/global-archive/timeseries/';
 const $=id=>document.getElementById(id);
-let manifest=null,records=[],visible=[];
+let manifest=null,records=[],visible=[],recordsAreAggregated=false;
 function say(t){$('message').textContent=t}
 function download(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function valText(v){return v===null?'—':typeof v==='object'?JSON.stringify(v):String(v)}
@@ -127,8 +128,11 @@ async function loadDay(){
   const range=$('range').value;
   const dayCount=range==='7d'?7:(range==='day'?1:2);
   const chosen=manifest.days.slice(Math.max(0,dayIndex-dayCount+1),dayIndex+1);
-  const files=chosen.flatMap(d=>d.files||[d.file]).filter(Boolean);
-  const chunks=await Promise.all(files.map(async file=>{const r=await fetch(base+file,{cache:'no-store'});if(!r.ok)throw Error('Soubor dne nelze načíst: '+file);return r.json()}));
+  recordsAreAggregated=range==='7d';
+  const files=recordsAreAggregated
+   ?chosen.map(d=>'mobile/'+d.date+'.json')
+   :chosen.flatMap(d=>d.files||[d.file]).filter(Boolean);
+  const chunks=await Promise.all(files.map(async file=>{const r=await fetch(base+file,{cache:'no-store'});if(!r.ok)throw Error((recordsAreAggregated?'Mobilní agregovaný soubor':'Soubor dne')+' nelze načíst: '+file);return r.json()}));
   records=chunks.flat();
   const keys=[...new Set(records.flatMap(x=>Object.entries(x.values||{}).filter(([k,v])=>k!=='station'&&(typeof v==='number'||v===null)).map(([k])=>k)))];
   const previous=$('field').value;$('field').innerHTML='';$('field').add(new Option('Všechny parametry','*'));
@@ -160,7 +164,7 @@ function filter(){
  for(const x of visible.slice(0,500)){const tr=document.createElement('tr');[x.time,x.source,x.station||'—',x.key,valText(x.value)].forEach(v=>addCell(tr,v));$('rows').appendChild(tr)}
  if(!visible.length)$('rows').innerHTML='<tr><td colspan="5" class="muted">Pro tento výběr nejsou číselné vzorky.</td></tr>';
  const groups=new Set(visible.map(x=>(x.station?x.station+' · ':x.source+' · ')+x.key));
- $('chartInfo').textContent=visible.length+' vzorků · '+groups.size+' samostatných řad · '+(range==='day'?'celý vybraný den':'časový rozsah '+range)+' · v tabulce nejvýše 500 řádků';
+ $('chartInfo').textContent=visible.length+' vzorků · '+groups.size+' samostatných řad · '+(range==='day'?'celý vybraný den':'časový rozsah '+range)+(recordsAreAggregated?' · pětiminutové průměry pro rychlé načítání':' · původní archivní rozlišení')+' · v tabulce nejvýše 500 řádků';
  $('csv').disabled=!visible.length;$('json').disabled=!visible.length;draw();drawComparison();
 }
 function draw(){
@@ -231,7 +235,7 @@ function drawComparison(){
   [station,last.replace('T',' ').replace('Z',''),value.toFixed(3)+' '+unit,station===reference?'Referenční stanice':fmt(delta),fmt(change)].forEach(v=>addCell(tr,v));
   body.appendChild(tr);
  }
- $('compareInfo').textContent=times.length.toLocaleString('cs-CZ')+' společných minutových měření · '+first.replace('T',' ').replace('Z','')+' až '+last.replace('T',' ').replace('Z','')+' UTC · graf = změna od začátku období · jednotka '+unit;
+ $('compareInfo').textContent=times.length.toLocaleString('cs-CZ')+' společných minutových měření · '+first.replace('T',' ').replace('Z','')+' až '+last.replace('T',' ').replace('Z','')+' UTC · graf = změna od začátku období · '+(recordsAreAggregated?'pětiminutové průměry':'původní minutová data')+' · jednotka '+unit;
 }
 $('day').addEventListener('change',loadDay);
 $('source').addEventListener('change',()=>{updateStationAvailability();filter()});
