@@ -302,6 +302,10 @@ jobs:
 
           grep -q 'function comparisonData' /tmp/x5-archive-browser.html
           grep -q 'drawComparison' /tmp/x5-archive-browser.html
+          grep -q 'id="stationAnomalies"' /tmp/x5-archive-browser.html
+          grep -q 'function drawStationAnomalies' /tmp/x5-archive-browser.html
+          grep -q 'robustních směrodatných odchylek' /tmp/x5-archive-browser.html
+
           grep -q 'loadStationStatus' /tmp/x5-archive-browser.html
           curl --fail --silent --show-error --location "$SITE_URL/global-space-data-analytics.html" -o /tmp/x5-archive-analytics.html
           grep -q "d.files||\\[d.file\\]" /tmp/x5-archive-analytics.html
