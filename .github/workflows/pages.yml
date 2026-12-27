@@ -100,26 +100,37 @@ jobs:
       - name: Vytvořit MP4 ze skutečné animace SOHO EIT 284 Å
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
           mkdir -p _site/videos
-          python - <<'PY'
+          if python - <<'PY'
           import urllib.request
           url = "https://soho.nascom.nasa.gov/data/LATEST/current_eit_284small.gif"
           req = urllib.request.Request(url, headers={"User-Agent":"Observatory-X5/1.0"})
-          with urllib.request.urlopen(req, timeout=90) as r:
-              data = r.read()
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  data = r.read()
+          except Exception as exc:
+              print("SOHO upstream is temporarily unavailable:", exc)
+              raise SystemExit(1)
           assert len(data) > 50000 and data[:6] in (b"GIF87a", b"GIF89a"), "SOHO EIT 284 animation unavailable or invalid"
           open("/tmp/soho-eit-284.gif", "wb").write(data)
           print("Downloaded genuine SOHO EIT 284 animated GIF:", len(data), "bytes")
           PY
-          ffmpeg -y -hide_banner -loglevel warning -stream_loop -1 -i /tmp/soho-eit-284.gif -vf "fps=8,scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -an -c:v libx264 -preset veryfast -crf 26 -movflags +faststart -pix_fmt yuv420p -t 45 _site/videos/soho-eit-284-coronal-holes.mp4
+          then
+            ffmpeg -y -hide_banner -loglevel warning -stream_loop -1 -i /tmp/soho-eit-284.gif -vf "fps=8,scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -an -c:v libx264 -preset veryfast -crf 26 -movflags +faststart -pix_fmt yuv420p -t 45 _site/videos/soho-eit-284-coronal-holes.mp4
+            cp _site/videos/soho-eit-284-coronal-holes.mp4 _site/soho-eit-284-coronal-holes.mp4
+            echo "SOHO EIT 284 MP4 generated from the current original animation."
+          else
+            echo "::warning::SOHO upstream unavailable; retaining the last published, previously verified EIT 284 MP4."
+            curl --fail --silent --show-error --location --retry 3 --retry-delay 3 "https://tmik407.github.io/Kosmick-observato-/soho-eit-284-coronal-holes.mp4" -o /tmp/soho-eit-284-previous.mp4
+            test -s /tmp/soho-eit-284-previous.mp4
+            cp /tmp/soho-eit-284-previous.mp4 _site/videos/soho-eit-284-coronal-holes.mp4
+            cp /tmp/soho-eit-284-previous.mp4 _site/soho-eit-284-coronal-holes.mp4
+            echo "Previously published SOHO EIT 284 animation retained."
+          fi
           test -s _site/videos/soho-eit-284-coronal-holes.mp4
           duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 _site/videos/soho-eit-284-coronal-holes.mp4)
-          python -c "import sys; d=float(sys.argv[1]); assert 44.0 <= d <= 46.0, f\"Unexpected MP4 duration: {d}\"; print(f\"Verified looping SOHO MP4 duration: {d:.2f} seconds\")" "$duration"
-          cp _site/videos/soho-eit-284-coronal-holes.mp4 _site/soho-eit-284-coronal-holes.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 _site/soho-eit-284-coronal-holes.mp4
-          echo "SOHO EIT 284 MP4 generated from original SOHO animated GIF."
+          python -c "import sys; d=float(sys.argv[1]); assert 44.0 <= d <= 46.0, f\"Unexpected MP4 duration: {d}\"; print(f\"Verified SOHO MP4 duration: {d:.2f} seconds\")" "$duration"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 _site/videos/soho-eit-284-coronal-holes.mp4
       - name: Nahrát kompletní web
         uses: actions/upload-pages-artifact@v5
         with:
