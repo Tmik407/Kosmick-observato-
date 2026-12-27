@@ -35,6 +35,7 @@ th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 .chart-wrap{background:#f5f9fd;border:1px solid #e0e9f2;border-radius:10px}
 @media(max-width:700px){header{padding-left:18px;padding-right:18px}}
 @media(max-width:700px){#stationComparison .controls{grid-template-columns:1fr!important}.chart-wrap{height:220px}}
+.anomaly-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.anomaly-stats .card{padding:10px 12px}.anomaly-stats .stat b{font-size:22px}@media(max-width:700px){.anomaly-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -65,6 +66,18 @@ th,td{border-bottom-color:#e1eaf2}th{background:#f1f6fb}
 <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
 <div class="muted" id="compareInfo">Čekám na společná měření tří stanic…</div>
 <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Stanice</th><th>Poslední společný čas UTC</th><th>Hodnota</th><th>Rozdíl vůči referenci</th><th>Změna od začátku období</th></tr></thead><tbody id="compareRows"><tr><td colspan="5" class="muted">Zatím bez dat.</td></tr></tbody></table></div>
+</section>
+<section class="panel" id="stationAnomalies">
+<h2>Automatická kontrola neobvyklých změn</h2>
+<p class="muted">Kontrola sleduje rychlé změny H, D a Z u NGK, BEL a HLP ve společných časových značkách. Používá robustní odchylku od typického průběhu ve zvoleném období. Výsledek je pouze upozornění k odborné kontrole, nikoli potvrzení geomagnetické bouře ani automaticky prokázaná chyba měření.</p>
+<div class="stats anomaly-stats">
+<div class="card"><span class="muted">Upozornění celkem</span><div id="anomalyCount" class="stat"><b>—</b></div></div>
+<div class="card"><span class="muted">Společné změny</span><div id="anomalyShared" class="stat"><b>—</b></div></div>
+<div class="card"><span class="muted">Lokální odchylky</span><div id="anomalyLocal" class="stat"><b>—</b></div></div>
+<div class="card"><span class="muted">Analyzované změny</span><div id="anomalySamples" class="stat"><b>—</b></div></div>
+</div>
+<div class="muted" id="anomalyInfo">Čekám na společná měření tří stanic…</div>
+<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Čas UTC</th><th>Veličina</th><th>Vyhodnocení</th><th>Stanice</th><th>Nejvyšší skóre</th><th>Změna</th></tr></thead><tbody id="anomalyRows"><tr><td colspan="6" class="muted">Zatím bez vyhodnocení.</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>Časový průběh</h2><div class="chart-wrap"><canvas id="chart"></canvas></div><div class="muted" id="chartInfo">Vyber den a zdroj pro zobrazení hodnot.</div>
 <div class="actions"><button id="csv" disabled>Export CSV</button><button id="json" disabled>Export JSON</button><button id="refresh">Obnovit archiv</button></div></section>
@@ -203,7 +216,79 @@ function comparisonData(){
  const times=common.filter(t=>!cutoff||(Date.parse(t)||0)>=cutoff);
  return {field,stations,byStation,times};
 }
+function median(values){
+ const sorted=[...values].sort((a,b)=>a-b),n=sorted.length;
+ if(!n)return 0;
+ return n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2;
+}
+function drawStationAnomalies(){
+ const fields=['H','D','Z'],stations=['NGK','BEL','HLP'],events=new Map();
+ let analyzed=0,eligibleFields=0;
+ const selectedDate=$('day').value,range=$('range').value,hours={'1h':1,'6h':6,'24h':24,'7d':168};
+ for(const field of fields){
+  const series=Object.fromEntries(stations.map(s=>[s,new Map()]));
+  for(const row of records){
+   if(row.source!=='intermagnet-hapi'||!series[row.values?.station])continue;
+   const value=row.values[field];
+   if(typeof value==='number'&&Number.isFinite(value)&&value!==99999)series[row.values.station].set(row.time_utc,value);
+  }
+  let times=[...series.NGK.keys()].filter(t=>series.BEL.has(t)&&series.HLP.has(t)).sort();
+  if(!times.length)continue;
+  let endpoint=0;
+  for(const t of times)if(t.startsWith(selectedDate))endpoint=Math.max(endpoint,Date.parse(t)||0);
+  if(!endpoint)for(const t of times)endpoint=Math.max(endpoint,Date.parse(t)||0);
+  const cutoff=hours[range]&&endpoint?endpoint-hours[range]*3600000:0;
+  times=times.filter(t=>!cutoff||(Date.parse(t)||0)>=cutoff);
+  if(times.length<13)continue;
+  eligibleFields++;
+  const unit=field==='D'?'′':'nT';
+  for(const station of stations){
+   const deltas=[];
+   for(let i=1;i<times.length;i++){
+    deltas.push({time:times[i],delta:series[station].get(times[i])-series[station].get(times[i-1])});
+   }
+   analyzed+=deltas.length;
+   const center=median(deltas.map(x=>x.delta));
+   const deviations=deltas.map(x=>Math.abs(x.delta-center));
+   const mad=median(deviations);
+   const sorted=[...deltas.map(x=>x.delta)].sort((a,b)=>a-b);
+   const quantile=q=>sorted[Math.min(sorted.length-1,Math.max(0,Math.floor((sorted.length-1)*q)))];
+   let scale=1.4826*mad;
+   if(!(scale>1e-12))scale=(quantile(.75)-quantile(.25))/1.349;
+   if(!(scale>1e-12))continue;
+   for(const point of deltas){
+    const score=Math.abs(point.delta-center)/scale;
+    if(score<6)continue;
+    const key=point.time+'|'+field;
+    if(!events.has(key))events.set(key,{time:point.time,field,unit,stations:[],maxScore:0,maxDelta:0});
+    const event=events.get(key);
+    event.stations.push({station,score,delta:point.delta});
+    event.maxScore=Math.max(event.maxScore,score);
+    if(Math.abs(point.delta)>Math.abs(event.maxDelta))event.maxDelta=point.delta;
+   }
+  }
+ }
+ const found=[...events.values()].map(e=>({...e,stations:e.stations.sort((a,b)=>b.score-a.score)})).sort((a,b)=>b.time.localeCompare(a.time));
+ const shared=found.filter(e=>e.stations.length>=2).length,local=found.length-shared;
+ const setCount=(id,n)=>{const el=$(id);if(el)el.innerHTML='<b>'+n.toLocaleString('cs-CZ')+'</b>'};
+ setCount('anomalyCount',found.length);setCount('anomalyShared',shared);setCount('anomalyLocal',local);setCount('anomalySamples',analyzed);
+ const body=$('anomalyRows');if(!body)return;body.innerHTML='';
+ if(!eligibleFields){
+  $('anomalyInfo').textContent='Pro zvolený rozsah zatím není dost společných měření (alespoň 13 časových bodů) pro spolehlivější statistické vyhodnocení.';
+  body.innerHTML='<tr><td colspan="6" class="muted">Nedostatek dat pro vyhodnocení.</td></tr>';return;
+ }
+ $('anomalyInfo').textContent='Skóre ≥ 6 robustních směrodatných odchylek · '+eligibleFields+' veličiny vyhodnoceny · '+(recordsAreAggregated?'pětiminutové průměry':'původní minutová data')+' · '+(found.length?'zjištěny kandidátní neobvyklé změny – ověřit v kontextu dalších měření':'v tomto rozsahu nebyla nalezena změna překračující nastavený práh');
+ for(const event of found.slice(0,20)){
+  const tr=document.createElement('tr'),kind=event.stations.length>=2?'Společná změna':'Lokální odchylka';
+  const stationText=event.stations.map(x=>x.station+' (z '+x.score.toFixed(1)+')').join(', ');
+  const delta=(event.maxDelta>0?'+':'')+event.maxDelta.toFixed(4)+' '+event.unit;
+  [event.time.replace('T',' ').replace('Z',''),event.field,kind,stationText,event.maxScore.toFixed(1),delta].forEach(v=>addCell(tr,v));
+  body.appendChild(tr);
+ }
+ if(!found.length)body.innerHTML='<tr><td colspan="6" class="muted">Žádná změna nepřekročila práh 6 robustních odchylek.</td></tr>';
+}
 function drawComparison(){
+ drawStationAnomalies();
  const c=$('compareChart');if(!c)return;
  const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
  c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';
