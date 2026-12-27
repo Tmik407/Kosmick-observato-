@@ -27,6 +27,17 @@ class MobileArchiveWindowTests(unittest.TestCase):
         self.assertEqual(ngk["values"]["D"], 3.0)
         self.assertEqual(ngk["aggregation"], "mean_5min")
 
+    def test_numeric_series_identifiers_are_not_averaged_together(self):
+        rows = [
+            {"source": "goes-xray", "time_utc": "2026-12-27T00:01:00Z",
+             "values": {"satellite": 18, "energy": "0.05-0.4nm", "flux": 1.0}},
+            {"source": "goes-xray", "time_utc": "2026-12-27T00:02:00Z",
+             "values": {"satellite": 19, "energy": "0.05-0.4nm", "flux": 3.0}},
+        ]
+        result = aggregate_records(rows)
+        self.assertEqual(len(result), 2)
+        self.assertEqual({row["values"]["satellite"] for row in result}, {18, 19})
+
     def test_non_finite_and_sentinel_values_are_ignored(self):
         rows = [
             {"source": "test", "time_utc": "2026-12-27T00:00:00Z", "values": {"x": 1.0}},
