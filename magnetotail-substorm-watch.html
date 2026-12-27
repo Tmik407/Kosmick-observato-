@@ -28,11 +28,33 @@
 .x5-field-station.is-stale span{color:#c3ccd3}
 .x5-field-measurements-status{color:#d8e8f3!important;background:#102b40;border:1px solid #36566b;border-radius:8px;padding:8px 10px;margin:6px 2px 0!important;line-height:1.45}
 @media(max-width:600px){.x5-field-station-readings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* X-5 responsive HP diagnostics: improve phone readability without changing calculations */
+.hp-history{min-width:0;overflow:hidden}
+.hp-history h4{line-height:1.3}
+#hpEventHistory{min-width:0}
+#hpEventHistory>p{margin:8px 0;padding:7px 8px;border-radius:7px;background:rgba(70,20,8,.18);line-height:1.5;overflow-wrap:anywhere}
+.hp-graph-wrap{min-width:0}
+.hp-graph-wrap canvas{width:100%;height:clamp(210px,34vw,250px);min-height:210px;max-width:100%;touch-action:pan-y}
+.hp-graph-legend{line-height:1.45;gap:7px 12px}
+.hp-history>.empty{line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .hp-history{padding:10px}
+ .hp-history h4{font-size:clamp(16px,4.4vw,19px)}
+ #hpEventHistory>p{font-size:14px}
+ .hp-graph-wrap canvas{height:230px}
+ .hp-graph-legend{font-size:12px}
+ .hp-history>p.empty{font-size:13px}
+}
+@media(max-width:380px){
+ .hp-graph-wrap canvas{height:220px}
+ #hpEventHistory>p{font-size:13px}
+}
 </style>\n<style>.sweden-links{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;margin-top:8px}.sweden-links a{display:inline-flex;align-items:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 12px}.sweden-links a+a{margin-top:0}\n.metric.stale-data{background:#fff2e8;border-color:#e4b58b;box-shadow:inset 4px 0 0 #c66b27}.metric.stale-data::after{content:"ZASTARALÉ MĚŘENÍ";display:block;margin-top:7px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#8a481c}.metric.stale-data b{color:#8a481c}#kyotoRealtimeMeta{padding:10px 12px;border:1px solid #9dbed3;border-radius:9px;background:#edf7fc;color:#174b6a;font-weight:600;line-height:1.5}</style>\n</head><body><main>
 <div class="top"><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · GEOMAGNETICKÁ DIAGNOSTIKA</div><h1>🧲 MAGNETICKÝ OHON · SLEDOVÁNÍ SUBBOUŘÍ</h1><div class="muted">Sledování magnetického pole na geostacionární dráze a podmínek slunečního větru</div></div><div class="row"><a href="./polar-vortex-3d.html">← Zpět na POLAR VORTEX 3D</a><button id="refresh" type="button">↻ Aktualizovat</button></div></div>
 <section class="panel" id="liveAlerts"><h2>⚠ Aktuální varování a výstrahy</h2><p class="alerts-intro">Automatický přehled polární záře, magnetického ohonu a geomagnetické aktivity podle aktuálních dat NOAA SWPC.</p><div class="alert-stack">
 <div class="alert-card aurora"><h3>✨ Polární záře · oblasti vysokých zeměpisných šířek</h3><p id="auroraLead">Načítám model OVATION…</p><div class="aurora-places" id="auroraPlaces"><div class="aurora-place">Kanada – čeká se na data</div><div class="aurora-place">Aljaška – čeká se na data</div></div><div class="alert-meta" id="auroraTime">Zdroj: NOAA OVATION · předpovědní model</div></div>
-<div class="alert-card substorm"><h3>⚡ Sledování magnetického ohonu · možný vývoj subbouře</h3><p id="substormLead">Čeká se na měření GOES a slunečního větru…</p><p id="hpJump" class="hp-jump">Vyhodnocení změn Hp čeká na aktuální měření.</p><div class="hp-history"><h4>Historie výrazných změn Hp · posledních 20 událostí</h4><div id="hpEventHistory"><p class="empty">Zatím nebyla zaznamenána výrazná změna Hp.</p></div><div class="hp-graph-wrap"><h4>Graf intenzity zaznamenaných událostí</h4><canvas id="hpEventGraph" width="1000" height="190" role="img" aria-label="Graf změn Hp u družic GOES-18 a GOES-19"></canvas><div class="hp-graph-legend"><span>🟦 GOES-18</span><span>🟨 GOES-19</span><span>Fialová svislá značka = obě družice ve stejném časovém okně (do 5 min)</span><span>Sloupce nad osou = růst, pod osou = pokles · čas UTC</span></div></div><p class="empty">Záznamy se ukládají v tomto prohlížeči. Interní screeningový práh X-5: |ΔHp| ≥ 5 nT za přibližně 15 minut.</p></div><p class="muted-invert" id="substormDetail">Samotná změna magnetického pole nepotvrzuje ukládání energie ani vznik subbouře.</p><div class="alert-meta" id="substormTime">Zdroj: NOAA GOES magnetometry a RTSW</div></div>
+<div class="alert-card substorm"><h3>⚡ Sledování magnetického ohonu · možný vývoj subbouře</h3><p id="substormLead">Čeká se na měření GOES a slunečního větru…</p><p id="hpJump" class="hp-jump">Vyhodnocení změn Hp čeká na aktuální měření.</p><div class="hp-history"><h4>Historie výrazných změn Hp · posledních 20 událostí</h4><div id="hpEventHistory"><p class="empty">Zatím nebyla zaznamenána výrazná změna Hp.</p></div><div class="hp-graph-wrap"><h4>Graf intenzity zaznamenaných událostí</h4><canvas id="hpEventGraph" width="1000" height="190" role="img" aria-label="Graf změn Hp u družic GOES-18 a GOES-19"></canvas><div class="hp-graph-legend"><span>🟦 GOES-18</span><span>🟨 GOES-19</span><span>Fialová svislá značka = obě družice ve stejném časovém okně (do 5 min)</span><span>Sloupce nad osou = růst, pod osou = pokles · čas UTC</span></div></div><p class="empty">Historie událostí se zatím ukládá pouze v tomto prohlížeči (mezi mobilem a tabletem se nesynchronizuje). Interní screeningový práh X-5: |ΔHp| ≥ 5 nT za přibližně 15 minut.</p></div><p class="muted-invert" id="substormDetail">Samotná změna magnetického pole nepotvrzuje ukládání energie ani vznik subbouře.</p><div class="alert-meta" id="substormTime">Zdroj: NOAA GOES magnetometry a RTSW</div></div>
 <div class="alert-card geomag" id="geomagCard"><h3>🌍 Geomagnetická aktivita · naměřený planetární index Kp</h3><div class="alert-kp" id="kpValue">Kp —</div><div class="kp-24h-summary" id="kp24hSummary" aria-live="polite">Nejvyšší Kp za posledních 24 hodin: čeká se na data NOAA.</div>
 <div class="kp-g-scale" id="kpGScale" aria-label="Stupnice geomagnetických bouří G1 až G5">
  <div class="kp-g-heading"><strong id="kpGCurrent">Pod hranicí G1</strong><span>NOAA · Kp</span></div>
