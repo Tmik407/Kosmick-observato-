@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/archive_goes_hp_events.py"
       - ".github/workflows/archive-goes-hp-events.yml"
+      - "data/space-weather/goes-hp-events.json"
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
@@ -18,6 +19,7 @@ concurrency:
 
 jobs:
   archive:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Načíst repozitář
