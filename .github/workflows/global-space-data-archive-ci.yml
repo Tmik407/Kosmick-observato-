@@ -60,6 +60,8 @@ on:
       - "global-space-data-dst.html"
       - "scripts/collect_kyoto_dst.py"
       - "scripts/build_dst_storm_reconstruction.py"
+      - "scripts/build_mobile_archive_window.py"
+      - "tests/test_mobile_archive_window.py"
       - "tests/test_kyoto_dst.py"
       - "scripts/build_solar_geomagnetic_correlation.py"
       - "tests/test_solar_geomagnetic_correlation.py"
@@ -80,7 +82,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Ověřit syntaxi Pythonu
-        run: python -m py_compile scripts/collect_global_space_archive.py scripts/backfill_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/archive_quality_audit.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py scripts/collect_kyoto_dst.py scripts/build_dst_storm_reconstruction.py
+        run: python -m py_compile scripts/collect_global_space_archive.py scripts/backfill_global_space_archive.py scripts/archive_parsers.py scripts/validate_global_space_archive.py scripts/archive_quality_audit.py scripts/build_goes_flare_catalog.py scripts/build_solar_geomagnetic_correlation.py scripts/collect_kyoto_dst.py scripts/build_dst_storm_reconstruction.py scripts/build_mobile_archive_window.py
 
       - name: Jednotkové testy parseru GFZ Kp a detekce GOES erupcí
         run: python -m unittest discover -s tests -p 'test_*.py'
