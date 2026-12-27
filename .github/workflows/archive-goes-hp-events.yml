@@ -1,0 +1,37 @@
+name: Archive GOES Hp events X-5
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-goes-hp-events
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Načíst repozitář
+        uses: actions/checkout@v4
+      - name: Nastavit Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Aktualizovat centrální archiv GOES Hp
+        run: python scripts/archive_goes_hp_events.py
+      - name: Uložit změny archivu
+        run: |
+          if git diff --quiet -- data/space-weather/goes-hp-events.json; then
+            echo "Archiv se nezměnil."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/space-weather/goes-hp-events.json
+          git commit -m "Update central GOES Hp event archive"
+          git push
