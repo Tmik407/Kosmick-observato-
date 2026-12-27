@@ -77,6 +77,12 @@ jobs:
           grep -q 'id="p3dCanvas"' _site/polarni-vir.html
           grep -q 'gfs-polarni-3d.js' _site/polarni-vir.html
           echo "Polární vír: tmavý motiv, 3D plátno a JavaScriptové závislosti ověřeny."
+      - name: Připravit zrychlená data pro mobilní archiv
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/build_mobile_archive_window.py
+          python scripts/build_mobile_archive_window.py --site-root _site --bucket-minutes 5
+          test -s _site/data/global-archive/timeseries/mobile/$(python -c 'import json; d=json.load(open("_site/data/global-archive/timeseries/index.json")); print(d["days"][-1]["date"])').json
       - name: Zrcadlit animační seznamy NOAA SUVI
         run: |
           set -euo pipefail
@@ -269,6 +275,18 @@ jobs:
           grep -q 'id="stationStatus"' /tmp/x5-archive-browser.html
           grep -q 'BEL · Belsk' /tmp/x5-archive-browser.html
           grep -q 'id="stationComparison"' /tmp/x5-archive-browser.html
+          latest_day=$(python -c 'import json; d=json.load(open("/tmp/x5-archive-index.json")); print(d["days"][-1]["date"])')
+          curl --fail --silent --show-error --location "$SITE_URL/data/global-archive/timeseries/mobile/$latest_day.json" -o /tmp/x5-mobile-archive.json
+          python - <<'PY'
+          import json
+          rows=json.load(open("/tmp/x5-mobile-archive.json",encoding="utf-8"))
+          assert isinstance(rows,list) and rows, "Mobile archive window is empty"
+          assert all(row.get("aggregation")=="mean_5min" for row in rows), "Mobile archive aggregation marker missing"
+          print("Mobile archive OK:",len(rows),"five-minute aggregate samples")
+          PY
+          grep -q 'pětiminutové průměry pro rychlé načítání' /tmp/x5-archive-browser.html
+          grep -q 'recordsAreAggregated' /tmp/x5-archive-browser.html
+
           grep -q 'function comparisonData' /tmp/x5-archive-browser.html
           grep -q 'drawComparison' /tmp/x5-archive-browser.html
           grep -q 'loadStationStatus' /tmp/x5-archive-browser.html
