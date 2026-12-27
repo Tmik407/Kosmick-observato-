@@ -2,6 +2,7 @@
 """Build a shared GOES-18/19 Hp-change event archive from NOAA's 7-day feeds."""
 import json
 import urllib.request
+from bisect import bisect_left
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -66,9 +67,15 @@ def events_for(rows, satellite):
             points.append((t, hp))
     points.sort()
     result = []
+    point_times = [point[0] for point in points]
     for index, (t, hp) in enumerate(points):
-        candidates = [(abs((t - TARGET_MINUTES * 60000) - old_t), old_t, old_hp)
-                      for old_t, old_hp in points[:index] if old_t < t]
+        target = t - TARGET_MINUTES * 60000
+        insert_at = bisect_left(point_times, target, 0, index)
+        candidates = []
+        for candidate_index in (insert_at - 1, insert_at):
+            if 0 <= candidate_index < index:
+                old_t, old_hp = points[candidate_index]
+                candidates.append((abs(target - old_t), old_t, old_hp))
         if not candidates:
             continue
         distance, old_t, old_hp = min(candidates, key=lambda item: item[0])
@@ -99,8 +106,17 @@ def merge_events(items):
     items.sort(key=lambda event: event["time"])
     merged = []
     for event in items:
+        same_key = next((key for key in ("goes18", "goes19") if key in event), None)
+        same = next((old for old in reversed(merged)
+                     if abs(event["time"] - old["time"]) < 60_000
+                     and same_key in old), None)
+        if same:
+            if abs(float(event[same_key])) > abs(float(same[same_key])):
+                same[same_key] = event[same_key]
+            same["time"] = max(same["time"], event["time"])
+            continue
         match = next((old for old in reversed(merged)
-                      if 0 <= event["time"] - old["time"] <= PAIR_WINDOW_MS
+                      if abs(event["time"] - old["time"]) <= PAIR_WINDOW_MS
                       and any(k in event and k not in old for k in ("goes18", "goes19"))), None)
         if match:
             for key in ("goes18", "goes19"):
