@@ -21,6 +21,9 @@ def bucket_time(value: str, minutes: int = 5) -> str:
 
 def aggregate_records(records: list[dict[str, Any]], bucket_minutes: int = 5) -> list[dict[str, Any]]:
     """Average numeric values within five-minute source/series buckets."""
+    series_identity = {"satellite", "satellite_id", "energy", "energy_range", "channel",
+                       "parameter", "instrument", "provider", "station", "dataset"}
+    preserve_last = {"station_count", "sample_size", "version_code"}
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}
     for row in records:
         source = row.get("source")
@@ -35,7 +38,8 @@ def aggregate_records(records: list[dict[str, Any]], bucket_minutes: int = 5) ->
 
         identity = tuple(sorted(
             (key, value) for key, value in values.items()
-            if isinstance(value, (str, bool))
+            if isinstance(value, (str, bool)) or
+            (key in series_identity and isinstance(value, (int, float)))
         ))
         key = (bucket, source, identity)
         group = groups.setdefault(key, {
@@ -44,8 +48,12 @@ def aggregate_records(records: list[dict[str, Any]], bucket_minutes: int = 5) ->
             "values": dict(identity),
             "_sums": defaultdict(float),
             "_counts": defaultdict(int),
+            "_last": {},
         })
         for name, value in values.items():
+            if name in preserve_last or name.endswith("_flag"):
+                group["_last"][name] = value
+                continue
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 continue
             number = float(value)
@@ -59,6 +67,7 @@ def aggregate_records(records: list[dict[str, Any]], bucket_minutes: int = 5) ->
         values = dict(group["values"])
         for name, total in group["_sums"].items():
             values[name] = round(total / group["_counts"][name], 6)
+        values.update(group["_last"])
         output.append({
             "time_utc": group["time_utc"],
             "source": group["source"],
