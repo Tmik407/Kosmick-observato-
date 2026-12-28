@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Shared X-5 archive collector; scheduled independently of client devices.
-"""Build a shared GOES-18/19 Hp-change event archive from NOAA's 7-day feeds."""
+"""Build a resilient shared GOES-18/19 Hp-change event archive from NOAA feeds."""
 import json
+import time
 import urllib.request
 from bisect import bisect_left
 from datetime import datetime, timezone, timedelta
@@ -17,12 +18,32 @@ TARGET_MINUTES = 15
 TOLERANCE_MS = 3 * 60 * 1000
 PAIR_WINDOW_MS = 5 * 60 * 1000
 RETENTION_DAYS = 365
+FETCH_ATTEMPTS = 3
+FETCH_RETRY_SECONDS = 5
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "X5-Space-Weather-Archive/1.0", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return json.load(response)
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "X5-Space-Weather-Archive/1.1",
+            "Accept": "application/json",
+        },
+    )
+    last_error = None
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                return json.load(response)
+        except Exception as exc:
+            last_error = exc
+            if attempt < FETCH_ATTEMPTS:
+                time.sleep(FETCH_RETRY_SECONDS * attempt)
+    raise RuntimeError(f"NOAA fetch failed after {FETCH_ATTEMPTS} attempts: {last_error}") from last_error
 
 
 def parse_time(row):
@@ -91,7 +112,6 @@ def events_for(rows, satellite):
             "from": old_t,
             "to": t,
         })
-    # Deduplicate repeated candidate windows from irregular source sampling.
     compact = []
     for event in result:
         key = "goes" + satellite
@@ -130,24 +150,64 @@ def merge_events(items):
     return merged
 
 
+def load_prior():
+    if not ARCHIVE.exists():
+        return {}
+    try:
+        data = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        raise RuntimeError(f"Existing archive is unreadable; refusing to replace it: {ARCHIVE}")
+
+
 def main():
     ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-    prior = []
-    if ARCHIVE.exists():
-        try:
-            prior = json.loads(ARCHIVE.read_text(encoding="utf-8")).get("events", [])
-        except (json.JSONDecodeError, AttributeError):
-            prior = []
+    prior_data = load_prior()
+    prior = prior_data.get("events", [])
+    if not isinstance(prior, list):
+        raise RuntimeError("Existing archive has an invalid events field; refusing to replace it")
+
     detected = []
-    source_times = {}
+    source_times = dict(prior_data.get("source_latest_utc") or {})
+    source_status = dict(prior_data.get("source_status") or {})
+    successful_sources = 0
+
     for key, (url, satellite) in FEEDS.items():
-        data = fetch(url)
-        rows = records(data)
-        matching = [row for row in rows if str(row.get("satellite", "")) == satellite]
-        times = [parse_time(row) for row in matching]
-        valid_times = [t for t in times if t is not None]
-        source_times["GOES-" + satellite] = datetime.fromtimestamp(max(valid_times) / 1000, timezone.utc).isoformat().replace("+00:00", "Z") if valid_times else None
-        detected.extend(events_for(data, satellite))
+        label = "GOES-" + satellite
+        checked_utc = utc_now()
+        try:
+            data = fetch(url)
+            rows = records(data)
+            matching = [row for row in rows if str(row.get("satellite", "")) == satellite]
+            valid_times = [parse_time(row) for row in matching]
+            valid_times = [t for t in valid_times if t is not None]
+            if not valid_times:
+                raise RuntimeError("NOAA response contained no valid timestamped samples for this satellite")
+
+            latest = datetime.fromtimestamp(max(valid_times) / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
+            source_times[label] = latest
+            detected.extend(events_for(data, satellite))
+            source_status[label] = {
+                "status": "ok",
+                "checked_utc": checked_utc,
+                "last_successful_sample_utc": latest,
+                "error": None,
+            }
+            successful_sources += 1
+            print(f"{label}: OK; latest sample {latest}")
+        except Exception as exc:
+            previous_latest = source_times.get(label)
+            source_status[label] = {
+                "status": "unavailable",
+                "checked_utc": checked_utc,
+                "last_successful_sample_utc": previous_latest,
+                "error": str(exc)[:500],
+            }
+            print(f"{label}: UNAVAILABLE; retaining prior samples/events; {exc}")
+
+    if successful_sources == 0:
+        raise RuntimeError("Both NOAA feeds failed; existing central archive was left unchanged")
+
     combined = []
     for event in prior + detected:
         try:
@@ -161,17 +221,27 @@ def main():
     cutoff = int((datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)).timestamp() * 1000)
     merged = [event for event in merged if event["time"] >= cutoff]
     merged.sort(key=lambda event: event["time"])
+
     output = {
         "schemaVersion": 1,
-        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "generated_utc": utc_now(),
         "source": "NOAA SWPC GOES 7-day magnetometer feeds",
-        "threshold": {"deltaHp_nT": THRESHOLD_NT, "window_minutes": TARGET_MINUTES, "tolerance_minutes": 3},
+        "collection_status": "complete" if successful_sources == len(FEEDS) else "partial",
+        "threshold": {
+            "deltaHp_nT": THRESHOLD_NT,
+            "window_minutes": TARGET_MINUTES,
+            "tolerance_minutes": 3,
+        },
         "source_latest_utc": source_times,
+        "source_status": source_status,
         "event_count": len(merged),
         "events": merged,
     }
     ARCHIVE.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved {len(merged)} events to {ARCHIVE}; latest source times: {source_times}")
+    print(
+        f"Saved {len(merged)} events to {ARCHIVE}; "
+        f"collection={output['collection_status']}; latest source times={source_times}"
+    )
 
 
 if __name__ == "__main__":
