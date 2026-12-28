@@ -20,6 +20,7 @@ PAIR_WINDOW_MS = 5 * 60 * 1000
 RETENTION_DAYS = 365
 FETCH_ATTEMPTS = 3
 FETCH_RETRY_SECONDS = 5
+STALE_AFTER_MINUTES = 45
 
 
 def utc_now():
@@ -187,14 +188,17 @@ def main():
             latest = datetime.fromtimestamp(max(valid_times) / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
             source_times[label] = latest
             detected.extend(events_for(data, satellite))
+            age_minutes = max(0.0, (datetime.now(timezone.utc).timestamp() * 1000 - max(valid_times)) / 60000)
+            freshness = "stale" if age_minutes > STALE_AFTER_MINUTES else "ok"
             source_status[label] = {
-                "status": "ok",
+                "status": freshness,
                 "checked_utc": checked_utc,
                 "last_successful_sample_utc": latest,
+                "age_minutes": round(age_minutes, 1),
                 "error": None,
             }
             successful_sources += 1
-            print(f"{label}: OK; latest sample {latest}")
+            print(f"{label}: {freshness.upper()}; latest sample {latest}; age {age_minutes:.1f} min")
         except Exception as exc:
             previous_latest = source_times.get(label)
             source_status[label] = {
@@ -226,7 +230,13 @@ def main():
         "schemaVersion": 1,
         "generated_utc": utc_now(),
         "source": "NOAA SWPC GOES 7-day magnetometer feeds",
-        "collection_status": "complete" if successful_sources == len(FEEDS) else "partial",
+        "collection_status": (
+            "complete"
+            if successful_sources == len(FEEDS)
+            and all(source_status.get("GOES-" + satellite, {}).get("status") == "ok"
+                    for _, satellite in FEEDS.values())
+            else "partial"
+        ),
         "threshold": {
             "deltaHp_nT": THRESHOLD_NT,
             "window_minutes": TARGET_MINUTES,
