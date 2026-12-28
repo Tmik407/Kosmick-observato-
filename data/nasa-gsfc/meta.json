@@ -1,5 +1,5 @@
 {
-  "retrieved_utc": "2026-12-27T19:10:18.451719+00:00",
+  "retrieved_utc": "2026-12-28T23:57:51.603939+00:00",
   "source": "NASA GSFC Annual Meteorological Statistics, redistributed as open JSON by Observatoire des phénomènes naturels",
   "upstream": "https://acd-ext.gsfc.nasa.gov/Data_services/met/ann_data.html",
   "mirror": "https://observatory.lelama.digital/en/open-data",
@@ -9,29 +9,29 @@
     "u60_10hpa_60n": {
       "source_code": "nasa.u60n.10.daily",
       "unit": "m/s",
-      "rows": 17514,
+      "rows": 17515,
       "first_date": "1979-01-01",
-      "last_date": "2026-12-25",
-      "source_json_sha256": "bba27d2466b0fe42456c461ea56d9ff16278242f4607a9e4f2bacdfed7aecde7",
-      "csv_bytes": 365910
+      "last_date": "2026-12-26",
+      "source_json_sha256": "cc19cf62aa6467d87a9acc328a0ee9a4f5488b0da6a4f3fd1930256bc74ba95d",
+      "csv_bytes": 365931
     },
     "tcap_10hpa_60_90n": {
       "source_code": "nasa.t6090n.10.daily",
       "unit": "K",
-      "rows": 17514,
+      "rows": 17515,
       "first_date": "1979-01-01",
-      "last_date": "2026-12-25",
-      "source_json_sha256": "19d0bcf66d2ba3dc92c8cb4c13f9f42993627a0e5383eb02982a4fb58bccbcde",
-      "csv_bytes": 383270
+      "last_date": "2026-12-26",
+      "source_json_sha256": "27dbb3a7920c90f467888b2f4679e5b7c4bcbca174c4f064e478b1740b239122",
+      "csv_bytes": 383291
     },
     "wave_heat_flux_100hpa_45_75n": {
       "source_code": "nasa.vt4575n.100.daily",
       "unit": "K m/s",
-      "rows": 17514,
+      "rows": 17515,
       "first_date": "1979-01-01",
-      "last_date": "2026-12-25",
-      "source_json_sha256": "3dcefca32e3fb9338ba90880d3bebf238d264cafee7901b4161505aad57f51de",
-      "csv_bytes": 354710
+      "last_date": "2026-12-26",
+      "source_json_sha256": "bb61574ba22ec882d6c6af18cdeb99f79967eeb9140fa12a159484a9b4ceaa8a",
+      "csv_bytes": 354730
     },
     "u60_10hpa_60n_ozonewatch": {
       "source": "https://ozonewatch.gsfc.nasa.gov/meteorology/figures/merra2/wind/u60n_10_2026_merra2.txt",
@@ -39,8 +39,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "73b42be8901019ac8b6e813917226680b484eaff4889541d7062a077648a2162",
+      "forecast_rows": 5,
+      "source_sha256": "34a9cdefef44c7313ec9aaae6e6fd08b1596707e278aa31e5ad51bf5309fdb19",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     },
     "u60_30hpa_60n_ozonewatch": {
@@ -49,8 +49,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "8fd7cbdd9c55988bc36738d77b781a90013bda9d66b8d5794a54767d8f48ab53",
+      "forecast_rows": 5,
+      "source_sha256": "10c474fb0ff5480257333f67e0e74b545dd0cea09253b7cd656394741bb5432a",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     },
     "u60_50hpa_60n_ozonewatch": {
@@ -59,8 +59,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "1eab7f51cc630cea765ecce4471f2beb0f24ea6e942d7f51599a6430bca4811c",
+      "forecast_rows": 5,
+      "source_sha256": "5411a966bca675a931c75235d00840b8dc9a226096ac1cdf31330721b708adce",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     },
     "tcap_10hpa_60_90n_ozonewatch": {
@@ -69,8 +69,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "303f11ccc98e78212bbd44083515afd19eef84628f020b4d69d354bf0bcc0ddb",
+      "forecast_rows": 5,
+      "source_sha256": "f595f130a41d96796349ea774ce1281f325b41634e4d08b410ed722019862f95",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     },
     "tcap_30hpa_60_90n_ozonewatch": {
@@ -79,8 +79,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "fdfdda388b5c2fa8ffdea7230164f6e10f10d7dc11f66aa00700e0576175c05e",
+      "forecast_rows": 5,
+      "source_sha256": "feee2b75b409ed6e21cf264b9bb431ff897cd315323b05ed29bc33372a85ba2f",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     },
     "tcap_50hpa_60_90n_ozonewatch": {
@@ -89,8 +89,8 @@
       "rows": 184,
       "first_date": "2026-07-01",
       "last_date": "2026-12-31",
-      "forecast_rows": 6,
-      "source_sha256": "7df58f184393606e8c7c9c7888b1be57eb3a2ccd3854899b054650f5fb97984f",
+      "forecast_rows": 5,
+      "source_sha256": "754b6cb882ee1774ce83bc0292d016c3edcb11d32fa8a52fbab42d836c3b168e",
       "classification": "NASA_MERRA2_ANALYSIS_AND_GEOS_FP_FORECAST"
     }
   }
