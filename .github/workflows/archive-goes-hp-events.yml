@@ -21,6 +21,7 @@ jobs:
   archive:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Načíst repozitář
         uses: actions/checkout@v4
@@ -28,6 +29,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Ověřit syntaxi sběrače
+        run: python -m py_compile scripts/archive_goes_hp_events.py
       - name: Aktualizovat centrální archiv GOES Hp
         run: python scripts/archive_goes_hp_events.py
       - name: Uložit změny archivu
