@@ -6,6 +6,8 @@ measurements (H/D/Z/F), not AE/AL/AU or SYM-H/ASY-H indices.
 """
 from __future__ import annotations
 
+# X-5: trigger a fresh scheduled-equivalent collection after freshness validation update.
+
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
