@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generated_utc": "2026-12-30T21:56:31Z",
+  "generated_utc": "2026-12-30T22:58:58Z",
   "source": "NOAA SWPC GOES 7-day magnetometer feeds",
   "collection_status": "complete",
   "threshold": {
@@ -9,26 +9,26 @@
     "tolerance_minutes": 3
   },
   "source_latest_utc": {
-    "GOES-19": "2026-12-30T21:54:00Z",
-    "GOES-18": "2026-12-30T21:54:00Z"
+    "GOES-19": "2026-12-30T22:57:00Z",
+    "GOES-18": "2026-12-30T22:56:00Z"
   },
   "source_status": {
     "GOES-19": {
       "status": "ok",
-      "checked_utc": "2026-12-30T21:56:29Z",
-      "last_successful_sample_utc": "2026-12-30T21:54:00Z",
-      "age_minutes": 2.5,
+      "checked_utc": "2026-12-30T22:58:56Z",
+      "last_successful_sample_utc": "2026-12-30T22:57:00Z",
+      "age_minutes": 1.9,
       "error": null
     },
     "GOES-18": {
       "status": "ok",
-      "checked_utc": "2026-12-30T21:56:29Z",
-      "last_successful_sample_utc": "2026-12-30T21:54:00Z",
-      "age_minutes": 2.5,
+      "checked_utc": "2026-12-30T22:58:56Z",
+      "last_successful_sample_utc": "2026-12-30T22:56:00Z",
+      "age_minutes": 3.0,
       "error": null
     }
   },
-  "event_count": 2943,
+  "event_count": 2941,
   "events": [
     {
       "time": 1797800940000,
@@ -2699,16 +2699,10 @@
       "to": 1798019760000
     },
     {
-      "time": 1798019820000,
-      "goes19": 5.36,
-      "from": 1798018920000,
-      "to": 1798019820000
-    },
-    {
       "time": 1798020060000,
       "goes19": 5.38,
-      "from": 1798018980000,
-      "to": 1798019880000,
+      "from": 1798018920000,
+      "to": 1798019820000,
       "goes18": -5.92,
       "paired": true
     },
@@ -3845,16 +3839,10 @@
       "to": 1798039320000
     },
     {
-      "time": 1798039380000,
-      "goes19": -5.63,
-      "from": 1798038480000,
-      "to": 1798039380000
-    },
-    {
       "time": 1798039680000,
       "goes19": -5.02,
-      "from": 1798038540000,
-      "to": 1798039440000,
+      "from": 1798038480000,
+      "to": 1798039380000,
       "goes18": 5.23,
       "paired": true
     },
