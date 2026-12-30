@@ -11,7 +11,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: x5-global-space-archive
+  # Keep INTERMAGNET independent from other X-5 global archive workflows.
+  group: intermagnet-ground
   cancel-in-progress: false
 jobs:
   collect:
