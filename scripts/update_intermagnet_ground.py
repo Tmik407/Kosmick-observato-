@@ -198,8 +198,18 @@ def main() -> None:
     # Čas snapshotu zapisujeme až po dokončení všech dotazů na stanice.
     result["generatedAt"] = iso(datetime.now(UTC))
     missing = [code for code in REQUIRED_STATIONS if code not in result["stations"]]
+    stale_required = [
+        code for code in REQUIRED_STATIONS
+        if code in result["stations"] and result["stations"][code].get("stale") is True
+    ]
     result["operationalStations"] = list(REQUIRED_STATIONS)
-    result["collectorStatus"] = "ok" if not missing and not any(code in result["errors"] for code in REQUIRED_STATIONS) else "degraded"
+    result["staleStations"] = stale_required
+    # "ok" means the required live stations are actually fresh at collection time,
+    # not merely that the HAPI requests returned rows without transport errors.
+    required_errors = any(code in result["errors"] for code in REQUIRED_STATIONS)
+    result["collectorStatus"] = (
+        "ok" if not missing and not required_errors and not stale_required else "degraded"
+    )
     if missing:
         result["errors"]["requiredStationsMissing"] = ", ".join(missing)
     OUT.parent.mkdir(parents=True, exist_ok=True)
