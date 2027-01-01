@@ -56,7 +56,7 @@ def get_json(endpoint: str, params: dict, timeout: int = 20) -> dict:
         except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, RuntimeError) as exc:
             last_error = exc
             # HAPI transient failures must not abort the other stations.
-            if attempt < 2:
+            if attempt < 3:
                 time.sleep(2 * attempt)
     raise RuntimeError(f"HAPI {endpoint} failed after 3 attempts: {last_error}")
 
@@ -175,52 +175,127 @@ def collect_station(station: dict) -> dict:
 
 def main() -> None:
     now = datetime.now(UTC)
+    previous = {}
+    if OUT.exists():
+        try:
+            previous = json.loads(OUT.read_text(encoding="utf-8"))
+            if not isinstance(previous, dict):
+                raise ValueError("existing snapshot root is not an object")
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            raise SystemExit(f"Existing INTERMAGNET snapshot is unreadable; refusing to replace it: {exc}")
+
+    previous_stations = previous.get("stations") or {}
+    if not isinstance(previous_stations, dict):
+        raise SystemExit("Existing INTERMAGNET stations field is invalid; refusing to replace it")
+
     result = {
         "schemaVersion": 1,
-        "collectorVersion": "1.2",
+        "collectorVersion": "1.3",
         "generatedAt": None,
+        "collectionAttemptUtc": None,
+        "lastFullySuccessfulAt": previous.get("lastFullySuccessfulAt") or (
+            previous.get("generatedAt") if previous.get("collectorStatus") == "ok" else None
+        ),
         "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
         "methodNote": (
             "H, D a Z pocházejí z vektorového parametru Field_Vector; F je samostatný skalární Field_Magnitude. Nejde o indexy AE, AL, AU, "
             "SYM-H ani ASY-H a tento feed je nenahrazuje."
         ),
         "freshnessThresholdMinutes": FRESH_MINUTES,
-        "stations": {},
+        # Keep last-known station records if a provider times out. Their age is
+        # recalculated below; retained data are never presented as fresh.
+        "stations": dict(previous_stations),
         "errors": {},
     }
+
+    attempted_at = iso(now)
     for station in STATIONS:
         code = station["code"]
         try:
-            result["stations"][code] = collect_station(station)
-            item = result["stations"][code]
+            item = collect_station(station)
+            item["lastAttemptUtc"] = attempted_at
+            item.pop("lastCollectionError", None)
+            result["stations"][code] = item
             print(f"{code}: {item['rowsReturned']} rows; latest {item['latestTime']}; {item['status']}")
         except Exception as exc:
-            result["errors"][code] = str(exc)[:400]
-            print(f"{code}: ERROR: {exc}")
-    # Čas snapshotu zapisujeme až po dokončení všech dotazů na stanice.
+            message = str(exc)[:400]
+            result["errors"][code] = message
+            old = result["stations"].get(code)
+            if isinstance(old, dict):
+                latest = old.get("latestTime") or (old.get("latest") or {}).get("Time")
+                if latest:
+                    try:
+                        latest_dt = datetime.fromisoformat(str(latest).replace("Z", "+00:00"))
+                        if latest_dt.tzinfo is None:
+                            latest_dt = latest_dt.replace(tzinfo=UTC)
+                        age = max(0, int((datetime.now(UTC) - latest_dt).total_seconds() // 60))
+                        old["ageMinutes"] = age
+                        old["stale"] = age > FRESH_MINUTES
+                        old["status"] = "zpožděná" if age > FRESH_MINUTES else "poslední známá data; zdroj nedostupný"
+                    except (TypeError, ValueError):
+                        old["stale"] = True
+                        old["status"] = "neověřitelná poslední data"
+                old["lastAttemptUtc"] = attempted_at
+                old["lastCollectionError"] = message
+                result["stations"][code] = old
+                print(f"{code}: ERROR; retaining last-known sample without marking it fresh: {message}")
+            else:
+                print(f"{code}: ERROR; no previous station snapshot to retain: {message}")
+
+    # Recalculate actual age for every required station, including retained
+    # records, so stale flags never depend on an old ageMinutes value.
+    for code in REQUIRED_STATIONS:
+        station_data = result["stations"].get(code)
+        if not isinstance(station_data, dict):
+            continue
+        latest = station_data.get("latestTime") or (station_data.get("latest") or {}).get("Time")
+        if not latest:
+            station_data["stale"] = True
+            station_data["status"] = "chybí čas posledního měření"
+            continue
+        try:
+            latest_dt = datetime.fromisoformat(str(latest).replace("Z", "+00:00"))
+            if latest_dt.tzinfo is None:
+                latest_dt = latest_dt.replace(tzinfo=UTC)
+            age = max(0, int((datetime.now(UTC) - latest_dt).total_seconds() // 60))
+            station_data["ageMinutes"] = age
+            station_data["stale"] = age > FRESH_MINUTES
+            if age > FRESH_MINUTES:
+                station_data["status"] = "zpožděná"
+            elif code in result["errors"]:
+                station_data["status"] = "poslední známá data; zdroj nedostupný"
+        except (TypeError, ValueError):
+            station_data["stale"] = True
+            station_data["status"] = "neplatný čas posledního měření"
+
     result["generatedAt"] = iso(datetime.now(UTC))
-    missing = [code for code in REQUIRED_STATIONS if code not in result["stations"]]
+    result["collectionAttemptUtc"] = result["generatedAt"]
+    missing = [code for code in REQUIRED_STATIONS if not isinstance(result["stations"].get(code), dict)]
     stale_required = [
         code for code in REQUIRED_STATIONS
         if code in result["stations"] and result["stations"][code].get("stale") is True
     ]
+    required_errors = any(code in result["errors"] for code in REQUIRED_STATIONS)
+    fully_successful = not missing and not required_errors and not stale_required
     result["operationalStations"] = list(REQUIRED_STATIONS)
     result["staleStations"] = stale_required
-    # "ok" means the required live stations are actually fresh at collection time,
-    # not merely that the HAPI requests returned rows without transport errors.
-    required_errors = any(code in result["errors"] for code in REQUIRED_STATIONS)
-    result["collectorStatus"] = (
-        "ok" if not missing and not required_errors and not stale_required else "degraded"
-    )
+    result["collectorStatus"] = "ok" if fully_successful else "degraded"
     if missing:
         result["errors"]["requiredStationsMissing"] = ", ".join(missing)
+    if fully_successful:
+        result["lastFullySuccessfulAt"] = result["generatedAt"]
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {OUT}; stations={len(result['stations'])}; errors={len(result['errors'])}")
-    for code, item in result["stations"].items():
-        print(f"CHECK {code}: latest={item['latestTime']} age={item['ageMinutes']}m stale={item['stale']} metadataStop={item.get('metadataStop')}")
+    print(f"Wrote {OUT}; stations={len(result['stations'])}; errors={len(result['errors'])}; collectorStatus={result['collectorStatus']}")
+    for code in REQUIRED_STATIONS:
+        item = result["stations"].get(code)
+        if item:
+            print(f"CHECK {code}: latest={item.get('latestTime')} age={item.get('ageMinutes')}m stale={item.get('stale')} error={result['errors'].get(code)}")
+        else:
+            print(f"CHECK {code}: MISSING")
     for code, error in result["errors"].items():
-        print(f"CHECK {code}: ERROR={error}")
+        print(f"CHECK ERROR {code}: {error}")
 
 
 if __name__ == "__main__":

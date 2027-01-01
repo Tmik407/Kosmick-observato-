@@ -80,17 +80,29 @@ def main() -> None:
     if not LIVE.exists():
         raise SystemExit(f"Missing live INTERMAGNET snapshot: {LIVE}")
     data = json.loads(LIVE.read_text(encoding="utf-8"))
-    if data.get("collectorStatus") != "ok":
-        raise SystemExit("INTERMAGNET collectorStatus is not ok; refusing to archive.")
-
     stations = data.get("stations") or {}
-    missing = [code for code in STATIONS if code not in stations]
-    if missing:
-        raise SystemExit("Missing required stations: " + ", ".join(missing))
+    now = datetime.now(timezone.utc)
 
     incoming: dict[str, dict[tuple[str, str, str], dict]] = defaultdict(dict)
+    eligible = []
     for code in STATIONS:
-        station = stations[code]
+        station = stations.get(code)
+        if not isinstance(station, dict):
+            print(f"{code}: skipped; no station snapshot available")
+            continue
+        latest = station.get("latestTime") or (station.get("latest") or {}).get("Time")
+        if not latest:
+            print(f"{code}: skipped; latestTime missing")
+            continue
+        try:
+            age = (now - utc(str(latest))).total_seconds() / 60
+        except (TypeError, ValueError):
+            print(f"{code}: skipped; invalid latestTime {latest!r}")
+            continue
+        if station.get("stale") is True or age > 30:
+            print(f"{code}: skipped; latest sample {latest}; actual age {age:.1f} min")
+            continue
+        eligible.append(code)
         for row in station.get("rows") or []:
             raw_time = row.get("time") or row.get("Time")
             if not raw_time:
@@ -111,7 +123,8 @@ def main() -> None:
             incoming[stamp.strftime("%Y-%m-%d")][key] = sample
 
     if not incoming:
-        raise SystemExit("No usable INTERMAGNET observations found in live snapshot.")
+        print("No fresh operational station rows to archive; existing historical archive left unchanged.")
+        return
 
     ROOT.mkdir(parents=True, exist_ok=True)
     added = 0
@@ -145,11 +158,14 @@ def main() -> None:
             target.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"{day}: {len(new_rows)} incoming unique INTERMAGNET rows")
 
-    manifest = rebuild_index()
-    print(
-        f"INTERMAGNET merged into existing X-5 archive: {added} new samples; "
-        f"{manifest['total_days']} days; {manifest['total_samples']} total samples."
-    )
+    manifest = rebuild_index() if added else None
+    if manifest:
+        print(
+            f"INTERMAGNET merged into existing X-5 archive: {added} new samples; "
+            f"{manifest['total_days']} days; {manifest['total_samples']} total samples."
+        )
+    else:
+        print("No new unique samples; historical archive unchanged.")
 
 
 if __name__ == "__main__":
