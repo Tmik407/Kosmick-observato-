@@ -918,6 +918,41 @@ async function loadIntermagnet(){
    region.addColorStop(.22,'rgba(91,221,255,.19)');
    region.addColorStop(1,'rgba(65,174,255,.055)');
    c.fillStyle=region;c.fill();
+   // Hloubková kresba ohonu: průsvitné vnitřní vrstvy a příčné oblouky.
+   // Jde o schematické 3D stínování projekce, nikoli o další SWMF veličinu.
+   c.save();c.beginPath();
+   for(let k=0;k<=64;k++){
+    const xr=-k*55/64,yy=boundaryWidth(xr)*.56;
+    if(k===0)c.moveTo(mapX(xr),mapY(yy));else c.lineTo(mapX(xr),mapY(yy));
+   }
+   for(let k=64;k>=0;k--){
+    const xr=-k*55/64,yy=-boundaryWidth(xr)*.56;
+    c.lineTo(mapX(xr),mapY(yy));
+   }
+   c.closePath();
+   const depth=c.createLinearGradient(mapX(-2),mapY(0),mapX(-55),mapY(0));
+   depth.addColorStop(0,'rgba(137,231,255,.17)');
+   depth.addColorStop(.55,'rgba(58,161,231,.12)');
+   depth.addColorStop(1,'rgba(31,107,190,.025)');
+   c.fillStyle=depth;c.fill();
+   // Jemné příčné oblouky zdůrazňují postupné rozšiřování ohonu.
+   c.lineWidth=1;c.strokeStyle='rgba(155,226,255,.20)';
+   for(let n=1;n<=5;n++){
+    const xr=-n*9.2,half=boundaryWidth(xr)*.88;
+    c.beginPath();c.moveTo(mapX(xr),mapY(-half));
+    c.quadraticCurveTo(mapX(xr-2),mapY(0),mapX(xr),mapY(half));c.stroke();
+   }
+   // Dvě vnitřní kontury dávají ohonu jemný prostorový objem.
+   for(const side of [-1,1]){
+    c.beginPath();
+    for(let k=0;k<=64;k++){
+     const xr=-k*55/64,yy=side*boundaryWidth(xr)*.56;
+     if(k===0)c.moveTo(mapX(xr),mapY(yy));else c.lineTo(mapX(xr),mapY(yy));
+    }
+    c.strokeStyle=side<0?'rgba(255,201,143,.28)':'rgba(115,224,255,.38)';
+    c.lineWidth=1.5;c.stroke();
+   }
+   c.restore();
    // Barevně rozlišená příď a ohon; tmavá podkresba drží kontrast nad datovými body.
    c.setLineDash([8,5]);c.lineJoin='round';c.lineCap='round';
    for(const sign of [1,-1]){
