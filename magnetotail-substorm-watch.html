@@ -912,9 +912,22 @@ async function loadIntermagnet(){
     c.lineTo(mapX(xRe),mapY(-boundaryWidth(xRe)));
    }
    c.closePath();
-   // Dvojitý kontrastní obrys pro světlé i tmavé oblasti mapy.
-   c.setLineDash([8,5]);c.lineJoin='round';c.lineWidth=5;c.strokeStyle='rgba(2,15,32,.94)';c.stroke();
-   c.lineWidth=2.8;c.strokeStyle='rgba(126,235,255,1)';c.shadowColor='#55dfff';c.shadowBlur=7;c.stroke();c.shadowBlur=0;c.setLineDash([]);
+   // Barevně rozlišená příď a ohon; tmavá podkresba drží kontrast nad datovými body.
+   c.setLineDash([8,5]);c.lineJoin='round';c.lineCap='round';
+   for(const sign of [1,-1]){
+    for(let k=0;k<80;k++){
+     const xa=noseRe-(noseRe+55)*k/80,xb=noseRe-(noseRe+55)*(k+1)/80;
+     const ya=sign*boundaryWidth(xa),yb=sign*boundaryWidth(xb);
+     c.beginPath();c.moveTo(mapX(xa),mapY(ya));c.lineTo(mapX(xb),mapY(yb));
+     c.lineWidth=5;c.strokeStyle='rgba(2,15,32,.96)';c.stroke();
+     c.lineWidth=2.8;c.strokeStyle=xa>=0?'#ffc477':'#65e5ff';
+     c.shadowColor=xa>=0?'#ffad55':'#55dfff';c.shadowBlur=6;c.stroke();c.shadowBlur=0;
+    }
+   }
+   c.setLineDash([]);
+   c.font='bold 9px Arial';c.textAlign='center';
+   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',mapX(Math.max(1,noseRe*.55)),mapY(0)-15);
+   c.fillStyle='#9ceeff';c.fillText('MAGNETICKÝ OHON',mapX(-27),mapY(0)-15);
    c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
    c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
    c.fillStyle='#d9f8ff';c.font='bold 10px Arial';c.textAlign='left';
