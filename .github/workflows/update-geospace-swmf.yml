@@ -30,5 +30,7 @@ jobs:
             echo "SWMF data unchanged"
           else
             git commit -m "Update NOAA SWMF Geospace cut data"
+            git fetch origin main
+            git rebase origin/main
             git push
           fi
