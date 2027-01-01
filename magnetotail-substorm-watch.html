@@ -925,12 +925,14 @@ async function loadIntermagnet(){
     }
    }
    c.setLineDash([]);
+   // Popisky jsou ukotvené v obrazovkových souřadnicích, aby se nikdy nesrazily.
    c.font='bold 9px Arial';c.textAlign='center';
-   const noseLabelX=Math.max(1,noseRe*.78),tailLabelX=-34;
-   c.fillStyle='#ffd49a';
-   c.fillText('PŘÍĎ',mapX(noseLabelX),mapY(boundaryWidth(noseLabelX))-9);
-   c.fillStyle='#9ceeff';
-   c.fillText('MAGNETICKÝ OHON',mapX(tailLabelX),mapY(boundaryWidth(tailLabelX))-9);
+   const noseTagX=x0+Math.max(58,Math.min(w*.24,112));
+   const tailTagX=x0+w*.72;
+   c.fillStyle='rgba(3,22,42,.9)';c.fillRect(noseTagX-25,y0+12,50,15);
+   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',noseTagX,y0+23);
+   c.fillStyle='rgba(3,22,42,.9)';c.fillRect(tailTagX-49,y0+12,98,15);
+   c.fillStyle='#9ceeff';c.fillText('MAGNETICKÝ OHON',tailTagX,y0+23);
    c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
    c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
    c.fillStyle='#d9f8ff';c.font='bold 10px Arial';c.textAlign='left';
