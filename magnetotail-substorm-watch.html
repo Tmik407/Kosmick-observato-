@@ -912,6 +912,12 @@ async function loadIntermagnet(){
     c.lineTo(mapX(xRe),mapY(-boundaryWidth(xRe)));
    }
    c.closePath();
+   // Jemné poloprůhledné vyplnění modelované magnetosféry pro lepší prostorovou čitelnost.
+   const region=c.createLinearGradient(mapX(noseRe),mapY(0),mapX(-55),mapY(0));
+   region.addColorStop(0,'rgba(255,190,115,.16)');
+   region.addColorStop(.22,'rgba(91,221,255,.19)');
+   region.addColorStop(1,'rgba(65,174,255,.055)');
+   c.fillStyle=region;c.fill();
    // Barevně rozlišená příď a ohon; tmavá podkresba drží kontrast nad datovými body.
    c.setLineDash([8,5]);c.lineJoin='round';c.lineCap='round';
    for(const sign of [1,-1]){
@@ -925,17 +931,20 @@ async function loadIntermagnet(){
     }
    }
    c.setLineDash([]);
-   // Větší kontrastní štítky v horním pásu mapy, mimo datové body a obrys.
+   // Jemná osa toku uvnitř ohonu a orientační kontura Země.
+   c.save();c.setLineDash([3,6]);c.strokeStyle='rgba(181,239,255,.62)';c.lineWidth=1.2;
+   c.beginPath();c.moveTo(mapX(noseRe*.75),mapY(0));c.lineTo(mapX(-52),mapY(0));c.stroke();c.restore();
+   // Větší štítky s dostatečnou šířkou pro české znaky.
    c.font='bold 10px Arial';c.textAlign='center';c.textBaseline='middle';
-   const tagY=y0+10,tagH=19;
-   const noseTagX=x0+Math.max(62,Math.min(w*.22,118));
+   const tagY=y0+10,tagH=21;
+   const noseTagX=x0+Math.max(66,Math.min(w*.22,122));
    const tailTagX=x0+w*.73;
-   c.fillStyle='rgba(2,15,32,.96)';c.fillRect(noseTagX-31,tagY,62,tagH);
-   c.strokeStyle='rgba(255,190,115,.95)';c.lineWidth=1.2;c.strokeRect(noseTagX-31,tagY,62,tagH);
-   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',noseTagX,tagY+tagH/2);
-   c.fillStyle='rgba(2,15,32,.96)';c.fillRect(tailTagX-57,tagY,114,tagH);
-   c.strokeStyle='rgba(126,235,255,.95)';c.lineWidth=1.2;c.strokeRect(tailTagX-57,tagY,114,tagH);
-   c.fillStyle='#b9f1ff';c.fillText('MAGNETICKÝ OHON',tailTagX,tagY+tagH/2);
+   c.fillStyle='rgba(2,15,32,.98)';c.fillRect(noseTagX-39,tagY,78,tagH);
+   c.strokeStyle='rgba(255,190,115,.98)';c.lineWidth=1.4;c.strokeRect(noseTagX-39,tagY,78,tagH);
+   c.fillStyle='#ffe0b7';c.fillText('PŘÍĎ',noseTagX,tagY+tagH/2);
+   c.fillStyle='rgba(2,15,32,.98)';c.fillRect(tailTagX-62,tagY,124,tagH);
+   c.strokeStyle='rgba(126,235,255,.98)';c.lineWidth=1.4;c.strokeRect(tailTagX-62,tagY,124,tagH);
+   c.fillStyle='#c9f5ff';c.fillText('MAGNETICKÝ OHON',tailTagX,tagY+tagH/2);
    c.textBaseline='alphabetic';
    c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
    c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
@@ -946,7 +955,8 @@ async function loadIntermagnet(){
    const earth=c.createRadialGradient(ex-er*.35,ey-er*.4,1,ex,ey,er);
    earth.addColorStop(0,'#c7f5ff');earth.addColorStop(.38,'#2998c7');earth.addColorStop(1,'#07345d');
    c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle=earth;c.shadowColor='#5bdcff';c.shadowBlur=12;c.fill();c.shadowBlur=0;
-   c.strokeStyle='rgba(220,249,255,.9)';c.lineWidth=1;c.stroke();
+   c.strokeStyle='rgba(220,249,255,.9)';c.lineWidth=1;
+   c.beginPath();c.arc(ex,ey,er+4,0,Math.PI*2);c.strokeStyle='rgba(125,230,255,.48)';c.lineWidth=1.2;c.stroke();c.stroke();
    c.fillStyle='#eafaff';c.font='bold 10px Arial';c.textAlign='center';c.fillText('ZEMĚ',ex,ey-er-5);
    // Směr slunečního větru: +X přichází zleva, šipky proto míří doleva.
    for(let n=0;n<5;n++){
