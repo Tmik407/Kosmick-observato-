@@ -849,6 +849,26 @@ async function loadIntermagnet(){
    ctx.beginPath();ctx.moveTo(tailStart,cy-22-off);ctx.bezierCurveTo(520,cy-spread-off,760,cy-spread*.9-off,tailEnd,cy-spread*.66-off);ctx.strokeStyle='rgba(112,220,255,'+(.58-n*.085)+')';ctx.lineWidth=n===0?2.2:1.05;ctx.stroke();
    ctx.beginPath();ctx.moveTo(tailStart,cy+22+off);ctx.bezierCurveTo(520,cy+spread+off,760,cy+spread*.9+off,tailEnd,cy+spread*.66+off);ctx.stroke();
   }
+  // Prostorová hloubka ohonu: jemné vnitřní vrstvy a odlesky obou laloků.
+  ctx.save();
+  for(let layer=0;layer<4;layer++){
+   const inset=layer*13,opacity=.11-layer*.018;
+   ctx.beginPath();ctx.moveTo(tailStart+8,cy-24-inset);
+   ctx.bezierCurveTo(520,cy-spread*.72-inset,760,cy-spread*.78-inset,tailEnd,cy-spread*.66-inset);
+   ctx.bezierCurveTo(760,cy-spread*.83-inset,520,cy-spread*.78-inset,tailStart+8,cy-24-inset);
+   ctx.closePath();ctx.fillStyle='rgba(81,190,242,'+opacity+')';ctx.fill();
+   ctx.beginPath();ctx.moveTo(tailStart+8,cy+24+inset);
+   ctx.bezierCurveTo(520,cy+spread*.72+inset,760,cy+spread*.78+inset,tailEnd,cy+spread*.66+inset);
+   ctx.bezierCurveTo(760,cy+spread*.83+inset,520,cy+spread*.78+inset,tailStart+8,cy+24+inset);
+   ctx.closePath();ctx.fillStyle='rgba(44,139,205,'+(opacity*.82)+')';ctx.fill();
+  }
+  // Jemné odlesky na horním a dolním okraji magnetického ohonu.
+  for(const sign of [-1,1]){
+   ctx.beginPath();ctx.moveTo(tailStart+4,cy+sign*25);
+   ctx.bezierCurveTo(530,cy+sign*(spread+8),770,cy+sign*(spread*.9),tailEnd,cy+sign*spread*.66);
+   ctx.strokeStyle='rgba(118,224,255,.25)';ctx.lineWidth=5;ctx.shadowColor='#45cfff';ctx.shadowBlur=13;ctx.stroke();
+  }
+  ctx.restore();ctx.shadowBlur=0;
   // Centrální proudová vrstva – jemná zářící plazmová stopa.
   const sheet=ctx.createLinearGradient(tailStart,cy,tailEnd,cy);sheet.addColorStop(0,'rgba(255,215,135,.06)');sheet.addColorStop(.5,'rgba(255,214,133,.25)');sheet.addColorStop(1,'rgba(255,214,133,.08)');
   ctx.fillStyle=sheet;ctx.fillRect(tailStart,cy-7,tailEnd-tailStart,14);
@@ -858,7 +878,7 @@ async function loadIntermagnet(){
   ctx.shadowBlur=0;
   // Magnetopauza: vyplněná ochranná oblast a dvojitá světelná hrana.
   ctx.beginPath();ctx.moveTo(nose.x,cy);boundary.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();const sheath=ctx.createLinearGradient(nose.x,cy,cx+20,cy);sheath.addColorStop(0,'rgba(65,195,245,.04)');sheath.addColorStop(1,'rgba(65,195,245,.13)');ctx.fillStyle=sheath;ctx.fill();
-  ctx.beginPath();boundary.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='rgba(77,205,247,.2)';ctx.lineWidth=15;ctx.shadowColor=accent;ctx.shadowBlur=25;ctx.stroke();ctx.strokeStyle=accent;ctx.lineWidth=3.2;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();boundary.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='rgba(77,205,247,.2)';ctx.lineWidth=17;ctx.shadowColor=accent;ctx.shadowBlur=22+8*(.5+.5*Math.sin(phase*2.2));ctx.stroke();ctx.strokeStyle='rgba(156,239,255,.48)';ctx.lineWidth=6;ctx.shadowBlur=14;ctx.stroke();ctx.strokeStyle=accent;ctx.lineWidth=3.2;ctx.shadowBlur=13+5*(.5+.5*Math.sin(phase*2.2));ctx.stroke();ctx.shadowBlur=0;
   // Země: atmosfera, osvětlená denní polokoule a noční stín.
   const halo=ctx.createRadialGradient(cx,cy,27,cx,cy,72);halo.addColorStop(0,'rgba(86,209,255,.24)');halo.addColorStop(.62,'rgba(66,184,235,.1)');halo.addColorStop(1,'rgba(86,209,255,0)');ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,72,0,Math.PI*2);ctx.fill();
   const earth=ctx.createRadialGradient(cx-14,cy-16,3,cx+4,cy+5,37);earth.addColorStop(0,'#d0fff5');earth.addColorStop(.28,'#62d1d0');earth.addColorStop(.65,'#18769a');earth.addColorStop(1,'#061b35');ctx.beginPath();ctx.arc(cx,cy,32,0,Math.PI*2);ctx.fillStyle=earth;ctx.fill();
