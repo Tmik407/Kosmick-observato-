@@ -975,6 +975,23 @@ async function loadIntermagnet(){
     c.beginPath();c.moveTo(xx+12,yy);c.lineTo(xx-10,yy);c.lineTo(xx-4,yy-5);c.moveTo(xx-10,yy);c.lineTo(xx-4,yy+5);c.stroke();
     c.restore();
    }
+   // Doplňková animace částic: schematické vizualizační body, nikoli částice z NOAA SWMF.
+   for(let n=0;n<34;n++){
+    const lane=(n%9)-4,travel=(phase*2.35+n*47)%(w-55);
+    const px=x0+w-25-travel;
+    const py=ey+lane*13+Math.sin((phase+n*19)*.035)*7;
+    // Vynechat vnitřek modelované magnetosféry v blízkosti Země.
+    if(px<ex+er*2.2&&px>ex-er*3.2&&Math.abs(py-ey)<er*2.8)continue;
+    c.beginPath();c.arc(px,py,n%4===0?2.1:1.35,0,Math.PI*2);
+    c.fillStyle=n%3===0?'rgba(255,211,142,.9)':'rgba(145,226,255,.88)';
+    c.shadowColor='#8bdfff';c.shadowBlur=4;c.fill();c.shadowBlur=0;
+   }
+   // Schematické proudnice obtékají příď; jejich tvar je ilustrativní, ne další měřená data.
+   for(const side of [-1,1]){
+    c.beginPath();c.moveTo(x0+w-12,ey+side*72);
+    c.bezierCurveTo(mapX(noseRe+13),ey+side*72,mapX(noseRe+5),ey+side*31,mapX(noseRe*.72),ey+side*23);
+    c.strokeStyle='rgba(255,210,145,.48)';c.lineWidth=1.25;c.shadowColor='#8bdfff';c.shadowBlur=4;c.stroke();c.shadowBlur=0;
+   }
    c.restore();
    c.strokeStyle='rgba(226,247,255,.72)';c.lineWidth=1.2;c.strokeRect(x0+4,y0,w-8,h);
    c.fillStyle='#f0f7ff';c.font='11px Arial';c.textAlign='left';c.fillText('SLUNEČNÍ VÍTR · +X',x0+7,y0+14);
