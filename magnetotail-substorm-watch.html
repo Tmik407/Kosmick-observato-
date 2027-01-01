@@ -884,15 +884,42 @@ async function loadIntermagnet(){
     const px=x0+4+(xmax-p[0])*sx,py=y0+h-4-(p[1]-ymin)*sy;
     c.fillStyle=cutColor(p[col],type,[lo,hi]);c.fillRect(px-1.6,py-1.6,3.2,3.2);
    }
-   // Animated tracers illustrate the solar-wind direction over the real, static SWMF snapshot.
-   for(let n=0;n<16;n++){
-    const u=(phase*.075+n/16)%1,px=x0+8+u*(w-16);
-    const py=y0+h/2+Math.sin(u*7+n*1.9+phase)*Math.min(22,h*.09);
-    c.beginPath();c.arc(px,py,2.1,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.95)';c.shadowColor='#9ceaff';c.shadowBlur=7;c.fill();c.shadowBlur=0;
+   // Jemná mřížka a fyzikálně orientační značky; barevné body zůstávají přímo z NOAA SWMF.
+   c.save();c.beginPath();c.rect(x0+4,y0,w-8,h);c.clip();
+   c.strokeStyle='rgba(160,205,232,.12)';c.lineWidth=1;
+   for(let gx=1;gx<6;gx++){const xx=x0+4+gx*(w-8)/6;c.beginPath();c.moveTo(xx,y0);c.lineTo(xx,y0+h);c.stroke();}
+   for(let gy=1;gy<4;gy++){const yy=y0+gy*h/4;c.beginPath();c.moveTo(x0+4,yy);c.lineTo(x0+w-4,yy);c.stroke();}
+   const mapX=x=>x0+4+(xmax-x)*sx,mapY=y=>y0+h-4-(y-ymin)*sy;
+   // Schematická magnetopauza – orientační obrys, nikoli další SWMF veličina.
+   c.beginPath();
+   for(let k=0;k<=80;k++){
+    const xRe=11-(11+55)*k/80,tail=Math.max(0,-xRe);
+    const width=xRe>=0?7.2*Math.sqrt(Math.max(.02,(xRe+1)/12.5)):7.2+5.8*(1-Math.exp(-tail/20));
+    const xx=mapX(xRe),yy=mapY(width);
+    if(k===0)c.moveTo(xx,yy);else c.lineTo(xx,yy);
    }
-   c.strokeStyle='rgba(226,247,255,.62)';c.lineWidth=1;c.strokeRect(x0+4,y0,w-8,h);
-   c.fillStyle='#f0f7ff';c.font='11px Arial';c.textAlign='left';c.fillText('Slunce / +X ←',x0+7,y0+14);
-   c.textAlign='right';c.fillText('Magnetický ohon / −X →',x0+w-7,y0+h-7);
+   for(let k=80;k>=0;k--){
+    const xRe=11-(11+55)*k/80,tail=Math.max(0,-xRe);
+    const width=xRe>=0?7.2*Math.sqrt(Math.max(.02,(xRe+1)/12.5)):7.2+5.8*(1-Math.exp(-tail/20));
+    c.lineTo(mapX(xRe),mapY(-width));
+   }
+   c.closePath();c.setLineDash([7,5]);c.strokeStyle='rgba(121,225,255,.78)';c.lineWidth=1.8;c.stroke();c.setLineDash([]);
+   // Země v počátku souřadnic; velikost je záměrně zvětšena pro čitelnost na tabletu.
+   const ex=mapX(0),ey=mapY(0),er=Math.max(7,Math.min(12,Math.abs(sx)*1.25));
+   const earth=c.createRadialGradient(ex-er*.35,ey-er*.4,1,ex,ey,er);
+   earth.addColorStop(0,'#c7f5ff');earth.addColorStop(.38,'#2998c7');earth.addColorStop(1,'#07345d');
+   c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle=earth;c.shadowColor='#5bdcff';c.shadowBlur=12;c.fill();c.shadowBlur=0;
+   c.strokeStyle='rgba(220,249,255,.9)';c.lineWidth=1;c.stroke();
+   c.fillStyle='#eafaff';c.font='bold 10px Arial';c.textAlign='center';c.fillText('ZEMĚ',ex,ey-er-5);
+   // Směr slunečního větru: +X přichází zleva, šipky proto míří doleva.
+   for(let n=0;n<5;n++){
+    const yy=y0+30+n*(h-60)/4,xx=x0+w-24-((phase*1.8+n*74)%(w-75));
+    c.strokeStyle='rgba(255,255,255,.88)';c.lineWidth=1.7;c.beginPath();c.moveTo(xx+12,yy);c.lineTo(xx-10,yy);c.lineTo(xx-4,yy-5);c.moveTo(xx-10,yy);c.lineTo(xx-4,yy+5);c.stroke();
+   }
+   c.restore();
+   c.strokeStyle='rgba(226,247,255,.72)';c.lineWidth=1.2;c.strokeRect(x0+4,y0,w-8,h);
+   c.fillStyle='#f0f7ff';c.font='11px Arial';c.textAlign='left';c.fillText('SLUNEČNÍ VÍTR · +X',x0+7,y0+14);
+   c.textAlign='right';c.fillText('OHON · −X',x0+w-7,y0+h-7);
   });
   c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';
   c.fillText('NOAA SWMF · '+swmfData.model_day+' · '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
