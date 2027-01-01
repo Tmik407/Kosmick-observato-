@@ -926,8 +926,11 @@ async function loadIntermagnet(){
    }
    c.setLineDash([]);
    c.font='bold 9px Arial';c.textAlign='center';
-   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',mapX(Math.max(1,noseRe*.55)),mapY(0)-15);
-   c.fillStyle='#9ceeff';c.fillText('MAGNETICKÝ OHON',mapX(-27),mapY(0)-15);
+   const noseLabelX=Math.max(1,noseRe*.78),tailLabelX=-34;
+   c.fillStyle='#ffd49a';
+   c.fillText('PŘÍĎ',mapX(noseLabelX),mapY(boundaryWidth(noseLabelX))-9);
+   c.fillStyle='#9ceeff';
+   c.fillText('MAGNETICKÝ OHON',mapX(tailLabelX),mapY(boundaryWidth(tailLabelX))-9);
    c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
    c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
    c.fillStyle='#d9f8ff';c.font='bold 10px Arial';c.textAlign='left';
