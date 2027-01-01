@@ -911,9 +911,14 @@ async function loadIntermagnet(){
     const xRe=noseRe-(noseRe+55)*k/80;
     c.lineTo(mapX(xRe),mapY(-boundaryWidth(xRe)));
    }
-   c.closePath();c.setLineDash([7,5]);c.strokeStyle='rgba(121,225,255,.9)';c.lineWidth=2;c.stroke();c.setLineDash([]);
-   c.fillStyle='#aeeaff';c.font='bold 10px Arial';c.textAlign='left';
-   c.fillText('ODHAD MAGNETOPAUZY · '+noseRe.toFixed(1)+' Rₑ',x0+9,y0+h-18);
+   c.closePath();
+   // Dvojitý kontrastní obrys pro světlé i tmavé oblasti mapy.
+   c.setLineDash([8,5]);c.lineJoin='round';c.lineWidth=5;c.strokeStyle='rgba(2,15,32,.94)';c.stroke();
+   c.lineWidth=2.8;c.strokeStyle='rgba(126,235,255,1)';c.shadowColor='#55dfff';c.shadowBlur=7;c.stroke();c.shadowBlur=0;c.setLineDash([]);
+   c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
+   c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
+   c.fillStyle='#d9f8ff';c.font='bold 10px Arial';c.textAlign='left';
+   c.fillText('ODHAD MAGNETOPAUZY · '+noseRe.toFixed(1)+' Rₑ',x0+12,y0+h-16);
    // Země v počátku souřadnic; velikost je záměrně zvětšena pro čitelnost na tabletu.
    const ex=mapX(0),ey=mapY(0),er=Math.max(7,Math.min(12,Math.abs(sx)*1.25));
    const earth=c.createRadialGradient(ex-er*.35,ey-er*.4,1,ex,ey,er);
@@ -932,7 +937,7 @@ async function loadIntermagnet(){
    c.textAlign='right';c.fillText('OHON · −X',x0+w-7,y0+h-7);
   });
   c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';
-  c.fillText('NOAA SWMF · '+swmfData.model_day+' · '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,19)+' UTC · hranice odhad z Pdyn/Bz',W-18,H-8);
+  c.fillText('SWMF MODEL: '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,16)+' UTC · HISTORIE: '+new Date(frame.time).toISOString().replace('T',' ').slice(0,16)+' UTC · hranice odhad z Pdyn/Bz',W-18,H-8);
  }
   function renderCutPlanes(){
   const frame=cutFrames.length?cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))]:{time:Date.now(),speed:live.speed||0,density:live.density||0,pressure:live.pressure||0,bz:live.bz||0};
