@@ -29,7 +29,7 @@ def main():
             "generated_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
             "format":"decimated physical model cut points","units":{"coordinates":"Earth radii (Re)","Rho":"protons/cm³","velocity":"km/s","P":"nPa","B":"nT"},"cuts":{}}
     with tempfile.TemporaryDirectory() as td:
-        for prefix, coord2, plane in (("y0_","z","X–Z (rovníkový řez)"),("z0_","y","X–Y (poledníkový řez)")):
+        for prefix, coord2, plane in (("y0_","z","X–Z (poledníkový řez)"),("z0_","y","X–Y (rovníkový řez)")):
             matches=sorted(x for x in names if x.startswith(prefix))
             if not matches: raise RuntimeError("Missing "+prefix+" cut")
             name=matches[-1]; path=os.path.join(td,name)
