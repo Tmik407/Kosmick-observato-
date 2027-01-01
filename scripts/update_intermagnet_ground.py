@@ -300,3 +300,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Trigger a fresh INTERMAGNET run after resilient partial-publication changes.
