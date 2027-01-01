@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "collectorVersion": "1.4",
-  "generatedAt": "2027-01-01T11:40:22Z",
-  "collectionAttemptUtc": "2027-01-01T11:40:22Z",
+  "collectorVersion": "1.5",
+  "generatedAt": "2027-01-01T11:41:22Z",
+  "collectionAttemptUtc": "2027-01-01T11:41:22Z",
   "lastFullySuccessfulAt": "2026-12-31T13:09:15Z",
   "source": "INTERMAGNET HAPI · Best Available · 1 minute · HDZF (H/D/Z vector + F magnitude)",
   "methodNote": "H, D a Z pocházejí z vektorového parametru Field_Vector; F je samostatný skalární Field_Magnitude. Nejde o indexy AE, AL, AU, SYM-H ani ASY-H a tento feed je nenahrazuje.",
@@ -16,7 +16,7 @@
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
       "status": "zpožděná",
       "stale": true,
-      "ageMinutes": 1265,
+      "ageMinutes": 1266,
       "latestTime": "2026-12-31T14:35Z",
       "latest": {
         "Time": "2026-12-31T14:35Z",
@@ -5098,8 +5098,7 @@
       "rowsReturned": 1440,
       "requestedHours": 24,
       "metadataStop": "2026-12-31T14:36:00Z",
-      "lastAttemptUtc": "2027-01-01T11:39:50Z",
-      "lastCollectionError": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request"
+      "lastAttemptUtc": "2027-01-01T11:41:13Z"
     },
     "BEL": {
       "code": "BEL",
@@ -5107,22 +5106,22 @@
       "country": "Polsko",
       "dataset": "bel/best-avail/PT1M/hdzf",
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
-      "status": "poslední známá data; zdroj nedostupný",
+      "status": "aktuální",
       "stale": false,
-      "ageMinutes": 9,
-      "latestTime": "2027-01-01T11:31Z",
+      "ageMinutes": 6,
+      "latestTime": "2027-01-01T11:35Z",
       "latest": {
-        "Time": "2027-01-01T11:31Z",
+        "Time": "2027-01-01T11:35Z",
         "Field_Vector": [
-          19020.6431,
-          432.4174,
-          47159.52
+          19020.4005,
+          434.1993,
+          47161.92
         ],
         "Field_Magnitude": 99999.0,
-        "time": "2027-01-01T11:31Z",
-        "H": 19020.6431,
-        "D": 432.4174,
-        "Z": 47159.52,
+        "time": "2027-01-01T11:35Z",
+        "H": 19020.4005,
+        "D": 434.1993,
+        "Z": 47161.92,
         "F": null
       },
       "parameters": [
@@ -5147,62 +5146,6 @@
         }
       ],
       "rows": [
-        {
-          "Time": "2027-01-01T05:32Z",
-          "Field_Vector": [
-            19015.2447,
-            437.9937,
-            47162.43
-          ],
-          "Field_Magnitude": 50853.46,
-          "time": "2027-01-01T05:32Z",
-          "H": 19015.2447,
-          "D": 437.9937,
-          "Z": 47162.43,
-          "F": 50853.46
-        },
-        {
-          "Time": "2027-01-01T05:33Z",
-          "Field_Vector": [
-            19015.345,
-            437.9075,
-            47162.51
-          ],
-          "Field_Magnitude": 50853.55,
-          "time": "2027-01-01T05:33Z",
-          "H": 19015.345,
-          "D": 437.9075,
-          "Z": 47162.51,
-          "F": 50853.55
-        },
-        {
-          "Time": "2027-01-01T05:34Z",
-          "Field_Vector": [
-            19014.4208,
-            437.8979,
-            47162.08
-          ],
-          "Field_Magnitude": 50852.81,
-          "time": "2027-01-01T05:34Z",
-          "H": 19014.4208,
-          "D": 437.8979,
-          "Z": 47162.08,
-          "F": 50852.81
-        },
-        {
-          "Time": "2027-01-01T05:35Z",
-          "Field_Vector": [
-            19014.6022,
-            438.1398,
-            47162.33
-          ],
-          "Field_Magnitude": 50853.11,
-          "time": "2027-01-01T05:35Z",
-          "H": 19014.6022,
-          "D": 438.1398,
-          "Z": 47162.33,
-          "F": 50853.11
-        },
         {
           "Time": "2027-01-01T05:36Z",
           "Field_Vector": [
@@ -10186,13 +10129,68 @@
           "D": 432.4174,
           "Z": 47159.52,
           "F": null
+        },
+        {
+          "Time": "2027-01-01T11:32Z",
+          "Field_Vector": [
+            19021.4848,
+            432.8135,
+            47160.02
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:32Z",
+          "H": 19021.4848,
+          "D": 432.8135,
+          "Z": 47160.02,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:33Z",
+          "Field_Vector": [
+            19021.4289,
+            433.2229,
+            47160.8
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:33Z",
+          "H": 19021.4289,
+          "D": 433.2229,
+          "Z": 47160.8,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:34Z",
+          "Field_Vector": [
+            19023.5069,
+            433.5269,
+            47161.95
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:34Z",
+          "H": 19023.5069,
+          "D": 433.5269,
+          "Z": 47161.95,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:35Z",
+          "Field_Vector": [
+            19020.4005,
+            434.1993,
+            47161.92
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:35Z",
+          "H": 19020.4005,
+          "D": 434.1993,
+          "Z": 47161.92,
+          "F": null
         }
       ],
       "rowsReturned": 1440,
       "requestedHours": 24,
-      "metadataStop": "2027-01-01T11:32:00Z",
-      "lastAttemptUtc": "2027-01-01T11:39:50Z",
-      "lastCollectionError": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request"
+      "metadataStop": "2027-01-01T11:36:00Z",
+      "lastAttemptUtc": "2027-01-01T11:41:13Z"
     },
     "HRB": {
       "code": "HRB",
@@ -10202,7 +10200,7 @@
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
       "status": "zpožděná",
       "stale": true,
-      "ageMinutes": 702,
+      "ageMinutes": 703,
       "latestTime": "2026-12-31T23:58Z",
       "latest": {
         "Time": "2026-12-31T23:58Z",
@@ -15284,8 +15282,7 @@
       "rowsReturned": 1440,
       "requestedHours": 24,
       "metadataStop": "2026-12-31T23:59:00Z",
-      "lastAttemptUtc": "2027-01-01T11:39:50Z",
-      "lastCollectionError": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request"
+      "lastAttemptUtc": "2027-01-01T11:41:13Z"
     },
     "HLP": {
       "code": "HLP",
@@ -15294,22 +15291,22 @@
       "role": "provozní náhradní stanice X-5; nejde o oficiální náhradu INTERMAGNET",
       "dataset": "hlp/best-avail/PT1M/hdzf",
       "source": "https://imag-data.bgs.ac.uk/GIN_V1/hapi",
-      "status": "poslední známá data; zdroj nedostupný",
+      "status": "aktuální",
       "stale": false,
-      "ageMinutes": 9,
-      "latestTime": "2027-01-01T11:31Z",
+      "ageMinutes": 6,
+      "latestTime": "2027-01-01T11:35Z",
       "latest": {
-        "Time": "2027-01-01T11:31Z",
+        "Time": "2027-01-01T11:35Z",
         "Field_Vector": [
-          17544.4814,
-          381.9604,
-          47794.1
+          17535.3644,
+          384.7776,
+          47791.84
         ],
         "Field_Magnitude": 99999.0,
-        "time": "2027-01-01T11:31Z",
-        "H": 17544.4814,
-        "D": 381.9604,
-        "Z": 47794.1,
+        "time": "2027-01-01T11:35Z",
+        "H": 17535.3644,
+        "D": 384.7776,
+        "Z": 47791.84,
         "F": null
       },
       "parameters": [
@@ -15334,62 +15331,6 @@
         }
       ],
       "rows": [
-        {
-          "Time": "2027-01-01T05:32Z",
-          "Field_Vector": [
-            17536.1976,
-            388.8943,
-            47793.89
-          ],
-          "Field_Magnitude": 50910.2,
-          "time": "2027-01-01T05:32Z",
-          "H": 17536.1976,
-          "D": 388.8943,
-          "Z": 47793.89,
-          "F": 50910.2
-        },
-        {
-          "Time": "2027-01-01T05:33Z",
-          "Field_Vector": [
-            17535.5218,
-            388.718,
-            47794.21
-          ],
-          "Field_Magnitude": 50910.26,
-          "time": "2027-01-01T05:33Z",
-          "H": 17535.5218,
-          "D": 388.718,
-          "Z": 47794.21,
-          "F": 50910.26
-        },
-        {
-          "Time": "2027-01-01T05:34Z",
-          "Field_Vector": [
-            17535.2901,
-            388.8218,
-            47794.64
-          ],
-          "Field_Magnitude": 50910.58,
-          "time": "2027-01-01T05:34Z",
-          "H": 17535.2901,
-          "D": 388.8218,
-          "Z": 47794.64,
-          "F": 50910.58
-        },
-        {
-          "Time": "2027-01-01T05:35Z",
-          "Field_Vector": [
-            17535.1934,
-            389.0371,
-            47794.58
-          ],
-          "Field_Magnitude": 50910.49,
-          "time": "2027-01-01T05:35Z",
-          "H": 17535.1934,
-          "D": 389.0371,
-          "Z": 47794.58,
-          "F": 50910.49
-        },
         {
           "Time": "2027-01-01T05:36Z",
           "Field_Vector": [
@@ -20373,21 +20314,71 @@
           "D": 381.9604,
           "Z": 47794.1,
           "F": null
+        },
+        {
+          "Time": "2027-01-01T11:32Z",
+          "Field_Vector": [
+            17542.0601,
+            382.5497,
+            47793.65
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:32Z",
+          "H": 17542.0601,
+          "D": 382.5497,
+          "Z": 47793.65,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:33Z",
+          "Field_Vector": [
+            17540.9524,
+            383.1301,
+            47792.39
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:33Z",
+          "H": 17540.9524,
+          "D": 383.1301,
+          "Z": 47792.39,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:34Z",
+          "Field_Vector": [
+            17539.4897,
+            383.74,
+            47792.15
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:34Z",
+          "H": 17539.4897,
+          "D": 383.74,
+          "Z": 47792.15,
+          "F": null
+        },
+        {
+          "Time": "2027-01-01T11:35Z",
+          "Field_Vector": [
+            17535.3644,
+            384.7776,
+            47791.84
+          ],
+          "Field_Magnitude": 99999.0,
+          "time": "2027-01-01T11:35Z",
+          "H": 17535.3644,
+          "D": 384.7776,
+          "Z": 47791.84,
+          "F": null
         }
       ],
       "rowsReturned": 1440,
       "requestedHours": 24,
-      "metadataStop": "2027-01-01T11:32:00Z",
-      "lastAttemptUtc": "2027-01-01T11:39:50Z",
-      "lastCollectionError": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request"
+      "metadataStop": "2027-01-01T11:36:00Z",
+      "lastAttemptUtc": "2027-01-01T11:41:13Z"
     }
   },
-  "errors": {
-    "NGK": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request",
-    "BEL": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request",
-    "HRB": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request",
-    "HLP": "HAPI data failed after 3 attempts: HTTP Error 400: Bad Request"
-  },
+  "errors": {},
   "operationalStations": [
     "NGK",
     "BEL",
