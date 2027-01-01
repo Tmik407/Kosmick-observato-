@@ -889,12 +889,38 @@ async function loadIntermagnet(){
  }
  function buildCutFrames(magRows,plasmaRows){
   const wasPlaying=!!cutTimer,previousIndex=cutIndex;
-  const m=new Map();for(const r of magRows){const t=timeOf(r),bz=n(r.bz_gsm);if(t!==null&&bz!==null)m.set(Math.floor(t/60000),{time:t,bz});}
-  const out=[];for(const r of plasmaRows){const t=timeOf(r),speed=n(r.proton_speed),density=n(r.proton_density);if(t===null||speed===null||density===null)continue;const key=Math.floor(t/60000),mag=m.get(key);if(!mag)continue;const pressure=1.6726e-6*density*speed*speed;if(!Number.isFinite(pressure))continue;out.push({time:Math.min(t,mag.time),speed,density,pressure,bz:mag.bz});}
-  cutFrames=out.filter(f=>f.time>Date.now()-60*60000&&f.time<=Date.now()+5*60000).sort((a,b)=>a.time-b.time).slice(-60);
+  // Magnetometr a plazmový přístroj nemusejí publikovat vzorky ve stejné minutě.
+  // Párujeme proto nejbližší platné měření IMF v toleranci 3 minut.
+  const mags=magRows.map(r=>({time:timeOf(r),bz:n(r.bz_gsm),active:r.active===true||String(r.active).toLowerCase()==='true'}))
+   .filter(x=>x.time!==null&&x.bz!==null)
+   .sort((a,b)=>a.time-b.time);
+  const out=[];
+  for(const r of plasmaRows){
+   const t=timeOf(r),speed=n(r.proton_speed),density=n(r.proton_density);
+   if(t===null||speed===null||density===null)continue;
+   let nearest=null,delta=Infinity;
+   for(const m of mags){
+    const d=Math.abs(m.time-t);
+    if(d<delta||(d===delta&&m.active&&nearest&&!nearest.active)){nearest=m;delta=d;}
+    if(m.time>t+180000)break;
+   }
+   if(!nearest||delta>180000)continue;
+   const pressure=1.6726e-6*density*speed*speed;
+   if(!Number.isFinite(pressure))continue;
+   out.push({time:Math.max(t,nearest.time),speed,density,pressure,bz:nearest.bz,magTime:nearest.time,plasmaTime:t});
+  }
+  cutFrames=out.filter(f=>f.time>Date.now()-60*60000&&f.time<=Date.now()+5*60000)
+   .sort((a,b)=>a.time-b.time)
+   .filter((f,i,arr)=>i===0||f.time>arr[i-1].time)
+   .slice(-60);
   cutIndex=cutFrames.length?(wasPlaying?Math.min(previousIndex,cutFrames.length-1):cutFrames.length-1):0;
   renderCutPlanes();$('x5CutPlay').disabled=cutFrames.length<2;
-  if(!cutFrames.length)$('x5CutStatus').textContent='Pro přehrávání zatím nejsou dostupné alespoň dva časově spárované vzorky.';
+  if(cutFrames.length<2){
+   $('x5CutStatus').textContent='Animace čeká na nejméně 2 spárované vzorky NOAA za posledních 60 minut. Nalezeno: '+cutFrames.length+'.';
+   if(wasPlaying)stopCutPlayback();
+  }else{
+   $('x5CutStatus').textContent='Připraveno '+cutFrames.length+' synchronizovaných časových snímků NOAA · párování IMF/plazma ±3 min.';
+  }
  }
  function stopCutPlayback(){
   if(cutTimer!==null){clearInterval(cutTimer);cutTimer=null;}
