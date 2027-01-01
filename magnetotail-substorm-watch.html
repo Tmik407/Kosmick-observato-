@@ -851,12 +851,33 @@ async function loadIntermagnet(){
    ctx.beginPath();ctx.moveTo(tailStart+5,cy+sign*23);ctx.bezierCurveTo(520,cy+sign*(spread-4),760,cy+sign*(spread*.94-5),tailEnd,cy+sign*spread*.68);ctx.strokeStyle='rgba(113,233,255,.96)';ctx.lineWidth=2.2;ctx.shadowColor='#55cfff';ctx.shadowBlur=10;ctx.stroke();
   }
   ctx.shadowBlur=0;
-  // Perspektivní řezy napříč ohonem.
-  [0.23,0.48,0.73,0.94].forEach((f,i)=>{
-   const x=tailStart+span*f,half=(22+(spread-22)*Math.pow(f,.72))*.94;
-   ctx.beginPath();ctx.ellipse(x,cy,13,half,0,0,Math.PI*2);ctx.strokeStyle='rgba(127,190,255,'+(.18+i*.035)+')';ctx.lineWidth=1.15;ctx.stroke();
-   ctx.beginPath();ctx.ellipse(x,cy,13,half*.48,0,Math.PI,Math.PI*2);ctx.strokeStyle='rgba(164,221,255,.23)';ctx.lineWidth=1;ctx.stroke();
-  });
+  // Jemné objemové světlo odděluje horní a dolní lalok bez rušivých příčných kruhů.
+  for(const sign of [-1,1]){
+   const lobe=ctx.createLinearGradient(tailStart,cy+sign*20,tailEnd,cy+sign*spread);
+   lobe.addColorStop(0,'rgba(73,190,255,.03)');lobe.addColorStop(.38,'rgba(78,157,255,.18)');lobe.addColorStop(.78,'rgba(67,119,226,.11)');lobe.addColorStop(1,'rgba(58,190,239,.025)');
+   ctx.beginPath();ctx.moveTo(tailStart+8,cy+sign*24);
+   ctx.bezierCurveTo(520,cy+sign*(spread*.72),760,cy+sign*(spread*.83),tailEnd,cy+sign*(spread*.60));
+   ctx.bezierCurveTo(760,cy+sign*(spread*.52),520,cy+sign*(spread*.48),tailStart+8,cy+sign*15);
+   ctx.closePath();ctx.fillStyle=lobe;ctx.fill();
+   // Tenká vnitřní světelná stopa dává laloku zaoblený objem.
+   ctx.beginPath();ctx.moveTo(tailStart+20,cy+sign*34);
+   ctx.bezierCurveTo(540,cy+sign*(spread*.68),770,cy+sign*(spread*.73),tailEnd-8,cy+sign*(spread*.54));
+   ctx.strokeStyle='rgba(146,218,255,.17)';ctx.lineWidth=9;ctx.shadowColor='#4aaeff';ctx.shadowBlur=15;ctx.stroke();
+   ctx.strokeStyle='rgba(174,235,255,.32)';ctx.lineWidth=1.2;ctx.shadowBlur=0;ctx.stroke();
+  }
+  // Plazmové částice proudí plynule podél obou laloků.
+  for(let i=0;i<18;i++){
+   const f=((phase*0.075+i/18)%1),x=tailStart+span*f;
+   const offset=22+(spread-22)*Math.pow(f,.72);
+   for(const sign of [-1,1]){
+    const y=cy+sign*(offset*.63+Math.sin(phase*1.7+i*.9)*3);
+    const radius=1.1+(i%3)*.35;
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.fillStyle=sign<0?'rgba(151,226,255,.88)':'rgba(105,205,255,.82)';
+    ctx.shadowColor='#72cfff';ctx.shadowBlur=7;ctx.fill();
+   }
+  }
+  ctx.shadowBlur=0;
   // Siločáry sledují horní a dolní lalok.
   for(let n=0;n<6;n++){const off=n*10;for(const sign of [-1,1]){
    ctx.beginPath();ctx.moveTo(tailStart,cy+sign*(22+off));ctx.bezierCurveTo(520,cy+sign*(spread+off),760,cy+sign*(spread*.93+off),tailEnd,cy+sign*(spread*.68+off));
