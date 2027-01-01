@@ -1,0 +1,60 @@
+name: Probe NOAA SWMF Geospace archive
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/geospace-source-probe.yml'
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+  actions: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect NOMADS SWMF archive and current output files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, re, urllib.request, datetime
+          from html.parser import HTMLParser
+          BASE='https://nomads.ncep.noaa.gov/pub/data/nccf/com/swmf/prod/'
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.href=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      h=dict(attrs).get('href')
+                      if h: self.href.append(h)
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'KosmickaObservator-X5/1.0'})
+              with urllib.request.urlopen(req,timeout=35) as r:
+                  return r.status,r.read().decode('utf-8','replace')
+          report={'checked_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'base':BASE}
+          try:
+              status,body=fetch(BASE); p=Links();p.feed(body)
+              days=sorted({x.strip('/') for x in p.href if re.fullmatch(r'swmf\.\d{8}/?',x)})
+              report['http_status']=status;report['available_day_directories']=days[-10:]
+              if days:
+                  day=days[-1]; dayurl=BASE+day+'/'
+                  st,b=fetch(dayurl); q=Links();q.feed(b)
+                  report['latest_directory']=day;report['latest_directory_http']=st
+                  report['top_level_entries']=q.href[:300]
+                  io2url=dayurl+'GM/IO2/'
+                  try:
+                      si,bi=fetch(io2url); z=Links();z.feed(bi)
+                      files=[x for x in z.href if x and not x.startswith('?')]
+                      report['io2_http']=si;report['io2_entries']=files[-300:]
+                      report['candidate_movie_files']=[x for x in files if re.search(r'(y0_|z0_|mag_grid_|PARAM_|IMF_|geoindex_|log_)',x,re.I)]
+                  except Exception as e: report['io2_error']=repr(e)
+          except Exception as e:
+              report['error']=repr(e)
+          print(json.dumps(report,indent=2))
+          with open('geospace-source-probe.json','w') as f: json.dump(report,f,indent=2)
+          PY
+      - name: Save archive inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: geospace-source-probe
+          path: geospace-source-probe.json
+          retention-days: 14
