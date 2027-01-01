@@ -1,6 +1,9 @@
 name: Test NOAA SWMF IDL decoding
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/geospace-decode-test.yml'
   schedule:
     - cron: '22 * * * *'
 permissions:
@@ -32,7 +35,7 @@ jobs:
           report={'checked_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'decoder':'spacepy.pybats.IdlFile','cuts':{}}
           try:
               p=Links();p.feed(get(base).decode('utf-8','replace'))
-              days=sorted({x.strip('/') for x in p.href if re.fullmatch(r'swmf\\.\\d{8}/?',x)})
+              days=sorted({x.strip('/') for x in p.href if re.fullmatch(r'swmf\.\d{8}/?',x)})
               if not days: raise RuntimeError('No SWMF day directories found')
               day=days[-1]; io2=base+day+'/GM/IO2/'
               q=Links();q.feed(get(io2).decode('utf-8','replace'))
