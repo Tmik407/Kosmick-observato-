@@ -888,12 +888,22 @@ async function loadIntermagnet(){
   $('x5CutStatus').textContent='Odvozené modelové řezy z NOAA SWPC · rychlost '+fmt(frame.speed,0)+' km/s · hustota '+fmt(frame.density,2)+' cm⁻³ · tlak '+fmt(frame.pressure,3)+' nPa · IMF Bz '+fmt(frame.bz,2)+' nT. Nejde o prostorové měření ani plnohodnotnou MHD simulaci.';
  }
  function buildCutFrames(magRows,plasmaRows){
+  const wasPlaying=!!cutTimer,previousIndex=cutIndex;
   const m=new Map();for(const r of magRows){const t=timeOf(r),bz=n(r.bz_gsm);if(t!==null&&bz!==null)m.set(Math.floor(t/60000),{time:t,bz});}
   const out=[];for(const r of plasmaRows){const t=timeOf(r),speed=n(r.proton_speed),density=n(r.proton_density);if(t===null||speed===null||density===null)continue;const key=Math.floor(t/60000),mag=m.get(key);if(!mag)continue;const pressure=1.6726e-6*density*speed*speed;if(!Number.isFinite(pressure))continue;out.push({time:Math.min(t,mag.time),speed,density,pressure,bz:mag.bz});}
-  cutFrames=out.filter(f=>f.time>Date.now()-60*60000&&f.time<=Date.now()+5*60000).sort((a,b)=>a.time-b.time).slice(-60);cutIndex=Math.max(0,cutFrames.length-1);renderCutPlanes();
+  cutFrames=out.filter(f=>f.time>Date.now()-60*60000&&f.time<=Date.now()+5*60000).sort((a,b)=>a.time-b.time).slice(-60);
+  cutIndex=cutFrames.length?(wasPlaying?Math.min(previousIndex,cutFrames.length-1):cutFrames.length-1):0;
+  renderCutPlanes();$('x5CutPlay').disabled=cutFrames.length<2;
+  if(!cutFrames.length)$('x5CutStatus').textContent='Pro přehrávání zatím nejsou dostupné alespoň dva časově spárované vzorky.';
  }
  $('x5CutTime').addEventListener('input',e=>{cutIndex=Number(e.target.value)||0;renderCutPlanes();});
- $('x5CutPlay').addEventListener('click',()=>{if(cutTimer){clearInterval(cutTimer);cutTimer=null;$('x5CutPlay').textContent='▶ Přehrát historii';$('x5CutPlay').setAttribute('aria-pressed','false');return;}if(cutFrames.length<2)return;$('x5CutPlay').textContent='⏸ Pozastavit';$('x5CutPlay').setAttribute('aria-pressed','true');cutTimer=setInterval(()=>{cutIndex=(cutIndex+1)%cutFrames.length;renderCutPlanes();},700);});
+ $('x5CutPlay').addEventListener('click',()=>{
+  if(cutTimer){clearInterval(cutTimer);cutTimer=null;$('x5CutPlay').textContent='▶ Přehrát historii';$('x5CutPlay').setAttribute('aria-pressed','false');return;}
+  if(cutFrames.length<2){$('x5CutStatus').textContent='Přehrávání vyžaduje alespoň dva časově spárované vzorky NOAA SWPC.';return;}
+  if(cutIndex>=cutFrames.length-1){cutIndex=0;renderCutPlanes();}
+  $('x5CutPlay').textContent='⏸ Pozastavit';$('x5CutPlay').setAttribute('aria-pressed','true');
+  cutTimer=setInterval(()=>{if(!cutFrames.length)return;cutIndex=(cutIndex+1)%cutFrames.length;renderCutPlanes();},900);
+ });
  function updateCards(){
   $('x5MsBz').textContent=live.bz===null?'—':fmt(live.bz)+' nT';
   $('x5MsBt').textContent=live.bt===null?'—':fmt(live.bt)+' nT';
