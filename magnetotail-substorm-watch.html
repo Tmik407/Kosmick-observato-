@@ -815,30 +815,52 @@ async function loadIntermagnet(){
   pressure:[[38,63,155],[66,154,200],[169,216,208],[241,229,138],[244,154,80],[200,55,55]]
  };
  const cutLimits={speed:[180,1000],density:[0,8],pressure:[0,2]};
- function cutColor(value,type){const pal=cutPalettes[type],lim=cutLimits[type],q=Math.max(0,Math.min(.999,(value-lim[0])/(lim[1]-lim[0])))*(pal.length-1),i=Math.floor(q),f=q-i,a=pal[i],b=pal[Math.min(i+1,pal.length-1)];return 'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')+')';}
+ function cutColor(value,type,scale){
+  const pal=cutPalettes[type],q=Math.max(0,Math.min(.999,(value-scale[0])/(scale[1]-scale[0])))*(pal.length-1),i=Math.floor(q),f=q-i,a=pal[i],b=pal[Math.min(i+1,pal.length-1)];
+  return 'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')+')';
+ }
+ function cutField(type,frame,vi,u,v){
+  const xRe=20-u*70,vertical=v*35;
+  // Dvě odlišné projekce: rovníková (dawn–dusk) a poledníková (north–south).
+  const asym=vi===0?0.10*Math.sin((u-.25)*Math.PI):0.14*Math.tanh(-xRe/18);
+  const z=vertical*(vi===0?1:1.12)+asym*8;
+  const r=Math.hypot(xRe,z),earth=Math.hypot(xRe,z),nose=11.5;
+  const mpRadius=nose+2.7+1.6*Math.tanh(-xRe/14);
+  const sheath=Math.exp(-Math.pow((r-mpRadius)/2.8,2));
+  const nearEarth=Math.exp(-Math.pow((earth-3.1)/2.8,2));
+  const tail=Math.max(0,-xRe);
+  const sheet=Math.exp(-Math.pow((z-(vi===0?0:frame.bz*.10))/3.5,2))*Math.exp(-tail/32);
+  const lobeOffset=vi===0?12:14;
+  const tailLobe=Math.exp(-Math.pow((Math.abs(z)-lobeOffset)/6.5,2))*Math.exp(-tail/48);
+  const compression=1+1.8*sheath+1.2*nearEarth,solar=Math.max(0,Math.min(1,(xRe+50)/70));
+  if(type==='speed')return frame.speed*(.72+.28*solar)+frame.speed*.16*sheath-frame.speed*.18*nearEarth+frame.speed*.07*tailLobe;
+  if(type==='density')return frame.density*(.75+.25*solar)*compression+frame.density*(1.15*sheet+.38*tailLobe);
+  return frame.pressure*(.72+.28*solar)*compression+frame.pressure*.32*nearEarth;
+ }
  function drawCutMap(canvas,type,frame){
   if(!canvas)return;const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;c.clearRect(0,0,W,H);c.fillStyle='#07172b';c.fillRect(0,0,W,H);
   const views=[{x:22,w:456,title:'ROVNÍKOVÁ ROVINA',axis:'Y'},{x:522,w:456,title:'POLEDNÍKOVÁ ROVINA',axis:'Z'}];
-  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=112,ny=58;
+  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=112,ny=58,values=[];
    c.fillStyle='#dceaf6';c.font='bold 17px Arial';c.textAlign='center';c.fillText(v.title,v.x+v.w/2,27);
-   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const u=i/(nx-1),z=(j/(ny-1)*2-1)*35,xRe=20-u*70,r=Math.hypot(xRe,z);
-    const earth=Math.hypot(xRe,z),nose=11.5,tail=Math.max(0,-xRe),sheath=Math.exp(-Math.pow((r-(nose+2.7))/2.6,2)),nearEarth=Math.exp(-Math.pow((earth-3.1)/2.8,2)),sheet=Math.exp(-Math.pow(z/3.5,2))*Math.exp(-Math.max(0,xRe+3)/27),tailLobe=Math.exp(-Math.pow((Math.abs(z)-12)/6,2))*Math.exp(-tail/42);
-    const compression=1+1.8*sheath+1.2*nearEarth,solar=Math.max(0,Math.min(1,(xRe+50)/70));
-    let val;
-    if(type==='speed')val=frame.speed*(.72+.28*solar)+frame.speed*.16*sheath- frame.speed*.18*nearEarth+frame.speed*.07*tailLobe;
-    else if(type==='density')val=frame.density*(.75+.25*solar)*compression+frame.density*(1.15*sheet+.38*tailLobe);
-    else val=frame.pressure*(.72+.28*solar)*compression+frame.pressure*.32*nearEarth;
-    const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(val,type);c.fillRect(px,py,pw/nx+1,ph/ny+1);
+   let min=Infinity,max=-Infinity;
+   for(let j=0;j<ny;j++){const row=[];for(let i=0;i<nx;i++){const value=cutField(type,frame,vi,i/(nx-1),j/(ny-1)*2-1);row.push(value);min=Math.min(min,value);max=Math.max(max,value);}values.push(row);}
+   // Adaptivní kontrast pro každý řez a časový snímek, s minimální šířkou rozsahu.
+   const span=Math.max(max-min,type==='speed'?35:type==='density'?.035:.018),pad=span*.06;
+   const scale=[Math.max(0,min-pad),max+pad];
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(values[j][i],type,scale);c.fillRect(px,py,pw/nx+1,ph/ny+1);}
+   // Magnetopauza a rázová vlna – orientační obrysy modelové geometrie.
+   for(const [radius,color,width,dash] of [[11.5,'rgba(226,247,255,.82)',2,[]],[15.1,'rgba(132,207,242,.38)',1.2,[5,5]]]){
+    c.beginPath();for(let k=0;k<=80;k++){const u=k/80,xRe=20-u*70,shape=radius+1.6*Math.tanh(-xRe/14),y=y0+ph/2+(Math.sin(u*Math.PI)*shape/35)*(ph*.48)*(vi===0?1:.92);if(k===0)c.moveTo(x0+u*pw,y);else c.lineTo(x0+u*pw,y);}c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);
+    c.beginPath();for(let k=0;k<=80;k++){const u=k/80,xRe=20-u*70,shape=radius+1.6*Math.tanh(-xRe/14),y=y0+ph/2-(Math.sin(u*Math.PI)*shape/35)*(ph*.48)*(vi===0?1:.92);if(k===0)c.moveTo(x0+u*pw,y);else c.lineTo(x0+u*pw,y);}c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);
    }
    c.strokeStyle='rgba(225,242,255,.55)';c.lineWidth=1;c.strokeRect(x0,y0,pw,ph);
    const ex=x0+20/70*pw,ey=y0+ph/2,er=9;c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle='#d7f4ff';c.fill();c.strokeStyle='#fff';c.stroke();
-   c.fillStyle='#f0f7ff';c.font='12px Arial';c.textAlign='left';c.fillText('ZEMĚ',ex+13,ey-9);c.fillText('SLUNEČNÍ STRANA',x0+6,y0+ph+18);c.textAlign='right';c.fillText('MAGNETICKÝ OHON',x0+pw-5,y0+ph+18);
+   c.fillStyle='#f0f7ff';c.font='12px Arial';c.textAlign='left';c.fillText('ZEMĚ',ex+13,ey-9);c.fillText(vi===0?'DAWN':'SEVER',x0+6,y0+12);c.textAlign='right';c.fillText(vi===0?'DUSK':'JIH',x0+pw-5,y0+ph-5);
    c.textAlign='left';c.fillStyle='#d5e7f4';c.font='11px Arial';c.fillText('+35 Rₑ',x0-1,y0-7);c.fillText('−35 Rₑ',x0-1,y0+ph+31);
   });
   c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';c.fillText(new Date(frame.time).toISOString().replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
  }
- function renderCutPlanes(){
+  function renderCutPlanes(){
   if(!cutFrames.length)return;const frame=cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))];
   drawCutMap(cutCanvases[0],'speed',frame);drawCutMap(cutCanvases[1],'density',frame);drawCutMap(cutCanvases[2],'pressure',frame);
   const range=$('x5CutTime');range.max=String(Math.max(0,cutFrames.length-1));range.value=String(cutIndex);
