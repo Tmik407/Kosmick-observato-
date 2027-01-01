@@ -1,0 +1,69 @@
+name: INTERMAGNET NGK data variant diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/intermagnet-ngk-diagnostic.yml"
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare NGK publication variants
+        run: |
+          python - <<'PY'
+          import json, urllib.parse, urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          base = "https://imag-data.bgs.ac.uk/GIN_V1/hapi"
+          variants = ("best-avail", "reported", "adjusted", "quasi-def", "definitive")
+          now = datetime.now(timezone.utc)
+
+          def get(endpoint, params):
+              url = base + "/" + endpoint + "?" + urllib.parse.urlencode(params)
+              req = urllib.request.Request(url, headers={"Accept":"application/json","User-Agent":"Observatory-X5-NGK-diagnostic/1.0"})
+              with urllib.request.urlopen(req, timeout=25) as r:
+                  return json.loads(r.read().decode("utf-8-sig"))
+
+          for variant in variants:
+              dataset = f"ngk/{variant}/PT1M/hdzf"
+              try:
+                  info = get("info", {"dataset": dataset})
+                  stop_text = info.get("stopDate")
+                  if not stop_text:
+                      print(f"{variant}: NO_STOP_DATE")
+                      continue
+                  stop = datetime.fromisoformat(stop_text.replace("Z","+00:00"))
+                  start = stop - timedelta(hours=72)
+                  payload = get("data", {
+                      "dataset":dataset,
+                      "parameters":"Field_Vector,Field_Magnitude",
+                      "start":start.isoformat().replace("+00:00","Z"),
+                      "stop":stop_text,
+                      "format":"json"
+                  })
+                  rows = payload.get("data") or []
+                  names = [p.get("name") for p in payload.get("parameters") or info.get("parameters") or []]
+                  latest = None
+                  for row in rows:
+                      if isinstance(row, dict):
+                          stamp = row.get("Time") or row.get("time")
+                      elif isinstance(row, list) and row:
+                          stamp = row[0]
+                      else:
+                          stamp = None
+                      if stamp and (latest is None or stamp > latest):
+                          latest = stamp
+                  print(json.dumps({
+                      "variant":variant,
+                      "metadataStop":stop_text,
+                      "rows":len(rows),
+                      "latestRow":latest,
+                      "parameters":names,
+                      "status":payload.get("status")
+                  }, ensure_ascii=False))
+              except Exception as exc:
+                  print(json.dumps({"variant":variant,"error":str(exc)[:500]}, ensure_ascii=False))
+          PY
