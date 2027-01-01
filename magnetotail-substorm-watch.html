@@ -986,12 +986,27 @@ async function loadIntermagnet(){
     c.fillStyle=n%3===0?'rgba(255,211,142,.9)':'rgba(145,226,255,.88)';
     c.shadowColor='#8bdfff';c.shadowBlur=4;c.fill();c.shadowBlur=0;
    }
-   // Schematické proudnice obtékají příď; jejich tvar je ilustrativní, ne další měřená data.
+   // Krátké zakřivené proudnice obtékají příď a pokračují podél boků do ohonu.
+   // Jde o schematickou vizualizaci, nikoli o další měřená data.
+   c.save();c.lineCap='round';c.lineJoin='round';
+   c.setLineDash([7,6]);c.lineDashOffset=-(Number(phase)||0)*.32;
    for(const side of [-1,1]){
-    c.beginPath();c.moveTo(x0+w-12,ey+side*72);
-    c.bezierCurveTo(mapX(noseRe+13),ey+side*72,mapX(noseRe+5),ey+side*31,mapX(noseRe*.72),ey+side*23);
-    c.strokeStyle='rgba(255,210,145,.48)';c.lineWidth=1.25;c.shadowColor='#8bdfff';c.shadowBlur=4;c.stroke();c.shadowBlur=0;
+    const flank=side*(boundaryWidth(-18)+17);
+    const outer=side*(boundaryWidth(-43)+25);
+    c.beginPath();
+    c.moveTo(mapX(noseRe+24),ey+side*62);
+    c.bezierCurveTo(mapX(noseRe+14),ey+side*65,mapX(noseRe+7),ey+side*43,mapX(noseRe+2),ey+side*(boundaryWidth(2)+13));
+    c.bezierCurveTo(mapX(-8),ey+side*(boundaryWidth(-8)+15),mapX(-23),ey+flank,mapX(-43),ey+outer);
+    c.strokeStyle=side<0?'rgba(255,211,150,.68)':'rgba(119,222,255,.66)';
+    c.lineWidth=1.5;c.shadowColor=side<0?'#ffc477':'#65dfff';c.shadowBlur=4;c.stroke();
+    // Druhá, slabší proudnice vytváří jemnou hloubku, bez přeplnění mapy.
+    c.beginPath();
+    c.moveTo(mapX(noseRe+29),ey+side*78);
+    c.bezierCurveTo(mapX(noseRe+16),ey+side*80,mapX(noseRe+8),ey+side*55,mapX(noseRe+1),ey+side*(boundaryWidth(1)+25));
+    c.bezierCurveTo(mapX(-12),ey+side*(boundaryWidth(-12)+27),mapX(-29),ey+side*(boundaryWidth(-29)+30),mapX(-48),ey+side*(boundaryWidth(-48)+35));
+    c.strokeStyle='rgba(157,218,244,.28)';c.lineWidth=1;c.shadowBlur=0;c.stroke();
    }
+   c.setLineDash([]);c.restore();
    c.restore();
    c.strokeStyle='rgba(226,247,255,.72)';c.lineWidth=1.2;c.strokeRect(x0+4,y0,w-8,h);
    c.fillStyle='#f0f7ff';c.font='11px Arial';c.textAlign='left';c.fillText('SLUNEČNÍ VÍTR · +X',x0+7,y0+14);
