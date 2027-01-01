@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magnetosféra – Geospace model</title>
+<meta name="description" content="Interaktivní vizualizace magnetosféry Země, rovníkový a poledníkový řez, rychlost, hustota a tlak plazmatu.">
+<style>
+:root{color-scheme:light;--ink:#163247;--muted:#607889;--line:#d5e2ea;--blue:#eaf3f8;--accent:#087da5}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fa;color:var(--ink);font:15px system-ui,Arial,sans-serif}
+header{background:linear-gradient(115deg,#e7f2f8,#fff);padding:22px max(16px,calc((100vw - 1200px)/2));border-bottom:1px solid var(--line)}
+h1{font-size:clamp(23px,4vw,36px);margin:0 0 6px}p{line-height:1.5}.sub{color:var(--muted);margin:0}
+main{max-width:1200px;margin:18px auto;padding:0 14px}.toolbar,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 4px 18px #18394a0a}
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}button,select{border:1px solid #b9ccd8;background:#f7fbfd;color:var(--ink);padding:10px 14px;border-radius:9px;font-weight:650}button.primary{background:#087da5;color:white;border-color:#087da5}button:disabled{opacity:.5}
+input[type=range]{width:min(420px,100%);accent-color:#087da5}.status{color:var(--muted);font-size:13px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card h2{font-size:18px;margin:0 0 10px}.card canvas{width:100%;height:auto;display:block;background:#071b31;border-radius:9px;aspect-ratio:1.8}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f5f9fb;border:1px solid var(--line);border-radius:10px;padding:10px}.metric b{display:block;font-size:20px}.metric span{color:var(--muted);font-size:12px}
+.note{border-left:4px solid #e4a23a;padding:10px 13px;background:#fff9ed;border-radius:7px;color:#684c1e;font-size:13px}
+a{color:#087da5}footer{max-width:1200px;margin:18px auto;padding:0 14px 28px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:18px 15px}}
+</style></head><body>
+<header><h1>MAGNETOSFÉRA ZEMĚ</h1><p class="sub">Geospace – interaktivní modelový panel · rovníkový a poledníkový řez</p></header>
+<main>
+<section class="toolbar">
+<div class="controls"><label for="parameter">Zobrazovaná veličina:</label><select id="parameter"><option value="speed">Rychlost plazmatu</option><option value="density">Hustota plazmatu</option><option value="pressure">Dynamický tlak</option></select>
+<button class="primary" id="play">⏸ Pozastavit</button><button id="back">− Krok</button><button id="forward">+ Krok</button><button id="reset">Živý stav</button></div>
+<div class="controls" style="margin-top:12px"><label for="timeline">Čas modelu:</label><input id="timeline" type="range" min="0" max="120" value="120"><strong id="timeLabel">živý stav</strong></div>
+<div class="status" id="status">Inicializace dat…</div>
+</section>
+<section class="metrics">
+<div class="metric"><span>IMF Bz</span><b id="bz">—</b><span>nT</span></div><div class="metric"><span>Rychlost slunečního větru</span><b id="sw">—</b><span>km/s</span></div><div class="metric"><span>Hustota</span><b id="den">—</b><span>částic/cm³</span></div><div class="metric"><span>Dynamický tlak</span><b id="pres">—</b><span>nPa</span></div>
+</section>
+<section class="grid">
+<article class="card"><h2>Rovníková rovina · X–Y</h2><canvas id="eq" width="900" height="500"></canvas></article>
+<article class="card"><h2>Poledníková rovina · X–Z</h2><canvas id="mer" width="900" height="500"></canvas></article>
+</section>
+<section class="card"><h2>Jak číst model</h2><p id="legend">Barvy zobrazují relativní rozložení zvolené veličiny v modelovém řezu.</p><div class="note">Tato první verze je interaktivní vizualizační prototyp řízený aktuálními měřeními slunečního větru. Není to numerický MHD výpočet SWMF/Geospace a barevná pole mezi vstupními měřeními jsou modelově odvozená. Výstupy oficiálního NOAA Geospace modelu budou připojeny až po ověření jejich formátu a dostupnosti.</div></section>
+<section class="card"><h2>Oficiální zdroj modelu NOAA</h2><p>NOAA Geospace používá model BATS-R-US (MHD), RIM a RCM. Jeho provozní výstupy jsou publikovány v archivu NOMADS.</p><p><a href="https://www.spaceweather.gov/products/geospace-magnetosphere-movies" target="_blank" rel="noopener">Otevřít originální animace NOAA</a> · <a href="https://nomads.ncep.noaa.gov/pub/data/nccf/com/swmf/prod/" target="_blank" rel="noopener">Archiv výstupů SWMF / Geospace</a></p><div id="archive" class="status">Ověřuji dostupnost zdrojových dat…</div></section>
+</main><footer>Samostatný modul magnetosféry. Historická stránka zůstává beze změny.</footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), cvs=[$('eq'),$('mer')],ctx=cvs.map(c=>c.getContext('2d'));
+let data={bz:-2,speed:420,density:5,pressure:1.48},history=[],idx=120,playing=true,last=0,raf=0,phase=0,param='speed',lastFetch=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function val(r,k){let v=Number(r[k]);return Number.isFinite(v)?v:null}
+function time(r){let s=r.time_tag||r.time||r.timestamp;if(!s)return NaN;return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s)?s:s+'Z')}
+function getRows(x){return Array.isArray(x)?x:Array.isArray(x.data)?x.data:[]}
+async function load(){try{
+ const [m,p]=await Promise.all([
+ fetch('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json?x='+Date.now(),{cache:'no-store'}),
+ fetch('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json?x='+Date.now(),{cache:'no-store'})]);
+ if(!m.ok||!p.ok)throw Error('NOAA HTTP '+m.status+'/'+p.status);
+ const [mj,pj]=await Promise.all([m.json(),p.json()]);
+ const mm=getRows(mj).filter(r=>time(r)&&val(r,'bz_gsm')!==null).sort((a,b)=>time(a)-time(b));
+ const pp=getRows(pj).filter(r=>time(r)&&val(r,'proton_speed')!==null&&val(r,'proton_density')!==null).sort((a,b)=>time(a)-time(b));
+ const frames=[];
+ for(const q of pp){let near=null,delta=Infinity;for(const x of mm){let d=Math.abs(time(x)-time(q));if(d<delta){near=x;delta=d}if(time(x)>time(q)+180000)break}if(near&&delta<180001)frames.push({t:Math.max(time(q),time(near)),bz:val(near,'bz_gsm'),speed:val(q,'proton_speed'),density:val(q,'proton_density')})}
+ history=frames.slice(-120);if(history.length){const q=history.at(-1);data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};idx=history.length-1; $('timeline').max=Math.max(0,history.length-1);$('timeline').value=idx; $('status').textContent='NOAA SWPC: '+history.length+' spárovaných minutových vzorků · poslední '+new Date(q.t).toISOString().replace('T',' ').slice(0,19)+' UTC';$('archive').textContent='Živá měření SWPC načtena. Archiv numerických výstupů NOAA je dostupný samostatně.';updateMetrics()}
+ }catch(e){$('status').textContent='Data NOAA se nepodařilo načíst: '+e.message+' · zobrazen je pouze ilustrační výchozí stav.';$('archive').textContent='Archiv NOAA je dostupný přes odkaz výše; přímé načítání zatím není ověřeno.'}}
+function updateMetrics(){$('bz').textContent=data.bz.toFixed(2);$('sw').textContent=data.speed.toFixed(0);$('den').textContent=data.density.toFixed(2);$('pres').textContent=data.pressure.toFixed(3)}
+function field(type,x,z,view,t){let tail=Math.max(0,-x),boundary=6.5+5.5*(1-Math.exp(-tail/24)),inside=1/(1+Math.exp((Math.abs(z)-boundary)/1.8)),sheath=Math.exp(-Math.pow((Math.abs(z)-boundary)/2.8,2)),nose=Math.exp(-Math.pow((x-9)/6,2)-Math.pow(z/7,2)),sheet=Math.exp(-Math.pow((z-data.bz*.1)/2.8,2))*Math.exp(-tail/42),lobe=Math.exp(-Math.pow((Math.abs(z)-boundary*.55)/3.4,2))*Math.exp(-tail/55);
+if(type==='speed')return data.speed*(.55+.45*inside)+data.speed*.22*sheath+data.speed*.10*nose+data.speed*.05*lobe;
+if(type==='density')return data.density*(.28+.72*inside)*(1+1.35*sheath+.9*nose)+data.density*(.65*sheet+.3*lobe);
+return data.pressure*(.35+.65*inside)*(1+1.4*sheath+1.1*nose)+data.pressure*.15*Math.exp(-Math.hypot(x,z)/5)}
+function color(v,min,max){let q=clamp((v-min)/(max-min),0,.999)*5,i=Math.floor(q),f=q-i,p=[[28,53,133],[35,116,174],[66,184,199],[196,220,165],[244,188,88],[205,65,57]],a=p[i],b=p[i+1];return 'rgb('+a.map((n,k)=>Math.round(n+(b[k]-n)*f)).join(',')+')'}
+function draw(c,view){let g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#071b31';g.fillRect(0,0,W,H);let type=param,nx=112,ny=60,values=[],lo=Infinity,hi=-Infinity;
+for(let j=0;j<ny;j++){let row=[];for(let i=0;i<nx;i++){let x=18-i/nx*75,z=(j/(ny-1)*2-1)*34,v=field(type,x,z,view,phase);row.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v)}values.push(row)}
+for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){g.fillStyle=color(values[j][i],lo,hi);g.fillRect(i*W/nx,j*H/ny,Math.ceil(W/nx)+1,Math.ceil(H/ny)+1)}
+let cx=W*18/75/1.0;cx=W*(18/93);let cy=H/2;
+for(let s of [-1,1]){g.beginPath();for(let k=0;k<=180;k++){let u=k/180,x=18-u*75,b=6.5+5.5*(1-Math.exp(-Math.max(0,-x)/24)),z=s*b,y=cy+z/35*H*.48;if(!k)g.moveTo(W*u,y);else g.lineTo(W*u,y)}g.strokeStyle='rgba(226,246,255,.9)';g.lineWidth=2;g.stroke()}
+g.setLineDash([8,8]);g.beginPath();g.moveTo(W*18/93,cy);g.lineTo(W,cy);g.strokeStyle='rgba(255,215,145,.65)';g.stroke();g.setLineDash([]);
+g.beginPath();g.arc(W*18/93,cy,14,0,Math.PI*2);g.fillStyle='#e7f7ff';g.fill();g.fillStyle='#fff';g.font='20px system-ui';g.fillText('ZEMĚ',W*18/93+20,cy-16);g.font='15px system-ui';g.fillText(view===0?'SLUNEČNÍ STRANA ←':'SEVER ↑',18,28);g.fillText(view===0?'NOČNÍ OHON →':'JIH ↓',W-170,H-18);
+g.textAlign='right';g.fillStyle='#d9eaf7';g.fillText(new Date(data.t||Date.now()).toISOString().replace('T',' ').slice(0,19)+' UTC',W-15,28);g.textAlign='left'}
+function render(){draw(cvs[0],0);draw(cvs[1],1)}
+function tick(ts){if(!last)last=ts;let dt=Math.min(.05,(ts-last)/1000);last=ts;if(playing){phase+=dt; if(history.length>1){idx=(idx+dt*1.5)%history.length;let q=history[Math.floor(idx)];data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};$('timeline').value=Math.floor(idx);$('timeLabel').textContent=new Date(q.t).toISOString().slice(11,19)+' UTC';updateMetrics()}}render();raf=requestAnimationFrame(tick)}
+$('parameter').onchange=e=>{param=e.target.value;$('legend').textContent={speed:'Rychlost proudění plazmatu – km/s.',density:'Relativní hustota protonového plazmatu – částic/cm³.',pressure:'Dynamický tlak slunečního větru – nPa.'}[param]};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'⏸ Pozastavit':'▶ Přehrát';if(playing&&idx>=history.length-1)idx=0};
+$('back').onclick=()=>step(-1);$('forward').onclick=()=>step(1);
+function step(n){playing=false;$('play').textContent='▶ Přehrát';idx=clamp(Math.floor(idx)+n,0,Math.max(0,history.length-1));if(history.length){let q=history[idx];data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};updateMetrics();$('timeline').value=idx;$('timeLabel').textContent=new Date(q.t).toISOString().slice(11,19)+' UTC'}}
+$('timeline').oninput=e=>{playing=false;$('play').textContent='▶ Přehrát';idx=+e.target.value;if(history[idx]){let q=history[idx];data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};updateMetrics();$('timeLabel').textContent=new Date(q.t).toISOString().slice(11,19)+' UTC'}};
+$('reset').onclick=()=>{if(history.length){idx=history.length-1;step(0);playing=true;$('play').textContent='⏸ Pozastavit'}};
+load();setInterval(load,60000);raf=requestAnimationFrame(tick);
+})();
+</script></body></html>
