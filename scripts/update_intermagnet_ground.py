@@ -116,10 +116,13 @@ def collect_station(station: dict) -> dict:
     meta_stop = info.get("stopDate")
     if not meta_stop:
         raise RuntimeError("HAPI info neobsahuje stopDate")
-    # HAPI stopDate is catalogue metadata and can lag behind live data.
-    # Always query up to the current UTC time; retain metadataStop for diagnostics.
+    # HAPI rejects data requests whose stop is later than the dataset stopDate.
+    # Use the provider's advertised boundary; keep it in metadataStop for diagnostics.
     now = datetime.now(UTC)
-    stop = now
+    metadata_stop_dt = datetime.fromisoformat(str(meta_stop).replace("Z", "+00:00"))
+    if metadata_stop_dt.tzinfo is None:
+        metadata_stop_dt = metadata_stop_dt.replace(tzinfo=UTC)
+    stop = min(now, metadata_stop_dt)
     if stop <= datetime(1970, 1, 2, tzinfo=UTC):
         raise RuntimeError("neplatný konec časového rozsahu")
     # Ask for the latest day first; if a provider has gaps, progressively widen.
@@ -190,7 +193,7 @@ def main() -> None:
 
     result = {
         "schemaVersion": 1,
-        "collectorVersion": "1.4",
+        "collectorVersion": "1.5",
         "generatedAt": None,
         "collectionAttemptUtc": None,
         "lastFullySuccessfulAt": previous.get("lastFullySuccessfulAt") or (
