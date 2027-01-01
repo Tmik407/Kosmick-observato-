@@ -62,7 +62,7 @@ return data.pressure*(.35+.65*inside)*(1+1.4*sheath+1.1*nose)+data.pressure*.15*
 function color(v,min,max){let q=clamp((v-min)/(max-min),0,.999)*5,i=Math.floor(q),f=q-i,p=[[28,53,133],[35,116,174],[66,184,199],[196,220,165],[244,188,88],[205,65,57]],a=p[i],b=p[i+1];return 'rgb('+a.map((n,k)=>Math.round(n+(b[k]-n)*f)).join(',')+')'}
 function draw(c,view){let g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#071b31';g.fillRect(0,0,W,H);
 if(!swmf){g.fillStyle='#fff';g.font='20px system-ui';g.fillText('Čekám na skutečná data NOAA SWMF…',28,55);return}
-const cut=swmf.cuts[view===0?'y0_':'z0_'];if(!cut){g.fillStyle='#fff';g.fillText('Řez není dostupný',28,55);return}
+const cut=swmf.cuts[view===0?'z0_':'y0_'];if(!cut){g.fillStyle='#fff';g.fillText('Řez není dostupný',28,55);return}
 const col={speed:3,density:2,pressure:4,magnetic:5}[param]??3,pts=cut.points;
 const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),vs=pts.map(p=>p[col]);
 const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),lo=Math.min(...vs),hi=Math.max(...vs);
