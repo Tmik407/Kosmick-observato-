@@ -858,12 +858,12 @@ async function loadIntermagnet(){
  function drawCutMap(canvas,type,frame){
   if(!canvas)return;const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;c.clearRect(0,0,W,H);c.fillStyle='#07172b';c.fillRect(0,0,W,H);
   const views=[{x:22,w:456,title:'ROVNÍKOVÁ ROVINA'},{x:522,w:456,title:'POLEDNÍKOVÁ ROVINA'}];
-  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=112,ny=58,values=[];
+  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=64,ny=34,values=[];
    c.fillStyle='#dceaf6';c.font='bold 17px Arial';c.textAlign='center';c.fillText(v.title,v.x+v.w/2,27);
    let min=Infinity,max=-Infinity;
    for(let j=0;j<ny;j++){const row=[];for(let i=0;i<nx;i++){const value=cutField(type,frame,vi,i/(nx-1),j/(ny-1)*2-1);row.push(value);min=Math.min(min,value);max=Math.max(max,value);}values.push(row);}
    const span=Math.max(max-min,type==='speed'?35:type==='density'?.035:.018),pad=span*.06,scale=[Math.max(0,min-pad),max+pad];
-   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(values[j][i],type,scale);c.fillRect(px,py,pw/nx+1,ph/ny+1);}
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(values[j][i],type,scale);c.fillRect(px,py,Math.ceil(pw/nx)+1,Math.ceil(ph/ny)+1);}
    // Magnetopauza a vzdálenější rázová vlna kopírují podlouhlou geometrii ohonu.
    for(const [offset,color,width,dash] of [[0,'rgba(226,247,255,.9)',2,[]],[3.6,'rgba(132,207,242,.48)',1.2,[5,5]]]){
     for(const sign of [-1,1]){
@@ -896,14 +896,27 @@ async function loadIntermagnet(){
   renderCutPlanes();$('x5CutPlay').disabled=cutFrames.length<2;
   if(!cutFrames.length)$('x5CutStatus').textContent='Pro přehrávání zatím nejsou dostupné alespoň dva časově spárované vzorky.';
  }
+ function stopCutPlayback(){
+  if(cutTimer!==null){clearInterval(cutTimer);cutTimer=null;}
+  const button=$('x5CutPlay');button.textContent='▶ Přehrát historii';button.setAttribute('aria-pressed','false');
+ }
+ function startCutPlayback(){
+  if(cutTimer!==null||cutFrames.length<2)return;
+  if(cutIndex>=cutFrames.length-1)cutIndex=0;
+  renderCutPlanes();
+  const button=$('x5CutPlay');button.textContent='⏸ Pozastavit';button.setAttribute('aria-pressed','true');
+  $('x5CutStatus').textContent='Animace běží · všechny tři mapy jsou synchronizované · '+cutFrames.length+' časových snímků.';
+  // Jeden lehký časovač posouvá společný index; každý krok překreslí všechny tři mapy.
+  cutTimer=setInterval(()=>{
+   if(!cutFrames.length){stopCutPlayback();return;}
+   cutIndex=(cutIndex+1)%cutFrames.length;
+   renderCutPlanes();
+   if(cutIndex===0)$('x5CutStatus').textContent='Animace běží · nový cyklus historie · všechny tři mapy jsou synchronizované.';
+  },1100);
+ }
  $('x5CutTime').addEventListener('input',e=>{cutIndex=Number(e.target.value)||0;renderCutPlanes();});
- $('x5CutPlay').addEventListener('click',()=>{
-  if(cutTimer){clearInterval(cutTimer);cutTimer=null;$('x5CutPlay').textContent='▶ Přehrát historii';$('x5CutPlay').setAttribute('aria-pressed','false');return;}
-  if(cutFrames.length<2){$('x5CutStatus').textContent='Přehrávání vyžaduje alespoň dva časově spárované vzorky NOAA SWPC.';return;}
-  if(cutIndex>=cutFrames.length-1){cutIndex=0;renderCutPlanes();}
-  $('x5CutPlay').textContent='⏸ Pozastavit';$('x5CutPlay').setAttribute('aria-pressed','true');
-  cutTimer=setInterval(()=>{if(!cutFrames.length)return;cutIndex=(cutIndex+1)%cutFrames.length;renderCutPlanes();},900);
- });
+ $('x5CutPlay').addEventListener('click',()=>{if(cutTimer!==null)stopCutPlayback();else startCutPlayback();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&cutTimer!==null)stopCutPlayback();});
  function updateCards(){
   $('x5MsBz').textContent=live.bz===null?'—':fmt(live.bz)+' nT';
   $('x5MsBt').textContent=live.bt===null?'—':fmt(live.bt)+' nT';
