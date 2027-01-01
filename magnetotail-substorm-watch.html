@@ -925,14 +925,18 @@ async function loadIntermagnet(){
     }
    }
    c.setLineDash([]);
-   // Popisky jsou ukotvené v obrazovkových souřadnicích, aby se nikdy nesrazily.
-   c.font='bold 9px Arial';c.textAlign='center';
-   const noseTagX=x0+Math.max(58,Math.min(w*.24,112));
-   const tailTagX=x0+w*.72;
-   c.fillStyle='rgba(3,22,42,.9)';c.fillRect(noseTagX-25,y0+12,50,15);
-   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',noseTagX,y0+23);
-   c.fillStyle='rgba(3,22,42,.9)';c.fillRect(tailTagX-49,y0+12,98,15);
-   c.fillStyle='#9ceeff';c.fillText('MAGNETICKÝ OHON',tailTagX,y0+23);
+   // Větší kontrastní štítky v horním pásu mapy, mimo datové body a obrys.
+   c.font='bold 10px Arial';c.textAlign='center';c.textBaseline='middle';
+   const tagY=y0+10,tagH=19;
+   const noseTagX=x0+Math.max(62,Math.min(w*.22,118));
+   const tailTagX=x0+w*.73;
+   c.fillStyle='rgba(2,15,32,.96)';c.fillRect(noseTagX-31,tagY,62,tagH);
+   c.strokeStyle='rgba(255,190,115,.95)';c.lineWidth=1.2;c.strokeRect(noseTagX-31,tagY,62,tagH);
+   c.fillStyle='#ffd49a';c.fillText('PŘÍĎ',noseTagX,tagY+tagH/2);
+   c.fillStyle='rgba(2,15,32,.96)';c.fillRect(tailTagX-57,tagY,114,tagH);
+   c.strokeStyle='rgba(126,235,255,.95)';c.lineWidth=1.2;c.strokeRect(tailTagX-57,tagY,114,tagH);
+   c.fillStyle='#b9f1ff';c.fillText('MAGNETICKÝ OHON',tailTagX,tagY+tagH/2);
+   c.textBaseline='alphabetic';
    c.fillStyle='rgba(3,22,42,.92)';c.fillRect(x0+7,y0+h-29,174,19);
    c.strokeStyle='rgba(126,235,255,.9)';c.lineWidth=1;c.strokeRect(x0+7,y0+h-29,174,19);
    c.fillStyle='#d9f8ff';c.font='bold 10px Arial';c.textAlign='left';
