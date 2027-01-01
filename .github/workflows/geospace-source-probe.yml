@@ -46,6 +46,17 @@ jobs:
                       files=[x for x in z.href if x and not x.startswith('?')]
                       report['io2_http']=si;report['io2_entries']=files[-300:]
                       report['candidate_movie_files']=[x for x in files if re.search(r'(y0_|z0_|mag_grid_|PARAM_|IMF_|geoindex_|log_)',x,re.I)]
+                      for prefix in ('y0_','z0_'):
+                          matches=sorted(x for x in files if x.startswith(prefix))
+                          if matches:
+                              sample=matches[-1]
+                              try:
+                                  ss,raw=fetch(io2url+sample)
+                                  report[prefix+'sample_name']=sample
+                                  report[prefix+'sample_http']=ss
+                                  report[prefix+'sample_bytes']=len(raw.encode())
+                                  report[prefix+'sample_head']=raw[:7000]
+                              except Exception as e: report[prefix+'sample_error']=repr(e)
                   except Exception as e: report['io2_error']=repr(e)
           except Exception as e:
               report['error']=repr(e)
