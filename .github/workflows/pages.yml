@@ -123,16 +123,21 @@ jobs:
             echo "SOHO EIT 284 MP4 generated from the current original animation."
           else
             echo "::warning::SOHO upstream unavailable; retaining the last published, previously verified EIT 284 MP4."
-            curl --fail --silent --show-error --location --retry 3 --retry-delay 3 "https://tmik407.github.io/Kosmick-observato-/soho-eit-284-coronal-holes.mp4" -o /tmp/soho-eit-284-previous.mp4
-            test -s /tmp/soho-eit-284-previous.mp4
-            cp /tmp/soho-eit-284-previous.mp4 _site/videos/soho-eit-284-coronal-holes.mp4
-            cp /tmp/soho-eit-284-previous.mp4 _site/soho-eit-284-coronal-holes.mp4
-            echo "Previously published SOHO EIT 284 animation retained."
+            if curl --fail --silent --show-error --location --retry 3 --retry-delay 3 "https://tmik407.github.io/Kosmick-observato-/soho-eit-284-coronal-holes.mp4" -o /tmp/soho-eit-284-previous.mp4 && [ -s /tmp/soho-eit-284-previous.mp4 ]; then
+              cp /tmp/soho-eit-284-previous.mp4 _site/videos/soho-eit-284-coronal-holes.mp4
+              cp /tmp/soho-eit-284-previous.mp4 _site/soho-eit-284-coronal-holes.mp4
+              echo "Previously published SOHO EIT 284 animation retained."
+            else
+              echo "::warning::No previous SOHO MP4 is published; continuing without the optional video."
+            fi
           fi
-          test -s _site/videos/soho-eit-284-coronal-holes.mp4
-          duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 _site/videos/soho-eit-284-coronal-holes.mp4)
-          python -c "import sys; d=float(sys.argv[1]); assert 44.0 <= d <= 46.0, f\"Unexpected MP4 duration: {d}\"; print(f\"Verified SOHO MP4 duration: {d:.2f} seconds\")" "$duration"
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 _site/videos/soho-eit-284-coronal-holes.mp4
+          if [ -s _site/videos/soho-eit-284-coronal-holes.mp4 ]; then
+            duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 _site/videos/soho-eit-284-coronal-holes.mp4)
+            python -c "import sys; d=float(sys.argv[1]); assert 44.0 <= d <= 46.0, f\"Unexpected MP4 duration: {d}\"; print(f\"Verified SOHO MP4 duration: {d:.2f} seconds\")" "$duration"
+            ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 _site/videos/soho-eit-284-coronal-holes.mp4
+          else
+            echo "SOHO MP4 check skipped; live source and previous published file are unavailable."
+          fi
       - name: Nahrát kompletní web
         uses: actions/upload-pages-artifact@v5
         with:
@@ -151,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SITE_URL"
-          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/space-weather/kyoto-indices.json data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json data/suvi-animations/suvi-primary-094.json data/suvi-animations/suvi-primary-131.json data/suvi-animations/suvi-primary-171.json data/suvi-animations/suvi-primary-195.json data/suvi-animations/suvi-primary-284.json data/suvi-animations/suvi-primary-304.json videos/soho-eit-284-coronal-holes.mp4 soho-eit-284-coronal-holes.mp4 giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
+          for path in index.html polarni-vir.html polar-vortex-3d.html mapa-cr-3d.html data/space-weather/kyoto-indices.json data/chmi-stations-latest.json mapa-cr-3d-nova.html data/polar-vortex-10hpa-timeline.json gfs-polarni-3d.js ch1411-impact.json space-weather-history.json space-weather-status.json coronal-hole-history.json data/suvi-animations/suvi-primary-094.json data/suvi-animations/suvi-primary-131.json data/suvi-animations/suvi-primary-171.json data/suvi-animations/suvi-primary-195.json data/suvi-animations/suvi-primary-284.json data/suvi-animations/suvi-primary-304.json giro-status.json irtam-density.json aurora-history.json bfo-bdv-quality-2026-11-01.json manifest.webmanifest sw.js offline.html icon.svg; do
             ok=0
             for attempt in $(seq 1 12); do
               code=$(curl --silent --show-error --location --output "/tmp/x5-check" --write-out "%{http_code}" "$SITE_URL$path" || true)
@@ -169,14 +174,6 @@ jobs:
               *.json|*.webmanifest) python -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' /tmp/x5-check ;;
             esac
             echo "OK: $path"
-            if [ "$path" = "soho-eit-284-coronal-holes.mp4" ]; then
-              python - <<'PY'
-          from pathlib import Path
-          b = Path("/tmp/x5-check").read_bytes()
-          assert len(b) > 10000 and b[4:8] == b"ftyp", "Published response is not an MP4 file"
-          print("Published MP4 payload verified:", len(b), "bytes")
-          PY
-            fi
           done
           curl --fail --silent --show-error --location "${SITE_URL}data/space-weather/kyoto-indices.json" -o /tmp/x5-kyoto.json
           python - <<'PY'
