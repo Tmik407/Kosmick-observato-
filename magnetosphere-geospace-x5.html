@@ -19,9 +19,9 @@ a{color:#087da5}footer{max-width:1200px;margin:18px auto;padding:0 14px 28px;col
 <header><h1>MAGNETOSFÉRA ZEMĚ</h1><p class="sub">Geospace – interaktivní modelový panel · rovníkový a poledníkový řez</p></header>
 <main>
 <section class="toolbar">
-<div class="controls"><label for="parameter">Zobrazovaná veličina:</label><select id="parameter"><option value="speed">Rychlost plazmatu</option><option value="density">Hustota plazmatu</option><option value="pressure">Dynamický tlak</option></select>
+<div class="controls"><label for="parameter">Zobrazovaná veličina:</label><select id="parameter"><option value="speed">Rychlost plazmatu</option><option value="density">Hustota plazmatu</option><option value="pressure">Tlak plazmatu</option><option value="magnetic">Velikost magnetického pole</option></select>
 <button class="primary" id="play">⏸ Pozastavit</button><button id="back">− Krok</button><button id="forward">+ Krok</button><button id="reset">Živý stav</button></div>
-<div class="controls" style="margin-top:12px"><label for="timeline">Čas modelu:</label><input id="timeline" type="range" min="0" max="120" value="120"><strong id="timeLabel">živý stav</strong></div>
+<div class="controls" style="margin-top:12px"><label for="timeline">Čas měření SWPC:</label><input id="timeline" type="range" min="0" max="120" value="120"><strong id="timeLabel">živý stav</strong></div>
 <div class="status" id="status">Inicializace dat…</div>
 </section>
 <section class="metrics">
@@ -31,13 +31,13 @@ a{color:#087da5}footer{max-width:1200px;margin:18px auto;padding:0 14px 28px;col
 <article class="card"><h2>Rovníková rovina · X–Y</h2><canvas id="eq" width="900" height="500"></canvas></article>
 <article class="card"><h2>Poledníková rovina · X–Z</h2><canvas id="mer" width="900" height="500"></canvas></article>
 </section>
-<section class="card"><h2>Jak číst model</h2><p id="legend">Barvy zobrazují relativní rozložení zvolené veličiny v modelovém řezu.</p><div class="note">Tato první verze je interaktivní vizualizační prototyp řízený aktuálními měřeními slunečního větru. Není to numerický MHD výpočet SWMF/Geospace a barevná pole mezi vstupními měřeními jsou modelově odvozená. Výstupy oficiálního NOAA Geospace modelu budou připojeny až po ověření jejich formátu a dostupnosti.</div></section>
+<section class="card"><h2>Jak číst model</h2><p id="legend">Barvy zobrazují relativní rozložení zvolené veličiny v modelovém řezu.</p><div class="note">Barevná pole nyní zobrazují dekódované výstupy skutečného modelu NOAA SWMF (BATS-R-US MHD). Zobrazen je poslední dostupný modelový řez; časová osa ovládá samostatně minutová měření NOAA SWPC v metrikách, nikoli historii modelových řezů.</div></section>
 <section class="card"><h2>Oficiální zdroj modelu NOAA</h2><p>NOAA Geospace používá model BATS-R-US (MHD), RIM a RCM. Jeho provozní výstupy jsou publikovány v archivu NOMADS.</p><p><a href="https://www.spaceweather.gov/products/geospace-magnetosphere-movies" target="_blank" rel="noopener">Otevřít originální animace NOAA</a> · <a href="https://nomads.ncep.noaa.gov/pub/data/nccf/com/swmf/prod/" target="_blank" rel="noopener">Archiv výstupů SWMF / Geospace</a></p><div id="archive" class="status">Ověřuji dostupnost zdrojových dat…</div></section>
 </main><footer>Samostatný modul magnetosféry. Historická stránka zůstává beze změny.</footer>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), cvs=[$('eq'),$('mer')],ctx=cvs.map(c=>c.getContext('2d'));
-let data={bz:-2,speed:420,density:5,pressure:1.48},history=[],idx=120,playing=true,last=0,raf=0,phase=0,param='speed',lastFetch=0;
+let swmf=null,data={bz:-2,speed:420,density:5,pressure:1.48},history=[],idx=120,playing=true,last=0,raf=0,phase=0,param='speed',lastFetch=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function val(r,k){let v=Number(r[k]);return Number.isFinite(v)?v:null}
 function time(r){let s=r.time_tag||r.time||r.timestamp;if(!s)return NaN;return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s)?s:s+'Z')}
@@ -60,7 +60,19 @@ if(type==='speed')return data.speed*(.55+.45*inside)+data.speed*.22*sheath+data.
 if(type==='density')return data.density*(.28+.72*inside)*(1+1.35*sheath+.9*nose)+data.density*(.65*sheet+.3*lobe);
 return data.pressure*(.35+.65*inside)*(1+1.4*sheath+1.1*nose)+data.pressure*.15*Math.exp(-Math.hypot(x,z)/5)}
 function color(v,min,max){let q=clamp((v-min)/(max-min),0,.999)*5,i=Math.floor(q),f=q-i,p=[[28,53,133],[35,116,174],[66,184,199],[196,220,165],[244,188,88],[205,65,57]],a=p[i],b=p[i+1];return 'rgb('+a.map((n,k)=>Math.round(n+(b[k]-n)*f)).join(',')+')'}
-function draw(c,view){let g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#071b31';g.fillRect(0,0,W,H);let type=param,nx=112,ny=60,values=[],lo=Infinity,hi=-Infinity;
+function draw(c,view){let g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#071b31';g.fillRect(0,0,W,H);
+if(!swmf){g.fillStyle='#fff';g.font='20px system-ui';g.fillText('Čekám na skutečná data NOAA SWMF…',28,55);return}
+const cut=swmf.cuts[view===0?'y0_':'z0_'];if(!cut){g.fillStyle='#fff';g.fillText('Řez není dostupný',28,55);return}
+const col={speed:3,density:2,pressure:4,magnetic:5}[param]??3,pts=cut.points;
+const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),vs=pts.map(p=>p[col]);
+const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),lo=Math.min(...vs),hi=Math.max(...vs);
+const pad=24, sx=(W-2*pad)/(xmax-xmin||1), sy=(H-2*pad)/(ymax-ymin||1);
+for(const p of pts){const x=pad+(p[0]-xmin)*sx,y=H-pad-(p[1]-ymin)*sy;g.fillStyle=color(p[col],lo,hi);g.fillRect(x-2,y-2,5,5)}
+g.fillStyle='#fff';g.font='16px system-ui';g.fillText(cut.plane+' · NOAA SWMF',18,25);
+g.font='13px system-ui';g.fillText('Rozsah X: '+xmin.toFixed(1)+' až '+xmax.toFixed(1)+' Re',18,H-30);
+g.fillText('Modelový soubor: '+cut.file,W-390,H-12);
+return;
+let type=param,nx=112,ny=60,values=[],lo=Infinity,hi=-Infinity;
 for(let j=0;j<ny;j++){let row=[];for(let i=0;i<nx;i++){let x=18-i/nx*75,z=(j/(ny-1)*2-1)*34,v=field(type,x,z,view,phase);row.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v)}values.push(row)}
 for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){g.fillStyle=color(values[j][i],lo,hi);g.fillRect(i*W/nx,j*H/ny,Math.ceil(W/nx)+1,Math.ceil(H/ny)+1)}
 let cx=W*18/75/1.0;cx=W*(18/93);let cy=H/2;
@@ -76,6 +88,8 @@ $('back').onclick=()=>step(-1);$('forward').onclick=()=>step(1);
 function step(n){playing=false;$('play').textContent='▶ Přehrát';idx=clamp(Math.floor(idx)+n,0,Math.max(0,history.length-1));if(history.length){let q=history[idx];data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};updateMetrics();$('timeline').value=idx;$('timeLabel').textContent=new Date(q.t).toISOString().slice(11,19)+' UTC'}}
 $('timeline').oninput=e=>{playing=false;$('play').textContent='▶ Přehrát';idx=+e.target.value;if(history[idx]){let q=history[idx];data={...q,pressure:1.6726e-6*q.density*q.speed*q.speed};updateMetrics();$('timeLabel').textContent=new Date(q.t).toISOString().slice(11,19)+' UTC'}};
 $('reset').onclick=()=>{if(history.length){idx=history.length-1;step(0);playing=true;$('play').textContent='⏸ Pozastavit'}};
-load();setInterval(load,60000);raf=requestAnimationFrame(tick);
+async function loadSWMF(){try{const r=await fetch('data/geospace-swmf-latest.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.ok||!j.cuts?.y0_||!j.cuts?.z0_)throw Error('Neúplný SWMF JSON');swmf=j;$('archive').textContent='Skutečná data NOAA SWMF načtena · '+j.model_day+' · '+j.cuts.y0_.display_points+' bodů Y0 a '+j.cuts.z0_.display_points+' bodů Z0 · aktualizace '+j.generated_utc;$('status').textContent='SWMF modelové řezy: '+j.model_day+' · živé metriky a časová osa níže pocházejí samostatně z NOAA SWPC.';render()}catch(e){swmf=null;$('archive').textContent='SWMF data zatím nejsou dostupná: '+e.message;$('status').textContent='Čeká se na první úspěšný převod skutečných dat NOAA SWMF.';render()}}
+$('parameter').onchange=e=>{param=e.target.value;$('legend').textContent={speed:'Velikost rychlosti plazmatu |U| – km/s.',density:'Hustota plazmatu Rho – částic/cm³.',pressure:'Tlak P – nPa.',magnetic:'Velikost magnetického pole |B| – nT.'}[param];render()};
+load();setInterval(load,60000);loadSWMF();setInterval(loadSWMF,30*60000);raf=requestAnimationFrame(tick);
 })();
 </script></body></html>
