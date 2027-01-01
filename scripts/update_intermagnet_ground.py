@@ -44,7 +44,7 @@ def get_json(endpoint: str, params: dict, timeout: int = 20) -> dict:
         "Accept": "application/json",
     })
     last_error = None
-    for attempt in range(1, 3):
+    for attempt in range(1, 4):
         try:
             with urlopen(req, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8-sig"))
