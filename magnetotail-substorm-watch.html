@@ -50,7 +50,7 @@
  .hp-graph-wrap canvas{height:220px}
  #hpEventHistory>p{font-size:13px}
 }
-</style>\n<style>.sweden-links{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;margin-top:8px}.sweden-links a{display:inline-flex;align-items:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 12px}.sweden-links a+a{margin-top:0}\n.metric.stale-data{background:#fff2e8;border-color:#e4b58b;box-shadow:inset 4px 0 0 #c66b27}.metric.stale-data::after{content:"ZASTARALÉ MĚŘENÍ";display:block;margin-top:7px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#8a481c}.metric.stale-data b{color:#8a481c}#kyotoRealtimeMeta{padding:10px 12px;border:1px solid #9dbed3;border-radius:9px;background:#edf7fc;color:#174b6a;font-weight:600;line-height:1.5}</style>\n</head><body><main>
+.x5-cut-grid{display:grid;grid-template-columns:1fr;gap:12px}.x5-cut-card{min-width:0;padding:10px;border:1px solid #d5e1eb;border-radius:12px;background:#f7fafc}.x5-cut-card h3{margin:2px 0 8px;color:#23445d;font-size:15px}.x5-cut-card canvas{height:auto;aspect-ratio:1000/330;min-height:180px;background:#071426;border:1px solid #cbd9e4}.x5-cut-scale{display:flex;justify-content:space-between;margin:6px 2px 0;padding:5px 8px;border-radius:5px;color:#193044;font-size:11px;font-weight:700}.x5-cut-scale.speed{background:linear-gradient(90deg,#263f9b,#287dc1,#58c7d7,#d4e6a1,#f5c45c,#d94b37)}.x5-cut-scale.density{background:linear-gradient(90deg,#f3eff8,#a9c8e4,#428cb7,#07527f,#092c5a);color:#fff}.x5-cut-scale.pressure{background:linear-gradient(90deg,#263f9b,#429ac8,#a9d8d0,#f1e58a,#f49a50,#c83737);color:#16283b}.x5-cut-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.x5-cut-controls input{flex:1;min-width:120px;accent-color:#1685e8}.x5-cut-controls strong{font-size:12px;color:#526b82}@media(max-width:560px){.x5-cut-card{padding:7px}.x5-cut-card h3{font-size:13px}.x5-cut-card canvas{min-height:150px}.x5-cut-controls strong{width:100%}}\n</style>\n<style>.sweden-links{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;margin-top:8px}.sweden-links a{display:inline-flex;align-items:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 12px}.sweden-links a+a{margin-top:0}\n.metric.stale-data{background:#fff2e8;border-color:#e4b58b;box-shadow:inset 4px 0 0 #c66b27}.metric.stale-data::after{content:"ZASTARALÉ MĚŘENÍ";display:block;margin-top:7px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#8a481c}.metric.stale-data b{color:#8a481c}#kyotoRealtimeMeta{padding:10px 12px;border:1px solid #9dbed3;border-radius:9px;background:#edf7fc;color:#174b6a;font-weight:600;line-height:1.5}</style>\n</head><body><main>
 <div class="top"><div><div class="tag">KOSMICKÁ OBSERVATOŘ X-5 · GEOMAGNETICKÁ DIAGNOSTIKA</div><h1>🧲 MAGNETICKÝ OHON · SLEDOVÁNÍ SUBBOUŘÍ</h1><div class="muted">Sledování magnetického pole na geostacionární dráze a podmínek slunečního větru</div></div><div class="row"><a href="./polar-vortex-3d.html">← Zpět na POLAR VORTEX 3D</a><button id="refresh" type="button">↻ Aktualizovat</button></div></div>
 <section class="panel" id="liveAlerts"><h2>⚠ Aktuální varování a výstrahy</h2><p class="alerts-intro">Automatický přehled polární záře, magnetického ohonu a geomagnetické aktivity podle aktuálních dat NOAA SWPC.</p><div class="alert-stack">
 <div class="alert-card aurora"><h3>✨ Polární záře · oblasti vysokých zeměpisných šířek</h3><p id="auroraLead">Načítám model OVATION…</p><div class="aurora-places" id="auroraPlaces"><div class="aurora-place">Kanada – čeká se na data</div><div class="aurora-place">Aljaška – čeká se na data</div></div><div class="alert-meta" id="auroraTime">Zdroj: NOAA OVATION · předpovědní model</div></div>
@@ -98,6 +98,17 @@
 <div class="x5-zoom-control"><label class="small" for="x5MagFieldZoom">Přiblížení glóbu</label><input id="x5MagFieldZoom" type="range" min=".75" max="1.35" step=".05" value="1"></div>
 </div>
 <p class="small" id="x5MagFieldNote">Barevné křivky znázorňují modelové uzavřené dipólové siločáry. Magnetická osa je schematická; zobrazení není přímým měřením ani předpovědí geomagnetické aktivity.</p>
+</section>
+<section class="panel" id="x5CutPlanePanel">
+<h2>🛰️ Prostorové řezy magnetosféry · modelové mapy</h2>
+<p class="small">Tři odvozené mapy: rychlost proudění, hustota plazmatu a dynamický tlak. Každá mapa zobrazuje rovníkový a poledníkový řez. Pole je fyzikálně motivovaná schematická rekonstrukce řízená aktuálními vstupy NOAA SWPC; nejde o výstup globální MHD simulace ani o přímé měření v celé magnetosféře.</p>
+<div class="x5-cut-grid">
+ <article class="x5-cut-card"><h3>RYCHLOST PROUDĚNÍ · km/s</h3><canvas id="x5CutSpeed" width="1000" height="330" role="img" aria-label="Modelové řezy rychlosti proudění v magnetosféře"></canvas><div class="x5-cut-scale speed"><span>200</span><span>400</span><span>600</span><span>800</span><span>1000</span></div></article>
+ <article class="x5-cut-card"><h3>HUSTOTA PLAZMATU · cm⁻³</h3><canvas id="x5CutDensity" width="1000" height="330" role="img" aria-label="Modelové řezy hustoty plazmatu v magnetosféře"></canvas><div class="x5-cut-scale density"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div></article>
+ <article class="x5-cut-card"><h3>DYNAMICKÝ TLAK · nPa</h3><canvas id="x5CutPressure" width="1000" height="330" role="img" aria-label="Modelové řezy dynamického tlaku v magnetosféře"></canvas><div class="x5-cut-scale pressure"><span>0</span><span>0,5</span><span>1</span><span>1,5</span><span>2</span></div></article>
+</div>
+<div class="x5-cut-controls"><button type="button" id="x5CutPlay" aria-pressed="false">▶ Přehrát historii</button><input id="x5CutTime" type="range" min="0" max="0" value="0" step="1" aria-label="Čas modelového řezu"><strong id="x5CutTimeLabel">Čeká se na data NOAA</strong></div>
+<p class="small" id="x5CutStatus">Mapy čekají na aktuální data slunečního větru.</p>
 </section>
 <section class="panel" id="liveMagnetospherePanel">
 <h2>🌬️ Magnetosféra Země · živá data slunečního větru X-5</h2>
@@ -796,6 +807,51 @@ async function loadIntermagnet(){
  };
  async function get(url){const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url+'?x='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(timer);}}
  function records(v){return Array.isArray(v)?v:Array.isArray(v&&v.data)?v.data:[];}
+ let cutFrames=[],cutIndex=0,cutTimer=null;
+ const cutCanvases=['x5CutSpeed','x5CutDensity','x5CutPressure'].map(id=>$(id));
+ const cutPalettes={
+  speed:[[38,63,155],[40,125,193],[85,199,215],[211,230,161],[245,196,92],[217,75,55]],
+  density:[[244,239,248],[169,200,228],[66,140,183],[7,82,127],[9,44,90]],
+  pressure:[[38,63,155],[66,154,200],[169,216,208],[241,229,138],[244,154,80],[200,55,55]]
+ };
+ const cutLimits={speed:[180,1000],density:[0,8],pressure:[0,2]};
+ function cutColor(value,type){const pal=cutPalettes[type],lim=cutLimits[type],q=Math.max(0,Math.min(.999,(value-lim[0])/(lim[1]-lim[0])))*(pal.length-1),i=Math.floor(q),f=q-i,a=pal[i],b=pal[Math.min(i+1,pal.length-1)];return 'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')+')';}
+ function drawCutMap(canvas,type,frame){
+  if(!canvas)return;const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;c.clearRect(0,0,W,H);c.fillStyle='#07172b';c.fillRect(0,0,W,H);
+  const views=[{x:22,w:456,title:'ROVNÍKOVÁ ROVINA',axis:'Y'},{x:522,w:456,title:'POLEDNÍKOVÁ ROVINA',axis:'Z'}];
+  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=112,ny=58;
+   c.fillStyle='#dceaf6';c.font='bold 17px Arial';c.textAlign='center';c.fillText(v.title,v.x+v.w/2,27);
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const u=i/(nx-1),z=(j/(ny-1)*2-1)*35,xRe=20-u*70,r=Math.hypot(xRe,z);
+    const earth=Math.hypot(xRe,z),nose=11.5,tail=Math.max(0,-xRe),sheath=Math.exp(-Math.pow((r-(nose+2.7))/2.6,2)),nearEarth=Math.exp(-Math.pow((earth-3.1)/2.8,2)),sheet=Math.exp(-Math.pow(z/3.5,2))*Math.exp(-Math.max(0,xRe+3)/27),tailLobe=Math.exp(-Math.pow((Math.abs(z)-12)/6,2))*Math.exp(-tail/42);
+    const compression=1+1.8*sheath+1.2*nearEarth,solar=Math.max(0,Math.min(1,(xRe+50)/70));
+    let val;
+    if(type==='speed')val=frame.speed*(.72+.28*solar)+frame.speed*.16*sheath- frame.speed*.18*nearEarth+frame.speed*.07*tailLobe;
+    else if(type==='density')val=frame.density*(.75+.25*solar)*compression+frame.density*(1.15*sheet+.38*tailLobe);
+    else val=frame.pressure*(.72+.28*solar)*compression+frame.pressure*.32*nearEarth;
+    const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(val,type);c.fillRect(px,py,pw/nx+1,ph/ny+1);
+   }
+   c.strokeStyle='rgba(225,242,255,.55)';c.lineWidth=1;c.strokeRect(x0,y0,pw,ph);
+   const ex=x0+20/70*pw,ey=y0+ph/2,er=9;c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle='#d7f4ff';c.fill();c.strokeStyle='#fff';c.stroke();
+   c.fillStyle='#f0f7ff';c.font='12px Arial';c.textAlign='left';c.fillText('ZEMĚ',ex+13,ey-9);c.fillText('SLUNEČNÍ STRANA',x0+6,y0+ph+18);c.textAlign='right';c.fillText('MAGNETICKÝ OHON',x0+pw-5,y0+ph+18);
+   c.textAlign='left';c.fillStyle='#d5e7f4';c.font='11px Arial';c.fillText('+35 Rₑ',x0-1,y0-7);c.fillText('−35 Rₑ',x0-1,y0+ph+31);
+  });
+  c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';c.fillText(new Date(frame.time).toISOString().replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
+ }
+ function renderCutPlanes(){
+  if(!cutFrames.length)return;const frame=cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))];
+  drawCutMap(cutCanvases[0],'speed',frame);drawCutMap(cutCanvases[1],'density',frame);drawCutMap(cutCanvases[2],'pressure',frame);
+  const range=$('x5CutTime');range.max=String(Math.max(0,cutFrames.length-1));range.value=String(cutIndex);
+  $('x5CutTimeLabel').textContent=new Date(frame.time).toISOString().replace('T',' ').slice(0,16)+' UTC · '+(cutIndex+1)+'/'+cutFrames.length;
+  $('x5CutStatus').textContent='Odvozené modelové řezy z NOAA SWPC · rychlost '+fmt(frame.speed,0)+' km/s · hustota '+fmt(frame.density,2)+' cm⁻³ · tlak '+fmt(frame.pressure,3)+' nPa · IMF Bz '+fmt(frame.bz,2)+' nT. Nejde o prostorové měření ani plnohodnotnou MHD simulaci.';
+ }
+ function buildCutFrames(magRows,plasmaRows){
+  const m=new Map();for(const r of magRows){const t=timeOf(r),bz=n(r.bz_gsm);if(t!==null&&bz!==null)m.set(Math.floor(t/60000),{time:t,bz});}
+  const out=[];for(const r of plasmaRows){const t=timeOf(r),speed=n(r.proton_speed),density=n(r.proton_density);if(t===null||speed===null||density===null)continue;const key=Math.floor(t/60000),mag=m.get(key);if(!mag)continue;const pressure=1.6726e-6*density*speed*speed;if(!Number.isFinite(pressure))continue;out.push({time:Math.min(t,mag.time),speed,density,pressure,bz:mag.bz});}
+  cutFrames=out.filter(f=>f.time>Date.now()-60*60000&&f.time<=Date.now()+5*60000).sort((a,b)=>a.time-b.time).slice(-60);cutIndex=Math.max(0,cutFrames.length-1);renderCutPlanes();
+ }
+ $('x5CutTime').addEventListener('input',e=>{cutIndex=Number(e.target.value)||0;renderCutPlanes();});
+ $('x5CutPlay').addEventListener('click',()=>{if(cutTimer){clearInterval(cutTimer);cutTimer=null;$('x5CutPlay').textContent='▶ Přehrát historii';$('x5CutPlay').setAttribute('aria-pressed','false');return;}if(cutFrames.length<2)return;$('x5CutPlay').textContent='⏸ Pozastavit';$('x5CutPlay').setAttribute('aria-pressed','true');cutTimer=setInterval(()=>{cutIndex=(cutIndex+1)%cutFrames.length;renderCutPlanes();},700);});
  function updateCards(){
   $('x5MsBz').textContent=live.bz===null?'—':fmt(live.bz)+' nT';
   $('x5MsBt').textContent=live.bt===null?'—':fmt(live.bt)+' nT';
@@ -951,6 +1007,7 @@ async function loadIntermagnet(){
    ]);
    const magRows=records(mag),plasmaRows=records(plasma);
    drawHistory(magRows,plasmaRows);
+   buildCutFrames(magRows,plasmaRows);
    const chooseLatest=(rows,valid)=>{
     const good=rows.filter(r=>valid(r)&&timeOf(r)!==null);
     if(!good.length)return null;
