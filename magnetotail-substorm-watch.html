@@ -926,8 +926,9 @@ async function loadIntermagnet(){
      const ya=sign*boundaryWidth(xa),yb=sign*boundaryWidth(xb);
      c.beginPath();c.moveTo(mapX(xa),mapY(ya));c.lineTo(mapX(xb),mapY(yb));
      c.lineWidth=5;c.strokeStyle='rgba(2,15,32,.96)';c.stroke();
-     c.lineWidth=2.8;c.strokeStyle=xa>=0?'#ffc477':'#65e5ff';
-     c.shadowColor=xa>=0?'#ffad55':'#55dfff';c.shadowBlur=6;c.stroke();c.shadowBlur=0;
+     const pulse=.5+.5*Math.sin((Number(phase)||0)*.055-k*.11);
+     c.lineWidth=2.4+pulse*.8;c.strokeStyle=xa>=0?'#ffc477':'#65e5ff';
+     c.globalAlpha=.78+pulse*.22;c.shadowColor=xa>=0?'#ffad55':'#55dfff';c.shadowBlur=4+pulse*5;c.stroke();c.shadowBlur=0;c.globalAlpha=1;
     }
    }
    c.setLineDash([]);
@@ -955,13 +956,24 @@ async function loadIntermagnet(){
    const earth=c.createRadialGradient(ex-er*.35,ey-er*.4,1,ex,ey,er);
    earth.addColorStop(0,'#c7f5ff');earth.addColorStop(.38,'#2998c7');earth.addColorStop(1,'#07345d');
    c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle=earth;c.shadowColor='#5bdcff';c.shadowBlur=12;c.fill();c.shadowBlur=0;
+   // Denní a noční polokoule: osvětlení přichází ze směru slunečního větru (+X, vlevo v mapě).
+   c.save();c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.clip();
+   const terminator=c.createLinearGradient(ex-er,ey,ex+er,ey);
+   terminator.addColorStop(0,'rgba(255,232,174,.34)');
+   terminator.addColorStop(.46,'rgba(120,196,226,.08)');
+   terminator.addColorStop(.58,'rgba(2,12,35,.48)');
+   terminator.addColorStop(1,'rgba(1,8,25,.72)');
+   c.fillStyle=terminator;c.fillRect(ex-er,ey-er,er*2,er*2);
+   c.restore();
    c.strokeStyle='rgba(220,249,255,.9)';c.lineWidth=1;
    c.beginPath();c.arc(ex,ey,er+4,0,Math.PI*2);c.strokeStyle='rgba(125,230,255,.48)';c.lineWidth=1.2;c.stroke();c.stroke();
    c.fillStyle='#eafaff';c.font='bold 10px Arial';c.textAlign='center';c.fillText('ZEMĚ',ex,ey-er-5);
    // Směr slunečního větru: +X přichází zleva, šipky proto míří doleva.
    for(let n=0;n<5;n++){
     const yy=y0+30+n*(h-60)/4,xx=x0+w-24-((phase*1.8+n*74)%(w-75));
-    c.strokeStyle='rgba(255,255,255,.88)';c.lineWidth=1.7;c.beginPath();c.moveTo(xx+12,yy);c.lineTo(xx-10,yy);c.lineTo(xx-4,yy-5);c.moveTo(xx-10,yy);c.lineTo(xx-4,yy+5);c.stroke();
+    c.save();c.strokeStyle='rgba(211,244,255,.92)';c.lineWidth=1.8;c.shadowColor='#8bdfff';c.shadowBlur=5;
+    c.beginPath();c.moveTo(xx+12,yy);c.lineTo(xx-10,yy);c.lineTo(xx-4,yy-5);c.moveTo(xx-10,yy);c.lineTo(xx-4,yy+5);c.stroke();
+    c.restore();
    }
    c.restore();
    c.strokeStyle='rgba(226,247,255,.72)';c.lineWidth=1.2;c.strokeRect(x0+4,y0,w-8,h);
