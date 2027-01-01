@@ -1,0 +1,75 @@
+name: Test NOAA SWMF IDL decoding
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '22 * * * *'
+permissions:
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install decoder
+        run: python -m pip install --upgrade pip spacepy numpy
+      - name: Download and decode latest SWMF cuts
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, re, urllib.request, datetime, os, traceback
+          import numpy as np
+          from html.parser import HTMLParser
+          from spacepy.pybats import IdlFile
+          base='https://nomads.ncep.noaa.gov/pub/data/nccf/com/swmf/prod/'
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.href=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      h=dict(attrs).get('href')
+                      if h: self.href.append(h)
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'KosmickaObservator-X5/1.0'})
+              with urllib.request.urlopen(req,timeout=60) as r: return r.read()
+          report={'checked_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'decoder':'spacepy.pybats.IdlFile','cuts':{}}
+          try:
+              p=Links();p.feed(get(base).decode('utf-8','replace'))
+              days=sorted({x.strip('/') for x in p.href if re.fullmatch(r'swmf\\.\\d{8}/?',x)})
+              if not days: raise RuntimeError('No SWMF day directories found')
+              day=days[-1]; io2=base+day+'/GM/IO2/'
+              q=Links();q.feed(get(io2).decode('utf-8','replace'))
+              names=[x for x in q.href if x and not x.startswith('?')]
+              report['model_day']=day
+              for prefix in ('y0_','z0_'):
+                  candidates=sorted(x for x in names if x.startswith(prefix))
+                  if not candidates: raise RuntimeError('No '+prefix+' files in '+io2)
+                  name=candidates[-1]; path='/tmp/'+name
+                  data=get(io2+name)
+                  with open(path,'wb') as f: f.write(data)
+                  item={'filename':name,'bytes':len(data)}
+                  try:
+                      obj=IdlFile(path)
+                      item['keys']=list(obj.keys())
+                      arrays={}
+                      for key,val in obj.items():
+                          if isinstance(val,np.ndarray):
+                              arrays[key]={'shape':list(val.shape),'dtype':str(val.dtype),'finite':int(np.isfinite(val).sum()) if np.issubdtype(val.dtype,np.number) else None}
+                      item['arrays']=arrays
+                      item['decode_ok']=True
+                  except Exception as e:
+                      item['decode_ok']=False;item['decode_error']=repr(e);item['traceback']=traceback.format_exc()
+                      raise
+                  report['cuts'][prefix]=item
+          except Exception as e:
+              report['ok']=False;report['error']=repr(e)
+              raise
+          finally:
+              report.setdefault('ok',True)
+              with open('geospace-decode-test.json','w') as f: json.dump(report,f,indent=2)
+              print(json.dumps(report,indent=2))
+          PY
+      - name: Upload decode report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geospace-decode-test
+          path: geospace-decode-test.json
+          retention-days: 14
