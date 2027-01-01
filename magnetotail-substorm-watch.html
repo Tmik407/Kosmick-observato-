@@ -101,7 +101,7 @@
 </section>
 <section class="panel" id="x5CutPlanePanel">
 <h2>🛰️ Prostorové řezy magnetosféry · modelové mapy</h2>
-<p class="small">Tři odvozené mapy: rychlost proudění, hustota plazmatu a dynamický tlak. Každá mapa zobrazuje rovníkový a poledníkový řez. Pole je fyzikálně motivovaná schematická rekonstrukce řízená aktuálními vstupy NOAA SWPC; nejde o výstup globální MHD simulace ani o přímé měření v celé magnetosféře.</p>
+<p class="small">Tři mapy skutečných výstupů NOAA SWMF (BATS-R-US MHD): rychlost proudění, hustota plazmatu a tlak. Každá mapa zobrazuje rovníkový řez X–Y a poledníkový řez X–Z. Bílé pohyblivé body pouze orientačně znázorňují směr toku; barevné hodnoty pocházejí z modelových dat NOAA, nikoli ze syntetické rekonstrukce.</p>
 <div class="x5-cut-grid">
  <article class="x5-cut-card"><h3>RYCHLOST PROUDĚNÍ · km/s</h3><canvas id="x5CutSpeed" width="1000" height="330" role="img" aria-label="Modelové řezy rychlosti proudění v magnetosféře"></canvas><div class="x5-cut-scale speed"><span>200</span><span>400</span><span>600</span><span>800</span><span>1000</span></div></article>
  <article class="x5-cut-card"><h3>HUSTOTA PLAZMATU · cm⁻³</h3><canvas id="x5CutDensity" width="1000" height="330" role="img" aria-label="Modelové řezy hustoty plazmatu v magnetosféře"></canvas><div class="x5-cut-scale density"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div></article>
@@ -808,6 +808,7 @@ async function loadIntermagnet(){
  async function get(url){const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url+'?x='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(timer);}}
  function records(v){return Array.isArray(v)?v:Array.isArray(v&&v.data)?v.data:[];}
  let cutFrames=[],cutIndex=0,cutTimer=null;
+ let swmfData=null,swmfLoadError=null;
  const cutCanvases=['x5CutSpeed','x5CutDensity','x5CutPressure'].map(id=>$(id));
  const cutPalettes={
   speed:[[38,63,155],[40,125,193],[85,199,215],[211,230,161],[245,196,92],[217,75,55]],
@@ -856,32 +857,48 @@ async function loadIntermagnet(){
   return frame.pressure*(.35+.65*inside)*compression+frame.pressure*.18*earth;
  }
  function drawCutMap(canvas,type,frame){
-  if(!canvas)return;const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;c.clearRect(0,0,W,H);c.fillStyle='#07172b';c.fillRect(0,0,W,H);
-  const views=[{x:22,w:456,title:'ROVNÍKOVÁ ROVINA'},{x:522,w:456,title:'POLEDNÍKOVÁ ROVINA'}];
-  views.forEach((v,vi)=>{const x0=v.x+8,y0=54,pw=v.w-18,ph=235,nx=64,ny=34,values=[];
-   c.fillStyle='#dceaf6';c.font='bold 17px Arial';c.textAlign='center';c.fillText(v.title,v.x+v.w/2,27);
-   let min=Infinity,max=-Infinity;
-   for(let j=0;j<ny;j++){const row=[];for(let i=0;i<nx;i++){const value=cutField(type,frame,vi,i/(nx-1),j/(ny-1)*2-1);row.push(value);min=Math.min(min,value);max=Math.max(max,value);}values.push(row);}
-   const span=Math.max(max-min,type==='speed'?35:type==='density'?.035:.018),pad=span*.06,scale=[Math.max(0,min-pad),max+pad];
-   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const px=x0+i*pw/nx,py=y0+j*ph/ny;c.fillStyle=cutColor(values[j][i],type,scale);c.fillRect(px,py,Math.ceil(pw/nx)+1,Math.ceil(ph/ny)+1);}
-   // Magnetopauza a vzdálenější rázová vlna kopírují podlouhlou geometrii ohonu.
-   for(const [offset,color,width,dash] of [[0,'rgba(226,247,255,.9)',2,[]],[3.6,'rgba(132,207,242,.48)',1.2,[5,5]]]){
-    for(const sign of [-1,1]){
-     c.beginPath();for(let k=0;k<=100;k++){const u=k/100,xRe=20-u*70,bound=cutBoundary(xRe,vi)+offset,y=y0+ph/2+sign*(bound/35)*(ph*.48);if(k===0)c.moveTo(x0+u*pw,y);else c.lineTo(x0+u*pw,y);}
-     c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);
-    }
+  if(!canvas)return;
+  const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  c.clearRect(0,0,W,H);c.fillStyle='#07172b';c.fillRect(0,0,W,H);
+  if(!swmfData||!swmfData.cuts){
+   c.fillStyle='#e7f2fa';c.font='bold 17px Arial';c.textAlign='center';
+   c.fillText(swmfLoadError?'Data NOAA SWMF nejsou dostupná':'Načítám skutečné řezy NOAA SWMF…',W/2,H/2);
+   return;
+  }
+  const specs=[{key:'z0_',title:'ROVNÍKOVÁ ROVINA · X–Y'},{key:'y0_',title:'POLEDNÍKOVÁ ROVINA · X–Z'}];
+  const col={speed:3,density:2,pressure:4}[type]||3;
+  const limits=cutLimits[type];
+  specs.forEach((spec,vi)=>{
+   const cut=swmfData.cuts[spec.key],pts=cut&&cut.points;
+   const x0=22+vi*500,w=456,y0=48,h=238;
+   c.fillStyle='#dceaf6';c.font='bold 15px Arial';c.textAlign='center';c.fillText(spec.title,x0+w/2,25);
+   if(!Array.isArray(pts)||!pts.length){c.fillText('Řez není dostupný',x0+w/2,H/2);return;}
+   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),vs=pts.map(p=>p[col]);
+   const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+   let lo=limits[0],hi=limits[1];
+   if(type==='speed'){lo=Math.max(0,Math.min(...vs));hi=Math.max(...vs);}
+   else if(type==='density'){hi=Math.max(limits[1],Math.max(...vs));}
+   else if(type==='pressure'){hi=Math.max(limits[1],Math.max(...vs));}
+   const sx=(w-8)/(xmax-xmin||1),sy=(h-8)/(ymax-ymin||1);
+   for(const p of pts){
+    const px=x0+4+(xmax-p[0])*sx,py=y0+h-4-(p[1]-ymin)*sy;
+    c.fillStyle=cutColor(p[col],type,[lo,hi]);c.fillRect(px-1.6,py-1.6,3.2,3.2);
    }
-   // Centrální proudová vrstva v ohonu – přerušovaná a jemná, nikoli prstencová.
-   c.beginPath();c.moveTo(x0+20/70*pw,y0+ph/2);c.lineTo(x0+pw,y0+ph/2);c.strokeStyle='rgba(255,213,139,.55)';c.lineWidth=1.25;c.setLineDash([6,7]);c.stroke();c.setLineDash([]);
-   c.strokeStyle='rgba(225,242,255,.55)';c.lineWidth=1;c.strokeRect(x0,y0,pw,ph);
-   const ex=x0+20/70*pw,ey=y0+ph/2,er=9;c.beginPath();c.arc(ex,ey,er,0,Math.PI*2);c.fillStyle='#d7f4ff';c.fill();c.strokeStyle='#fff';c.stroke();
-   c.fillStyle='#f0f7ff';c.font='12px Arial';c.textAlign='left';c.fillText('ZEMĚ',ex+13,ey-9);c.fillText(vi===0?'DAWN':'SEVER',x0+6,y0+12);c.textAlign='right';c.fillText(vi===0?'DUSK':'JIH',x0+pw-5,y0+ph-5);
-   c.textAlign='left';c.fillStyle='#d5e7f4';c.font='11px Arial';c.fillText('+35 Rₑ',x0-1,y0-7);c.fillText('−35 Rₑ',x0-1,y0+ph+31);
+   // Animated tracers illustrate the solar-wind direction over the real, static SWMF snapshot.
+   for(let n=0;n<16;n++){
+    const u=(phase*.075+n/16)%1,px=x0+8+u*(w-16);
+    const py=y0+h/2+Math.sin(u*7+n*1.9+phase)*Math.min(22,h*.09);
+    c.beginPath();c.arc(px,py,2.1,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.95)';c.shadowColor='#9ceaff';c.shadowBlur=7;c.fill();c.shadowBlur=0;
+   }
+   c.strokeStyle='rgba(226,247,255,.62)';c.lineWidth=1;c.strokeRect(x0+4,y0,w-8,h);
+   c.fillStyle='#f0f7ff';c.font='11px Arial';c.textAlign='left';c.fillText('Slunce / +X ←',x0+7,y0+14);
+   c.textAlign='right';c.fillText('Magnetický ohon / −X →',x0+w-7,y0+h-7);
   });
-  c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';c.fillText(new Date(frame.time).toISOString().replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
+  c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';
+  c.fillText('NOAA SWMF · '+swmfData.model_day+' · '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
  }
   function renderCutPlanes(){
-  if(!cutFrames.length)return;const frame=cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))];
+  const frame=cutFrames.length?cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))]:{time:Date.now(),speed:live.speed||0,density:live.density||0,pressure:live.pressure||0,bz:live.bz||0};
   drawCutMap(cutCanvases[0],'speed',frame);drawCutMap(cutCanvases[1],'density',frame);drawCutMap(cutCanvases[2],'pressure',frame);
   const range=$('x5CutTime');range.max=String(Math.max(0,cutFrames.length-1));range.value=String(cutIndex);
   $('x5CutTimeLabel').textContent=new Date(frame.time).toISOString().replace('T',' ').slice(0,16)+' UTC · '+(cutIndex+1)+'/'+cutFrames.length;
@@ -1120,8 +1137,8 @@ async function loadIntermagnet(){
   }catch(e){live.ok=false;live.error=String(e&&e.message||e);}
   updateCards();draw();
  }
- function tick(t){if(last)phase+=(t-last)/1000*.12;last=t;draw();requestAnimationFrame(tick);}
+ function tick(t){if(last)phase+=(t-last)/1000*.12;last=t;draw();renderCutPlanes();requestAnimationFrame(tick);}
  new ResizeObserver(()=>draw()).observe(canvas);
- updateCards();refresh();setInterval(refresh,5*60*1000);requestAnimationFrame(tick);
+ async function loadSWMFCuts(){try{const r=await fetch('./data/geospace-swmf-latest.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.ok||!j.cuts||!j.cuts.y0_||!j.cuts.z0_)throw Error('Neúplná data SWMF');swmfData=j;swmfLoadError=null;$('x5CutStatus').textContent='Skutečné řezy NOAA SWMF načteny · '+j.model_day+' · '+j.cuts.z0_.display_points+' bodů X–Y a '+j.cuts.y0_.display_points+' bodů X–Z. Bílé body znázorňují orientační tok.';renderCutPlanes();}catch(e){swmfLoadError=String(e.message||e);$('x5CutStatus').textContent='NOAA SWMF: '+swmfLoadError+' · zobrazení čeká na dostupný modelový výstup.';renderCutPlanes();}}\n updateCards();refresh();loadSWMFCuts();setInterval(refresh,5*60*1000);setInterval(loadSWMFCuts,30*60*1000);requestAnimationFrame(tick);
 })(); 
 </script></body></html>
