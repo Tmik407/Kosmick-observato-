@@ -890,20 +890,30 @@ async function loadIntermagnet(){
    for(let gx=1;gx<6;gx++){const xx=x0+4+gx*(w-8)/6;c.beginPath();c.moveTo(xx,y0);c.lineTo(xx,y0+h);c.stroke();}
    for(let gy=1;gy<4;gy++){const yy=y0+gy*h/4;c.beginPath();c.moveTo(x0+4,yy);c.lineTo(x0+w-4,yy);c.stroke();}
    const mapX=x=>x0+4+(xmax-x)*sx,mapY=y=>y0+h-4-(y-ymin)*sy;
-   // Schematická magnetopauza – orientační obrys, nikoli další SWMF veličina.
+   // Parametrický odhad magnetopauzy: tlak stlačuje příď, jižní Bz rozšiřuje ohon.
+   // Jde o orientační geometrii řízenou SWPC vstupy, nikoli o hranici přímo vypočtenou SWMF.
+   const dynP=Math.max(.05,Number(frame.pressure)||Number(live.pressure)||1.5);
+   const bzNow=Number.isFinite(Number(frame.bz))?Number(frame.bz):(Number(live.bz)||0);
+   const noseRe=Math.max(6,Math.min(16,10.0*Math.pow(2/dynP,1/6)));
+   const tailFactor=1+Math.max(-.25,Math.min(.8,-bzNow/20));
+   const sideFactor=spec.key==='y0_'?1:0.92;
+   const boundaryWidth=xRe=>{
+    const tail=Math.max(0,-xRe);
+    return xRe>=0?7.2*Math.sqrt(Math.max(.02,(xRe+1)/(noseRe+1))):
+      (7.2+5.8*(1-Math.exp(-tail/20)))*tailFactor*sideFactor;
+   };
    c.beginPath();
    for(let k=0;k<=80;k++){
-    const xRe=11-(11+55)*k/80,tail=Math.max(0,-xRe);
-    const width=xRe>=0?7.2*Math.sqrt(Math.max(.02,(xRe+1)/12.5)):7.2+5.8*(1-Math.exp(-tail/20));
-    const xx=mapX(xRe),yy=mapY(width);
+    const xRe=noseRe-(noseRe+55)*k/80,xx=mapX(xRe),yy=mapY(boundaryWidth(xRe));
     if(k===0)c.moveTo(xx,yy);else c.lineTo(xx,yy);
    }
    for(let k=80;k>=0;k--){
-    const xRe=11-(11+55)*k/80,tail=Math.max(0,-xRe);
-    const width=xRe>=0?7.2*Math.sqrt(Math.max(.02,(xRe+1)/12.5)):7.2+5.8*(1-Math.exp(-tail/20));
-    c.lineTo(mapX(xRe),mapY(-width));
+    const xRe=noseRe-(noseRe+55)*k/80;
+    c.lineTo(mapX(xRe),mapY(-boundaryWidth(xRe)));
    }
-   c.closePath();c.setLineDash([7,5]);c.strokeStyle='rgba(121,225,255,.78)';c.lineWidth=1.8;c.stroke();c.setLineDash([]);
+   c.closePath();c.setLineDash([7,5]);c.strokeStyle='rgba(121,225,255,.9)';c.lineWidth=2;c.stroke();c.setLineDash([]);
+   c.fillStyle='#aeeaff';c.font='bold 10px Arial';c.textAlign='left';
+   c.fillText('ODHAD MAGNETOPAUZY · '+noseRe.toFixed(1)+' Rₑ',x0+9,y0+h-18);
    // Země v počátku souřadnic; velikost je záměrně zvětšena pro čitelnost na tabletu.
    const ex=mapX(0),ey=mapY(0),er=Math.max(7,Math.min(12,Math.abs(sx)*1.25));
    const earth=c.createRadialGradient(ex-er*.35,ey-er*.4,1,ex,ey,er);
@@ -922,7 +932,7 @@ async function loadIntermagnet(){
    c.textAlign='right';c.fillText('OHON · −X',x0+w-7,y0+h-7);
   });
   c.fillStyle='#dceaf6';c.font='12px Arial';c.textAlign='right';
-  c.fillText('NOAA SWMF · '+swmfData.model_day+' · '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,19)+' UTC',W-18,H-8);
+  c.fillText('NOAA SWMF · '+swmfData.model_day+' · '+String(swmfData.generated_utc||'').replace('T',' ').slice(0,19)+' UTC · hranice odhad z Pdyn/Bz',W-18,H-8);
  }
   function renderCutPlanes(){
   const frame=cutFrames.length?cutFrames[Math.max(0,Math.min(cutFrames.length-1,cutIndex))]:{time:Date.now(),speed:live.speed||0,density:live.density||0,pressure:live.pressure||0,bz:live.bz||0};
