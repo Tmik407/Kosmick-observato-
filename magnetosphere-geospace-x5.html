@@ -31,7 +31,7 @@ a{color:#087da5}footer{max-width:1200px;margin:18px auto;padding:0 14px 28px;col
 <article class="card"><h2>Rovníková rovina · X–Y</h2><canvas id="eq" width="900" height="500"></canvas></article>
 <article class="card"><h2>Poledníková rovina · X–Z</h2><canvas id="mer" width="900" height="500"></canvas></article>
 </section>
-<section class="card"><h2>Jak číst model</h2><p id="legend">Barvy zobrazují relativní rozložení zvolené veličiny v modelovém řezu.</p><div class="note">Barevná pole nyní zobrazují dekódované výstupy skutečného modelu NOAA SWMF (BATS-R-US MHD). Zobrazen je poslední dostupný modelový řez; časová osa ovládá samostatně minutová měření NOAA SWPC v metrikách, nikoli historii modelových řezů.</div></section>
+<section class="card"><h2>Jak číst model</h2><p id="legend">Barvy zobrazují relativní rozložení zvolené veličiny v modelovém řezu.</p><div class="note">Barevná pole zobrazují dekódované výstupy skutečného modelu NOAA SWMF (BATS-R-US MHD). Bílé pohyblivé body jsou pouze orientační vizuální znázornění toku z oblasti Slunce směrem do ohonu, nikoli částice sledované modelem. Zobrazen je poslední dostupný modelový řez; časová osa ovládá samostatně minutová měření NOAA SWPC, nikoli historii modelových řezů.</div></section>
 <section class="card"><h2>Oficiální zdroj modelu NOAA</h2><p>NOAA Geospace používá model BATS-R-US (MHD), RIM a RCM. Jeho provozní výstupy jsou publikovány v archivu NOMADS.</p><p><a href="https://www.spaceweather.gov/products/geospace-magnetosphere-movies" target="_blank" rel="noopener">Otevřít originální animace NOAA</a> · <a href="https://nomads.ncep.noaa.gov/pub/data/nccf/com/swmf/prod/" target="_blank" rel="noopener">Archiv výstupů SWMF / Geospace</a></p><div id="archive" class="status">Ověřuji dostupnost zdrojových dat…</div></section>
 </main><footer>Samostatný modul magnetosféry. Historická stránka zůstává beze změny.</footer>
 <script>
@@ -67,9 +67,20 @@ const col={speed:3,density:2,pressure:4,magnetic:5}[param]??3,pts=cut.points;
 const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),vs=pts.map(p=>p[col]);
 const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),lo=Math.min(...vs),hi=Math.max(...vs);
 const pad=24, sx=(W-2*pad)/(xmax-xmin||1), sy=(H-2*pad)/(ymax-ymin||1);
-for(const p of pts){const x=pad+(p[0]-xmin)*sx,y=H-pad-(p[1]-ymin)*sy;g.fillStyle=color(p[col],lo,hi);g.fillRect(x-2,y-2,5,5)}
+for(const p of pts){const x=pad+(xmax-p[0])*sx,y=H-pad-(p[1]-ymin)*sy;g.fillStyle=color(p[col],lo,hi);g.fillRect(x-2,y-2,5,5)}
+// Pohyblivé značky toku jsou pouze orientační vizuální vrstva; fyzikální pole pod nimi pochází z NOAA SWMF.
+const flowSpan=W-2*pad;
+for(let n=0;n<34;n++){
+ const u=((phase*0.095+n/34)%1),x=pad+u*flowSpan;
+ const yy=H/2+Math.sin(u*6.2+n*1.71)*Math.min(34,H*.075);
+ const glow=4+2*Math.sin(phase*3+n);
+ g.beginPath();g.arc(x,yy,glow,0,Math.PI*2);
+ g.fillStyle='rgba(255,255,255,.16)';g.fill();
+ g.beginPath();g.arc(x,yy,1.8,0,Math.PI*2);
+ g.fillStyle='rgba(255,255,255,.95)';g.fill();
+}
 g.fillStyle='#fff';g.font='16px system-ui';g.fillText(cut.plane+' · NOAA SWMF',18,25);
-g.font='13px system-ui';g.fillText('Rozsah X: '+xmin.toFixed(1)+' až '+xmax.toFixed(1)+' Re',18,H-30);
+g.font='13px system-ui';g.fillText('Směr X: +X (Slunce) vlevo → −X (ohon) vpravo',18,H-30);
 g.fillText('Modelový soubor: '+cut.file,W-390,H-12);
 return;
 let type=param,nx=112,ny=60,values=[],lo=Infinity,hi=-Infinity;
